@@ -432,7 +432,7 @@ fn heading(app: &mut MailApp, ui: &mut Ui, id: Id, name: &str, height: f32, text
     let color = app.session.mailbox.account(id).and_then(|a| a.color).filter(|_| id != FAVORITES && id != ALL_ACCOUNTS);
     let room = if color.is_some() { ACCOUNT_DOT_ROOM } else { 0.0 };
     // And one that has to be signed in again (#1556): a mark after that.
-    let marked = id != FAVORITES && app.session.mailbox.account(id).is_some_and(|a| a.sign_in_needed);
+    let marked = id != FAVORITES && app.session.mailbox.account(id).is_some_and(mailcraft_model::Account::needs_sign_in);
     let room = room + if marked { crate::sign_in_needed::MARK_ROOM } else { 0.0 };
     // Folded, the unread mail under it, on the line of the name; open, its rows show it (#1950).
     let count = if open { Count::Nothing } else { folded };

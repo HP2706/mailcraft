@@ -328,7 +328,7 @@ fn an_exchange_server_that_turns_the_password_down_marks_the_account() {
 /// A JMAP server that turns the secret down marks the account; a run that ends without being
 /// whole (a change the server refused) leaves it, and the first whole run takes it away.
 #[test]
-fn a_jmap_server_that_turns_the_secret_down_marks_the_account_until_a_whole_run() {
+fn a_jmap_server_that_turns_the_secret_down_marks_the_account_until_it_answers() {
     let mut a = app();
     let answers: Arc<Mutex<VecDeque<JmapMailResult>>> = Default::default();
     let next = answers.clone();
@@ -346,7 +346,8 @@ fn a_jmap_server_that_turns_the_secret_down_marks_the_account_until_a_whole_run(
     assert!(needed(&a, id));
     assert_eq!(a.to_sign_in(), vec![(id, "ada@example.org".to_string())]);
     assert!(a.dialog.is_none());
-    // Sign in again asks for the secret; a run it lets in that isn't whole says nothing of it.
+    // Sign in again asks for the secret; a run that brings nothing from the server (it was
+    // called off before it answered) says nothing of it.
     a.execute("ui.sync", json!({"account": id})).unwrap();
     assert!(asks_password(&a, id));
     a.dialog = None;
@@ -354,11 +355,56 @@ fn a_jmap_server_that_turns_the_secret_down_marks_the_account_until_a_whole_run(
     a.execute("ui.sync", json!({"account": id, "password": "the-right-one"})).unwrap();
     settle(&mut a);
     assert!(needed(&a, id));
-    // A whole run takes the mark away.
-    answers.lock().unwrap().push_back(JmapMailResult { whole: true, ..Default::default() });
+    // One the server answers with its mailboxes takes the mark away, whole or not (a mailbox it
+    // couldn't read, say).
+    let listed = JmapMailResult {
+        listing: Some(mailcraft_model::sync::FolderListing::default()),
+        errors: vec!["Couldn't read the mailbox Archive".into()],
+        ..Default::default()
+    };
+    answers.lock().unwrap().push_back(listed);
     a.execute("ui.sync", json!({"account": id, "password": "the-right-one"})).unwrap();
     settle(&mut a);
     assert!(!needed(&a, id) && a.to_sign_in().is_empty());
+}
+
+#[test]
+fn a_jmap_run_that_ends_early_after_its_sign_in_was_turned_down_still_marks_the_account() {
+    let mut a = app();
+    a.services.jmap = Some(Box::new(|job: crate::jmap_mail::JmapJob| {
+        // A piece that says the sign-in was turned down, and then the task ends with no last piece.
+        let (tx, rx) = mpsc::channel();
+        let refused = JmapMailResult { account: job.request.account, email: job.request.email.clone(), auth_refused: true, partial: true, ..Default::default() };
+        tx.send(refused).unwrap();
+        rx
+    }));
+    let id =
+        a.execute("account.add", json!({"email": "ada@example.org", "kind": "jmap", "jmap": {"session": JMAP}})).unwrap()["id"].as_u64().unwrap();
+    a.execute("ui.sync", json!({"account": id, "password": TYPED})).unwrap();
+    settle(&mut a);
+    assert!(needed(&a, id));
+    assert!(!a.passwords.contains_key(&id), "the refused secret isn't tried again");
+    assert!(a.jmap_refused.contains(&id), "no round goes back by itself");
+}
+
+#[test]
+fn a_mark_on_a_shared_mailbox_or_an_account_with_no_server_is_never_shown() {
+    // (As in a file edited by hand: nothing would ever take either away.)
+    let mut a = MailApp::new(Session::empty(), Services::default());
+    a.autosave = false;
+    a.session.driver.set_auto_sync(false);
+    let owner = a.execute("account.add", json!({"email": "noor@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
+    let shared = a.execute("account.addSharedMailbox", json!({"account": owner, "address": "team@example.org"})).unwrap()["id"].as_u64().unwrap();
+    let local = a.execute("account.add", json!({"email": "here@example.org"})).unwrap()["id"].as_u64().unwrap();
+    for id in [shared, local] {
+        a.session.mailbox.account_mut(id).unwrap().sign_in_needed = true;
+    }
+    assert!(a.to_sign_in().is_empty(), "{:?}", a.to_sign_in());
+    assert!(!a.session.mailbox.account(shared).unwrap().needs_sign_in());
+    assert!(!a.session.mailbox.account(local).unwrap().needs_sign_in());
+    // The owner's own mark still shows.
+    a.session.mailbox.account_mut(owner).unwrap().sign_in_needed = true;
+    assert_eq!(a.to_sign_in().iter().map(|(id, _)| *id).collect::<Vec<_>>(), [owner]);
 }
 
 /// A shared mailbox whose run finds its owner's sign-in refused marks the owner's account, not

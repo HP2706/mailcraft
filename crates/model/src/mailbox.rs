@@ -864,6 +864,14 @@ impl Account {
         self.shared_of.is_some()
     }
 
+    /// Whether the window says this account has to be signed in again (#1556): its mark
+    /// ([`Account::sign_in_needed`]), on an account that signs in itself. A shared mailbox's
+    /// sign-in is its owner's, and an account with no server has none, so a mark on either (in a
+    /// file edited by hand, say) is never shown: nothing could take it away.
+    pub fn needs_sign_in(&self) -> bool {
+        self.sign_in_needed && self.kind.has_server() && self.shared_of.is_none_or(|owner| owner == self.id)
+    }
+
     /// Whether Microsoft keeps its to-dos: it signs in with Microsoft and is not a shared mailbox.
     pub fn keeps_tasks(&self) -> bool {
         !self.is_shared() && self.kind != AccountKind::Jmap && self.oauth.as_ref().is_some_and(|o| o.provider == OAuthProvider::Microsoft)
@@ -1771,7 +1779,7 @@ impl Mailbox {
     /// The accounts that have to be signed in again ([`Account::sign_in_needed`], #1556), in
     /// the folder pane's order.
     pub fn needing_sign_in(&self) -> Vec<&Account> {
-        self.accounts_in_order().into_iter().filter(|a| a.sign_in_needed).collect()
+        self.accounts_in_order().into_iter().filter(|a| a.needs_sign_in()).collect()
     }
 
     pub fn owner_of(&self, account: Id) -> Option<&Account> {

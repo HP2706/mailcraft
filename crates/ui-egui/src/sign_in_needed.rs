@@ -112,7 +112,7 @@ pub(crate) fn indicator(app: &mut MailApp, ui: &mut Ui, h: f32) {
 /// `accountSignInNeeded`, by account id), its left edge at `left` and centred on `y`: a click is
 /// Sign in again. Answers how wide it is (nothing for an account that is signed in).
 pub(crate) fn marker(app: &mut MailApp, ui: &mut Ui, account: Id, left: f32, y: f32) -> f32 {
-    if !app.session.mailbox.account(account).is_some_and(|a| a.sign_in_needed) {
+    if !app.session.mailbox.account(account).is_some_and(mailcraft_model::Account::needs_sign_in) {
         return 0.0;
     }
     let t = Tokens::get(ui.ctx());
