@@ -374,7 +374,13 @@ fn a_jmap_run_that_ends_early_after_its_sign_in_was_turned_down_still_marks_the_
     a.services.jmap = Some(Box::new(|job: crate::jmap_mail::JmapJob| {
         // A piece that says the sign-in was turned down, and then the task ends with no last piece.
         let (tx, rx) = mpsc::channel();
-        let refused = JmapMailResult { account: job.request.account, email: job.request.email.clone(), auth_refused: true, partial: true, ..Default::default() };
+        let refused = JmapMailResult {
+            account: job.request.account,
+            email: job.request.email.clone(),
+            auth_refused: true,
+            partial: true,
+            ..Default::default()
+        };
         tx.send(refused).unwrap();
         rx
     }));
