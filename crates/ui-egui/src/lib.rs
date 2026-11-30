@@ -5255,14 +5255,14 @@ impl MailApp {
                 .is_some_and(|a| pieces.iter().all(|piece| piece.email.is_empty() || a.email.trim().eq_ignore_ascii_case(piece.email.trim())));
             let refused = ours
                 && pieces.iter().any(|piece| {
-                piece.auth_refused.unwrap_or_else(|| {
-                    piece.errors.iter().any(|e| {
-                        let e = e.to_lowercase();
-                        // Microsoft's word for a token that ran out during the run.
-                        e.contains("sign-in") || e.contains("sign in") || e.contains("accesstokenexpired")
+                    piece.auth_refused.unwrap_or_else(|| {
+                        piece.errors.iter().any(|e| {
+                            let e = e.to_lowercase();
+                            // Microsoft's word for a token that ran out during the run.
+                            e.contains("sign-in") || e.contains("sign in") || e.contains("accesstokenexpired")
+                        })
                     })
-                })
-            });
+                });
             self.sync_refused |= refused;
             // Said as soon as it is known, even when the run ends without its last piece (#1556).
             if refused {
