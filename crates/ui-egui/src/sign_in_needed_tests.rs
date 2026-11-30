@@ -394,7 +394,7 @@ fn a_jmap_run_that_ends_early_after_its_sign_in_was_turned_down_still_marks_the_
 }
 
 #[test]
-fn a_mark_on_a_shared_mailbox_or_an_account_with_no_server_is_never_shown() {
+fn a_mark_on_a_shared_mailbox_an_archive_or_an_account_with_no_server_is_never_shown() {
     // (As in a file edited by hand: nothing would ever take either away.)
     let mut a = MailApp::new(Session::empty(), Services::default());
     a.autosave = false;
@@ -402,12 +402,20 @@ fn a_mark_on_a_shared_mailbox_or_an_account_with_no_server_is_never_shown() {
     let owner = a.execute("account.add", json!({"email": "noor@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     let shared = a.execute("account.addSharedMailbox", json!({"account": owner, "address": "team@example.org"})).unwrap()["id"].as_u64().unwrap();
     let local = a.execute("account.add", json!({"email": "here@example.org"})).unwrap()["id"].as_u64().unwrap();
-    for id in [shared, local] {
+    // (And an online archive, #1818, whose sign-in is its owner's too.)
+    let archive = a.execute("account.add", json!({"email": "archive@example.org"})).unwrap()["id"].as_u64().unwrap();
+    {
+        let archive = a.session.mailbox.account_mut(archive).unwrap();
+        archive.kind = mailcraft_model::AccountKind::Exchange;
+        archive.archive_of = Some(owner);
+    }
+    for id in [shared, local, archive] {
         a.session.mailbox.account_mut(id).unwrap().sign_in_needed = true;
     }
     assert!(a.to_sign_in().is_empty(), "{:?}", a.to_sign_in());
     assert!(!a.session.mailbox.account(shared).unwrap().needs_sign_in());
     assert!(!a.session.mailbox.account(local).unwrap().needs_sign_in());
+    assert!(!a.session.mailbox.account(archive).unwrap().needs_sign_in());
     // The owner's own mark still shows.
     a.session.mailbox.account_mut(owner).unwrap().sign_in_needed = true;
     assert_eq!(a.to_sign_in().iter().map(|(id, _)| *id).collect::<Vec<_>>(), [owner]);
