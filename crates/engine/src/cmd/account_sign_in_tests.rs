@@ -106,7 +106,8 @@ fn an_account_brought_back_keeps_its_mark() {
 }
 
 /// An account that no longer has a server, by an edit or by undoing the edit that gave it one,
-/// has nothing to sign in to: it isn't marked.
+/// has nothing to sign in to: it isn't marked. Undoing the edit that took its server away gives
+/// the mark back with the server.
 #[test]
 fn an_account_left_without_a_server_loses_the_mark() {
     let mut s = Session::empty();
@@ -124,6 +125,16 @@ fn an_account_left_without_a_server_loses_the_mark() {
     s.run("edit.undo", &json!({})).unwrap();
     assert_eq!(s.mailbox.account(local).unwrap().kind, mailcraft_model::AccountKind::Local);
     assert!(!needed(&s, local));
+    // An account marked, made one with no server, and the edit undone: its server is back, and the
+    // mark with it (nothing signed it in meanwhile).
+    let back = add(&mut s, json!({"email": "back@example.org", "incoming": {"host": "imap.example.org"}}));
+    note_sign_in_needed(&mut s, back, true);
+    s.run("account.edit", &json!({"id": back, "incoming": null})).unwrap();
+    assert!(!needed(&s, back));
+    s.run("edit.undo", &json!({})).unwrap();
+    assert_eq!(s.mailbox.account(back).unwrap().kind, mailcraft_model::AccountKind::Imap);
+    assert!(needed(&s, back));
+    assert_eq!(listed(&mut s, back), json!(true));
     // (An edit that keeps the server keeps the mark, as undoing one does: [`undo_and_redo_leave_the_mark_as_it_is_now`].)
     let kept = add(&mut s, json!({"email": "kept@example.org", "incoming": {"host": "imap.example.org"}}));
     note_sign_in_needed(&mut s, kept, true);

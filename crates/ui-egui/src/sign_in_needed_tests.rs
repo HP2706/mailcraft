@@ -291,6 +291,41 @@ fn a_revoked_microsoft_token_marks_the_account_and_sign_in_again_fixes_it() {
     assert!(!needed(&a, id));
 }
 
+/// A Microsoft account whose sign-in is refused part-way through its mail (the token renewed during
+/// the run, #306) is marked: the mail that came before the refusal is no proof the sign-in went
+/// through, whether it came a piece at a time or all at once.
+#[test]
+fn mail_that_came_before_a_refusal_part_way_doesnt_take_the_mark_away() {
+    let mut a = MailApp::new(Session::empty(), Services::default());
+    a.autosave = false;
+    a.session.driver.set_auto_sync(false);
+    let id = a.execute("account.add", json!({"email": "noor@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
+    a.tokens.insert(id, tokens("ms-1"));
+    let in_pieces = Arc::new(AtomicBool::new(true));
+    let pieces_now = in_pieces.clone();
+    a.services.graph = Some(Box::new(move |req: GraphRequest| {
+        let (tx, rx) = mpsc::channel();
+        let (account, email) = (req.account.id, req.account.email.clone());
+        let mail = GraphMailResult { account, email, ..Default::default() };
+        match req.mail_pieces.clone().filter(|_| pieces_now.load(Ordering::Relaxed)) {
+            Some(pieces) => {
+                pieces.send(mail).unwrap();
+                tx.send(GraphResult { account, sign_in_refused: true, ..Default::default() }).unwrap();
+            }
+            None => tx.send(GraphResult { account, mail: Some(mail), sign_in_refused: true, ..Default::default() }).unwrap(),
+        }
+        rx
+    }));
+    a.services.sync = Some(Box::new(|_req: SyncRequest| mpsc::channel().1));
+    for pieces in [true, false] {
+        in_pieces.store(pieces, Ordering::Relaxed);
+        a.note_sign_in_needed(id, false);
+        a.execute("ui.sync", json!({"account": id, "quiet": true})).unwrap();
+        settle(&mut a);
+        assert!(needed(&a, id), "a piece at a time: {pieces}");
+    }
+}
+
 /// An Exchange server that turns the password down marks the account; the first run it lets in
 /// takes the mark away.
 #[test]
@@ -323,6 +358,58 @@ fn an_exchange_server_that_turns_the_password_down_marks_the_account() {
     a.execute("ui.sync", json!({"account": id, "password": "the-right-one"})).unwrap();
     settle(&mut a);
     assert!(!needed(&a, id));
+}
+
+/// An Exchange run turned down whose thread then ends before its last piece still marks the
+/// account, and its password goes as at a run's end: the next Send/Receive asks for it again.
+#[test]
+fn an_exchange_run_turned_down_that_stops_early_still_marks_the_account() {
+    let mut a = app();
+    a.services.ews = Some(Box::new(|job| {
+        let (tx, rx) = mpsc::channel();
+        let (account, email) = (job.request.account, job.request.email.clone());
+        // (The run's end goes with `tx`: nothing more comes, and no last piece.)
+        tx.send(EwsMailResult { account, email, url: EWS.into(), partial: true, auth_refused: true, ..Default::default() }).unwrap();
+        rx
+    }));
+    let id = a.execute("account.add", json!({"email": "cy@example.org", "kind": "exchange", "ews": {"url": EWS}})).unwrap()["id"].as_u64().unwrap();
+    a.execute("ui.sync", json!({"account": id, "password": TYPED})).unwrap();
+    settle(&mut a);
+    assert!(!a.syncing());
+    assert!(needed(&a, id));
+    assert!(!a.passwords.contains_key(&id) && !a.sync_refused);
+    a.execute("ui.sync", json!({"account": id})).unwrap();
+    assert!(asks_password(&a, id));
+}
+
+/// An Exchange run for the address the account had before (it was edited while the run was under
+/// way) changes no mark, turned down or let in: the engine takes none of its pieces in either.
+#[test]
+fn an_exchange_run_for_the_address_the_account_had_before_leaves_the_mark_as_it_is() {
+    let mut a = app();
+    let refuse = Arc::new(AtomicBool::new(true));
+    let turn_down = refuse.clone();
+    a.services.ews = Some(Box::new(move |job| {
+        let (tx, rx) = mpsc::channel();
+        let piece = EwsMailResult { account: job.request.account, email: "before@example.org".into(), url: EWS.into(), ..Default::default() };
+        let piece = if turn_down.load(Ordering::Relaxed) {
+            EwsMailResult { auth_refused: true, ..piece }
+        } else {
+            EwsMailResult { whole: true, folders: Some(EwsFolderDeltas::default()), ..piece }
+        };
+        tx.send(piece).unwrap();
+        rx
+    }));
+    let id = a.execute("account.add", json!({"email": "cy@example.org", "kind": "exchange", "ews": {"url": EWS}})).unwrap()["id"].as_u64().unwrap();
+    a.execute("ui.sync", json!({"account": id, "password": TYPED})).unwrap();
+    settle(&mut a);
+    assert!(!needed(&a, id), "the old address's refusal doesn't mark this one");
+    assert!(a.passwords.contains_key(&id), "nor forget its password");
+    a.note_sign_in_needed(id, true);
+    refuse.store(false, Ordering::Relaxed);
+    a.execute("ui.sync", json!({"account": id, "password": TYPED})).unwrap();
+    settle(&mut a);
+    assert!(needed(&a, id), "the old address's sign-in doesn't take the mark away");
 }
 
 /// A JMAP server that turns the secret down marks the account; a run that ends without being

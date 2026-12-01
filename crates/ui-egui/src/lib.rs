@@ -4848,8 +4848,11 @@ impl MailApp {
                 self.graph_mail_needs_sign_in(account, quiet, after_sign_in, result.consent_needed);
                 return;
             }
-            // The mail came: the sign-in went through (#1556).
-            if result.mail.is_some() || streamed {
+            // The mail came, and no sign-in was refused on its way (a renewal part-way, #306): the
+            // sign-in went through (#1556). Mail that came before a refusal is no proof of it.
+            if result.sign_in_refused {
+                self.note_sign_in_needed(account, true);
+            } else if result.mail.is_some() || streamed {
                 self.note_sign_in_needed(account, false);
             }
             let status = self.session.sync_status.clone();

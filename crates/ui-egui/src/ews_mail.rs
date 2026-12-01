@@ -283,7 +283,12 @@ impl MailApp {
                     log::warn!("ews mail: the run stopped without its last piece (its thread ended early)");
                     self.session.end_run_unfinished(account);
                     self.archive_run_ended(account, false, true);
-                    (self.sync_rx, self.sync_refused, self.sync_password) = (None, false, None);
+                    (self.sync_rx, self.sync_password) = (None, None);
+                    // A piece said the password was turned down before it stopped (#1556): it goes
+                    // as at a run's end, and the account is marked, so the next try asks again.
+                    if std::mem::take(&mut self.sync_refused) {
+                        self.ews_password_refused(account);
+                    }
                     self.session.sync_status = tl!("Send/Receive stopped unexpectedly").to_string();
                     return;
                 }
@@ -305,7 +310,10 @@ impl MailApp {
                 }
                 continue;
             }
-            self.sync_refused |= piece.auth_refused;
+            // (A piece of a run for the address or server the account had before, edited while the
+            // run was under way, says nothing of its sign-in: the engine doesn't take it in either.)
+            let ours = mailcraft_engine::cmd::ews_mail::run_is_for(&self.session.mailbox, account, &piece.email, &piece.url);
+            self.sync_refused |= ours && piece.auth_refused;
             // New mail may be waiting to be fetched whole: the background looks again.
             if !piece.pages.is_empty() {
                 self.session.driver.fetch.wake();
@@ -317,7 +325,7 @@ impl MailApp {
                 let holder = self.ews_credential_account(account);
                 self.keep_accepted_password(holder);
                 // (And the sign-in went through, #1556: an online archive's is its owner's.)
-                if !self.sync_refused {
+                if ours && !self.sync_refused {
                     self.note_sign_in_needed(holder, false);
                 }
             }
