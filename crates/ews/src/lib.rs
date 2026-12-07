@@ -11,6 +11,8 @@
 //! Learn and the Open Specifications [MS-OXWSCDATA] (types), [MS-OXWSCORE] (the operations and
 //! their messages) and [MS-OXWSFOLD] (folders).
 //!
+//! (Experiment: a change to this crate, to measure the build cache; dropped before merging.)
+//!
 //! - [`soap`]: the request: a SOAP 1.1 envelope with `RequestServerVersion` and one operation,
 //!   written from [`Element`]s. Every name, attribute and text is stripped of control characters
 //!   (CR, LF and NUL among them) and XML-escaped.
