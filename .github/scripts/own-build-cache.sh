@@ -9,9 +9,11 @@
 #           commit it was built from, into `own.tar` for the save.
 #
 # Cargo decides a workspace crate is up to date by comparing its sources' mtimes with its outputs'.
-# A fresh checkout dates every file now, so restored outputs would all look stale. `unpack` dates
-# every tracked file 2000-01-01, then dates now each file that differs between the cached build's
-# commit and the one checked out, so only those crates (and what depends on them) are rebuilt.
+# A fresh checkout dates every file and directory now, so restored outputs would all look stale.
+# `unpack` dates every tracked file and directory 2000-01-01, then dates now each file that differs
+# between the cached build's commit and the one checked out, and the directory holding it (a build
+# script may watch a directory: `crates/i18n/build.rs` watches `po/`, and a file added there or
+# taken away must rerun it), so only those crates and what depends on them are rebuilt.
 # Whenever that commit can't be read, nothing is redated: every file stays newer than every output
 # and cargo rebuilds all of our crates, as it would without the cache. Run from the checkout's root.
 set -euo pipefail
@@ -47,8 +49,16 @@ case "${1:-}" in
     changed="$dir/changed.list"
     git diff --name-only --no-renames -z "$base" HEAD >"$changed"
     git ls-files -z | xargs -0 touch -m -t 200001010000
-    # A file the diff names that is gone (deleted since) is left out: cargo sees it missing anyway.
-    while IFS= read -r -d '' f; do if [[ -e $f ]]; then touch -m "$f"; fi; done <"$changed"
+    git ls-tree -r -d -z --name-only HEAD | xargs -0 touch -m -t 200001010000
+    touch -m -t 200001010000 .
+    # Each file the diff names, unless it is gone (cargo sees a missing file anyway), and the
+    # nearest directory above it that is still there.
+    while IFS= read -r -d '' f; do
+      if [[ -e $f ]]; then touch -m "$f"; fi
+      d=$(dirname "$f")
+      while [[ ! -d $d ]]; do d=$(dirname "$d"); done
+      touch -m "$d"
+    done <"$changed"
     echo "own-build-cache: built at $base; $(tr -cd '\0' <"$changed" | wc -c) files differ from it"
     ;;
 
