@@ -112,11 +112,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master (no releases; pinned by hash) # zizmor: ignore[ref-version-mismatch]
+        id: toolchain
         with:
           toolchain: 1.98.1
           components: rustfmt, clippy
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        id: deps-cache
         # Pull requests read main's cache but don't write their own: a cache per PR fills the
         # repository's 10 GB and pushes out the caches that matter (FreeBSD's above all).
         with:
@@ -124,6 +126,26 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           # A failed run saves nothing: a half-filled cache would stay until the key changes.
           cache-on-failure: false
+      # rust-cache keeps the third-party crates only, so MailCraft's own were built again from
+      # nothing every run (20 to 30 minutes). This cache holds what main last built of them; a run
+      # rebuilds only the crates that differ from that commit, and what depends on them
+      # (.github/scripts/own-build-cache.sh: how cargo is told which). Main writes one per commit,
+      # after a green run; pull requests and the merge queue read the latest. The key holds
+      # everything else a build depends on, so a new toolchain or lock file starts afresh.
+      - id: own-build
+        shell: bash
+        env:
+          PREFIX: own-build-${{ runner.os }}-${{ steps.toolchain.outputs.cachekey }}-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml', '.cargo/config.toml') }}-
+        run: |
+          bash .github/scripts/own-build-cache.sh list
+          echo "prefix=$PREFIX" >>"$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/own-build-cache/own.tar
+          key: ${{ steps.own-build.outputs.prefix }}${{ github.sha }}
+          restore-keys: ${{ steps.own-build.outputs.prefix }}
+      - run: bash .github/scripts/own-build-cache.sh unpack
+        shell: bash
       # Runs the test binaries side by side (`cargo xtask ci` uses it when it is there).
       - uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
         with:
@@ -143,6 +165,18 @@ jobs:
       - name: Test GNOME account linking on an isolated session bus
         if: runner.os == 'Linux'
         run: dbus-run-session -- env MAILCRAFT_TEST_PRIVATE_BUS=1 cargo test --locked -p mailcraft --bin mailcraft private_bus_ -- --ignored --test-threads=1
+
+      # Main's build of its own crates, for the runs after it (above). Only when rust-cache brought
+      # back exactly the third-party crates main's cache holds, so that what is packed is ours alone.
+      - name: Pack MailCraft's own build
+        if: success() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/ci-cost-reduction-0fa67d') && steps.deps-cache.outputs.cache-hit == 'true'
+        shell: bash
+        run: bash .github/scripts/own-build-cache.sh pack
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: success() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/ci-cost-reduction-0fa67d') && steps.deps-cache.outputs.cache-hit == 'true'
+        with:
+          path: ${{ runner.temp }}/own-build-cache/own.tar
+          key: ${{ steps.own-build.outputs.prefix }}${{ github.sha }}
 
   # cargo-deny (deny.toml): RustSec advisories, licences, duplicate crates, sources. Its own job,
   # since it needs no build; `ci` skips the step it would otherwise run.
