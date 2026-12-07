@@ -77,7 +77,7 @@ jobs:
           start=$(date +%s)
           cargo nextest list --locked --workspace 2>"$RUNNER_TEMP/warm.log" >/dev/null
           warm=$(( $(date +%s) - start ))
-          compiled=$(grep -E '^ +Compiling ' "$RUNNER_TEMP/warm.log" | awk '{print $2}' | tr '\n' ' ')
+          compiled=$(sed -E 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/warm.log" | { grep -E '^ +Compiling ' || true; } | awk '{print $2}' | tr '\n' ' ')
           {
             echo "### ${{ runner.os }}"
             echo "- cold build of the test binaries at BASE: $((COLD / 60))m$((COLD % 60))s"
