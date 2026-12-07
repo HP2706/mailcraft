@@ -1,0 +1,91 @@
+# EXPERIMENT, removed before merging: what the own-build cache (.github/scripts/own-build-cache.sh)
+# saves, measured in one job so that nothing is written to the repository's cache space. Builds the
+# test binaries at BASE, packs them as `ci` would on main, takes them away and dates every source
+# file now (a fresh checkout), checks out the commit pushed (it changes mailcraft-ews), unpacks, and
+# builds again. Both build times and what the second build compiled go to the run's summary.
+name: Own-build cache experiment
+
+on:
+  push:
+    branches: [claude/ci-cost-reduction-0fa67d]
+    paths: [.github/workflows/own-build-experiment.yml]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_NET_RETRY: 10
+  BASE: 33c5827ab3f8c56c5f323199feb9d58859276b19
+
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 10
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master (no releases; pinned by hash) # zizmor: ignore[ref-version-mismatch]
+        with:
+          toolchain: 1.98.1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: ci
+          save-if: false
+      - uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+        with:
+          tool: cargo-nextest@0.9.150
+      - if: runner.os == 'Linux'
+        run: .github/scripts/apt-mirrors.sh && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgtk-3-dev
+      - name: Cold build at BASE, then pack
+        env:
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          cp .github/scripts/own-build-cache.sh "$RUNNER_TEMP/obc.sh"
+          bash "$RUNNER_TEMP/obc.sh" list
+          git checkout -q "$BASE"
+          start=$(date +%s)
+          cargo nextest list --locked --workspace >/dev/null
+          echo "COLD=$(( $(date +%s) - start ))" >>"$GITHUB_ENV"
+          GITHUB_SHA="$BASE" bash "$RUNNER_TEMP/obc.sh" pack
+      - name: Take the build away, check out the change as a fresh runner would
+        env:
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/own-build-cache"
+          if command -v cygpath >/dev/null; then dir=$(cygpath -u "$dir"); fi
+          tr '\n' '\0' <"$dir/own.list" | xargs -0 rm -f
+          git checkout -q "$HEAD_SHA"
+          git ls-files -z | xargs -0 touch -m
+          git ls-tree -r -d -z --name-only HEAD | xargs -0 touch -m
+          touch -m .
+      - name: Warm build of the change
+        run: |
+          set -euo pipefail
+          start=$(date +%s)
+          bash "$RUNNER_TEMP/obc.sh" unpack
+          unpacked=$(( $(date +%s) - start ))
+          start=$(date +%s)
+          cargo nextest list --locked --workspace 2>"$RUNNER_TEMP/warm.log" >/dev/null
+          warm=$(( $(date +%s) - start ))
+          compiled=$(grep -E '^ +Compiling ' "$RUNNER_TEMP/warm.log" | awk '{print $2}' | tr '\n' ' ')
+          {
+            echo "### ${{ runner.os }}"
+            echo "- cold build of the test binaries at BASE: $((COLD / 60))m$((COLD % 60))s"
+            echo "- unpack: ${unpacked}s"
+            echo "- warm build after the mailcraft-ews change: $((warm / 60))m$((warm % 60))s"
+            echo "- compiled again: ${compiled:-nothing}"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      # The tests from the warm build, to show what it built works. Linux alone: the point is
+      # the build, and the full suite runs in `ci`.
+      - if: runner.os == 'Linux'
+        run: cargo nextest run --locked --workspace --no-fail-fast
