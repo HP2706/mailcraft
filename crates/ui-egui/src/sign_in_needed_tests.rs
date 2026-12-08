@@ -871,3 +871,62 @@ fn a_quiet_sign_in_s_end_is_said_in_the_window_s_language() {
         assert!(pot.contains(&format!("msgid \"{msgid}\"")), "{msgid}");
     }
 }
+
+/// The same sign-in, a password typed while the run was under way: the refusal was of the one the
+/// run went with, so the new one is kept to be tried next, and the account is marked all the same
+/// (#1556 review). What the run signed in as is let go of at its end, so nothing after it reads it.
+#[test]
+fn a_password_typed_during_a_refused_run_is_kept() {
+    for early in [false, true] {
+        let mut a = app();
+        let sender: Arc<Mutex<Option<mpsc::Sender<SyncResult>>>> = Default::default();
+        let keep = sender.clone();
+        a.services.sync = Some(Box::new(move |_req: SyncRequest| {
+            let (tx, rx) = mpsc::channel();
+            *keep.lock().unwrap() = Some(tx);
+            rx
+        }));
+        let id = a.execute("account.add", json!({"email": "avery@mail.example", "incoming": {"host": "imap.mail.example"}})).unwrap()["id"]
+            .as_u64()
+            .unwrap();
+        a.execute("ui.sync", json!({"account": id, "password": TYPED})).unwrap();
+        let tx = sender.lock().unwrap().take().unwrap();
+        let refused = SyncResult {
+            account: id,
+            email: "avery@mail.example".into(),
+            partial: true,
+            errors: vec![REFUSED.into()],
+            auth_refused: Some(true),
+            ..Default::default()
+        };
+        tx.send(refused).unwrap();
+        a.poll_sync();
+        a.passwords.insert(id, "new-password".into());
+        if early {
+            drop(tx);
+        } else {
+            tx.send(SyncResult { account: id, email: "avery@mail.example".into(), ..Default::default() }).unwrap();
+        }
+        settle(&mut a);
+        assert!(!a.syncing(), "early: {early}");
+        assert_eq!(a.passwords.get(&id).map(String::as_str), Some("new-password"), "early: {early}");
+        assert!(needed(&a, id), "early: {early}");
+        assert!(a.sync_signer.is_none() && a.sync_sent.is_none(), "early: {early}");
+    }
+    // The password the run went with, still the one in memory, is forgotten.
+    let mut a = app();
+    let sender: Arc<Mutex<Option<mpsc::Sender<SyncResult>>>> = Default::default();
+    let keep = sender.clone();
+    a.services.sync = Some(Box::new(move |_req: SyncRequest| {
+        let (tx, rx) = mpsc::channel();
+        *keep.lock().unwrap() = Some(tx);
+        rx
+    }));
+    let id =
+        a.execute("account.add", json!({"email": "avery@mail.example", "incoming": {"host": "imap.mail.example"}})).unwrap()["id"].as_u64().unwrap();
+    a.execute("ui.sync", json!({"account": id, "password": TYPED})).unwrap();
+    let tx = sender.lock().unwrap().take().unwrap();
+    tx.send(SyncResult { account: id, email: "avery@mail.example".into(), auth_refused: Some(true), ..Default::default() }).unwrap();
+    settle(&mut a);
+    assert!(!a.passwords.contains_key(&id) && needed(&a, id));
+}

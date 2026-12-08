@@ -58,6 +58,24 @@ impl MailApp {
         self.sync_signer.is_some() && self.signer(account) == self.sync_signer
     }
 
+    /// The run in flight (IMAP, JMAP or Exchange) is over: who it signed in as and the password it
+    /// went with are let go of, so that nothing after it reads them as its own (#1556 review).
+    pub(crate) fn sync_sign_in_over(&mut self) {
+        (self.sync_signer, self.sync_sent) = (None, None);
+    }
+
+    /// The server turned down `used`, the password of `account` a run went with: it is forgotten
+    /// from memory, unless the owner typed another since, which hasn't been tried and is kept for
+    /// the next run (#1556 review). `None` (not known which went): the one in memory goes.
+    pub(crate) fn forget_password_turned_down(&mut self, account: Id, used: Option<&str>) {
+        match (used, self.passwords.get(&account)) {
+            (Some(used), Some(now)) if now != used => log::info!("sign-in: a password typed after the one turned down is kept, to be tried next"),
+            _ => {
+                self.passwords.remove(&account);
+            }
+        }
+    }
+
     /// The accounts that have to be signed in again, in the folder pane's order, with the name
     /// the folder pane gives each.
     pub(crate) fn to_sign_in(&self) -> Vec<(Id, String)> {

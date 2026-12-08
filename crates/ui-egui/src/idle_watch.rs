@@ -149,7 +149,8 @@ impl MailApp {
             // for nothing else: once that clears it, it is listened to again.
             if jmap && end == Some(IdleEnd::Refused) {
                 self.idle.retry.remove(&id);
-                self.jmap_secret_refused(id);
+                // (Which secret the watch went with isn't kept: the one in memory is forgotten.)
+                self.jmap_secret_refused(id, None);
                 let name = self.session.mailbox.account(id).map(|a| a.name.clone()).unwrap_or_default();
                 let said = mailcraft_i18n::said!("The server turned down the sign-in for {name}: sign in again", name);
                 self.status(said.in_lang(crate::i18n::current()));

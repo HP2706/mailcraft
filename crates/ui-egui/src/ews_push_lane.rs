@@ -56,8 +56,14 @@ pub(crate) struct ExtraRun {
     called_off: bool,
     /// The owner pressed Stop: it ends at its next safe place and is not made again.
     stopped: bool,
-    /// The password it went with, worth remembering once the server takes it (as the first run's is).
+    /// The password it went with, worth remembering once the server takes it (as the first run's
+    /// is), and the one a refusal is of.
     sent: Option<String>,
+    /// That password was handed to the system to remember: once a run.
+    kept: bool,
+    /// Who its account signed in as when it started ([`MailApp::signer`]): a refusal counts at its
+    /// end only while the account still does, as the first run's (#1556 review).
+    signer: Option<String>,
     /// A piece said the server turned the password down, or a certificate asks the owner.
     refused: bool,
     untrusted: bool,
@@ -222,6 +228,8 @@ impl MailApp {
         let sent = Some(secret.clone());
         let job = EwsJob { request, secret, cancel: cancel.clone() };
         let Ok(pieces) = self.hand_ews(account, job) else { return false };
+        // (An online archive signs in as its owner, #1818.)
+        let signer = self.signer(self.ews_credential_account(account));
         self.ews_extra.push(ExtraRun {
             account,
             opening: self.session.openings(),
@@ -233,6 +241,8 @@ impl MailApp {
             called_off: false,
             stopped: false,
             sent,
+            kept: false,
+            signer,
             refused: false,
             untrusted: false,
         });
@@ -343,7 +353,7 @@ impl MailApp {
         }
         // A piece said the password was turned down before it stopped (#1556): as at a run's end.
         if self.ews_extra[at].refused {
-            self.ews_password_refused(account);
+            self.extra_refused(at);
         }
         self.note_pushed(account);
     }
@@ -393,12 +403,27 @@ impl MailApp {
     /// The password the run at `at` went with is worth remembering (when the owner lets it be): once
     /// a run at most, and never after a piece said a sign-in was refused.
     fn keep_extra_password(&mut self, at: usize) {
-        if self.ews_extra[at].refused || !self.ui.remember_sign_in {
+        if self.ews_extra[at].refused || self.ews_extra[at].kept || !self.ui.remember_sign_in {
             return;
         }
-        let Some(sent) = self.ews_extra[at].sent.take() else { return };
+        let Some(sent) = self.ews_extra[at].sent.clone() else { return };
+        self.ews_extra[at].kept = true;
         let account = self.ews_extra[at].account;
         self.keep_password_sent(account, &sent);
+    }
+
+    /// The run at `at` was turned down: as the first run's refusal ([`MailApp::poll_ews`]), only
+    /// while its account still signs in as it did when the run started. One edited since (another
+    /// user name or server) keeps its password and its mark, which the refusal said nothing of;
+    /// and a password typed since is kept to be tried (#1556 review).
+    fn extra_refused(&mut self, at: usize) {
+        let run = &self.ews_extra[at];
+        let (account, signer, sent) = (run.account, run.signer.clone(), run.sent.clone());
+        if signer.is_none() || self.signer(self.ews_credential_account(account)) != signer {
+            log::info!("ews run: the sign-in turned down beside the first was the one it had before an edit; nothing forgotten");
+            return;
+        }
+        self.ews_password_refused(account, sent.as_deref());
     }
 
     /// What a piece of a run that reads says besides its mail: more to fetch whole, how the run
@@ -434,7 +459,7 @@ impl MailApp {
             self.session.driver.round.queue.push_front((account, quiet));
         }
         if refused {
-            self.ews_password_refused(account);
+            self.extra_refused(at);
         } else if untrusted {
             // The certificate question comes first (File › Info): no round by itself tries again.
             self.jmap_refused.insert(account);

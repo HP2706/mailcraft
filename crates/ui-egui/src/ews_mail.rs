@@ -208,12 +208,14 @@ impl MailApp {
     /// The server turned the password of `account` down: the next Send/Receive asks for it again,
     /// and no round by itself (nor a read of the calendar, [`crate::ews_calendar`]) goes back until
     /// then. What the system remembered is no good either. The window says so until a sign-in goes
-    /// through (#1556).
-    pub(crate) fn ews_password_refused(&mut self, account: Id) {
+    /// through (#1556). `used` is the password that was turned down, when known: one the owner
+    /// typed since is kept for the next run ([`MailApp::forget_password_turned_down`]); the
+    /// system's copy goes all the same, which only ever holds one a server took before.
+    pub(crate) fn ews_password_refused(&mut self, account: Id, used: Option<&str>) {
         let account = self.ews_credential_account(account);
         // (An online archive's sign-in is its owner's, so the owner is the one marked, #1818.)
         self.note_sign_in_needed(account, true);
-        self.passwords.remove(&account);
+        self.forget_password_turned_down(account, used);
         self.jmap_refused.insert(account);
         self.ews_refused.insert(account);
         if let (Some(store), Some(a)) = (&self.services.secrets, self.session.mailbox.account(account)) {
@@ -228,7 +230,7 @@ impl MailApp {
     /// kept.
     pub(crate) fn ews_password_refused_with(&mut self, account: Id, used: &str) {
         if self.ews_secret(account).as_deref() == Some(used) {
-            self.ews_password_refused(account);
+            self.ews_password_refused(account, Some(used));
         }
     }
 
@@ -292,6 +294,7 @@ impl MailApp {
         (self.sync_refused, self.sync_password, self.ews_run_trouble, self.ews_run_stopped) = (false, sent, false, false);
         // (An online archive signs in as its owner, #1818.)
         self.sync_signer = self.signer(holder);
+        self.sync_sent = self.sync_password.clone();
         self.ews_run_said = false;
         // (Something made here while the run is under way calls it off to go up first, as a Microsoft account's does.)
         self.sync_run = Some((account, Some(self.waiting_to_go(account)), false, quiet));
@@ -339,9 +342,10 @@ impl MailApp {
                     // A piece said the password was turned down before it stopped (#1556): it goes
                     // as at a run's end, and the account is marked, so the next try asks again.
                     if std::mem::take(&mut self.sync_refused) && self.runs_sign_in(self.ews_credential_account(account)) {
-                        self.ews_password_refused(account);
+                        let used = self.sync_sent.clone();
+                        self.ews_password_refused(account, used.as_deref());
                     }
-                    self.sync_signer = None;
+                    self.sync_sign_in_over();
                     self.session.sync_status = tl!("Send/Receive stopped unexpectedly").to_string();
                     return;
                 }
@@ -358,6 +362,7 @@ impl MailApp {
                 self.services.sync_cancel.store(true, Ordering::Relaxed);
                 if last {
                     (self.sync_rx, self.sync_run, self.sync_refused, self.sync_password) = (None, None, false, None);
+                    self.sync_sign_in_over();
                     self.session.sync_status.clear();
                     return;
                 }
@@ -438,7 +443,8 @@ impl MailApp {
                 if !self.runs_sign_in(self.ews_credential_account(account)) {
                     log::info!("ews mail, account {account}: the sign-in turned down was the one it had before an edit; nothing forgotten");
                 } else {
-                    self.ews_password_refused(account);
+                    let used = self.sync_sent.clone();
+                    self.ews_password_refused(account, used.as_deref());
                     // A run the owner asked for asks for the password again at once, rather than only
                     // say it was turned down (#971); a question already open (Add Account's last page,
                     // say) is left as it is, and the password is asked for once it is closed. A round
@@ -472,6 +478,7 @@ impl MailApp {
                 self.archive_run_ended(account, !trouble && !stopped, said);
             }
             self.sync_password = None;
+            self.sync_sign_in_over();
             self.note_pushed(account);
             return;
         }

@@ -2194,6 +2194,10 @@ pub struct MailApp {
     /// The same for the Graph job in flight (`graph_rx`): its account's, or a shared mailbox's
     /// owner's.
     graph_signer: Option<String>,
+    /// The password the run in flight (IMAP, JMAP or Exchange) went with, kept to its end, unlike
+    /// `sync_password`: a refusal forgets the password in memory only while it is still this one
+    /// (#1556 review).
+    sync_sent: Option<String>,
     /// Something went wrong in some piece of the Exchange server run under way (an error, a folder
     /// it couldn't read, a piece refused): an online archive's run is judged by the whole run,
     /// never by its last piece alone (#1834 review).
@@ -2543,6 +2547,7 @@ impl MailApp {
             sync_refused: false,
             sync_signer: None,
             graph_signer: None,
+            sync_sent: None,
             ews_run_trouble: false,
             ews_run_said: false,
             ews_run_stopped: false,
@@ -4628,12 +4633,14 @@ impl MailApp {
         self.sync_refused = false;
         self.sync_signer = self.signer(account);
         self.sync_password = Some(request.password.clone()).filter(|password| !password.is_empty());
+        self.sync_sent = self.sync_password.clone();
         let opening = self.session.openings();
         // What it sends is marked so, on disk, before it leaves (AU3-26).
         let rx = match self.hand_imap(account, request) {
             Ok(rx) => rx,
             Err(why) => {
                 (self.sync_run, self.sync_password) = (None, None);
+                self.sync_sign_in_over();
                 return Err(why);
             }
         };
@@ -5722,6 +5729,7 @@ impl MailApp {
                 log::info!("send/receive, account {whose}: the answer is for a mailbox that is no longer open; let go of");
                 self.services.sync_cancel.store(true, std::sync::atomic::Ordering::Relaxed);
                 (self.sync_rx, self.sync_run, self.sync_password, self.sync_refused) = (None, None, None, false);
+                self.sync_sign_in_over();
                 self.sync_totals = Default::default();
                 // Its accounts are other accounts: what the log said of the old ones isn't theirs.
                 self.logged_problems = Default::default();
@@ -5741,7 +5749,7 @@ impl MailApp {
                     if std::mem::take(&mut self.sync_refused) {
                         self.forget_refused_sign_in(whose);
                     }
-                    self.sync_signer = None;
+                    self.sync_sign_in_over();
                     self.session.sync_status = tl!("Send/Receive stopped unexpectedly").to_string();
                     return;
                 }
@@ -5839,6 +5847,7 @@ impl MailApp {
                 self.note_sync_problems(account, &[], true);
             }
             self.sync_password = None;
+            self.sync_sign_in_over();
             let summary = self.sync_summary_said(account, totals.summary_in(i18n::current()));
             self.status(summary);
             self.note_pushed(account);
@@ -5851,14 +5860,18 @@ impl MailApp {
     /// password is forgotten so the next try asks again, and the access token so the next try
     /// renews it (the refresh token stays for that). Only while the account still signs in as
     /// the run did ([`Self::runs_sign_in`]): one edited since (another address, user name or
-    /// server) keeps the password and the mark it has, which the refusal said nothing of.
+    /// server) keeps the password and the mark it has, which the refusal said nothing of. With the
+    /// same sign-in, a password typed while the run was under way hasn't been tried, and is kept
+    /// for the next run ([`Self::forget_password_turned_down`]); the account is marked all the
+    /// same, and the system's copy goes, which only ever holds a password a server took before.
     fn forget_refused_sign_in(&mut self, account: Id) {
         if !self.runs_sign_in(account) {
             log::info!("send/receive, account {account}: the sign-in turned down was the one it had before an edit; nothing forgotten");
             return;
         }
         self.note_sign_in_needed(account, true);
-        self.passwords.remove(&account);
+        let used = self.sync_sent.clone();
+        self.forget_password_turned_down(account, used.as_deref());
         if let (Some(store), Some(a)) = (&self.services.secrets, self.session.mailbox.account(account)) {
             let key = Self::secret_key("password", a);
             store.delete(&key);

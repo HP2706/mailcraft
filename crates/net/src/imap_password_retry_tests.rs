@@ -407,4 +407,45 @@ fn a_session_ended_for_a_spent_token_is_a_refusal() {
     ask.access_token = "synthetic-token".into();
     let (result, _) = run(&ask, limits(Duration::ZERO), &AtomicBool::new(false), false);
     assert_eq!(result.auth_refused, Some(true), "{:?}", result.errors);
+    // The same BYE, and the same code on a command, from a password account's server: no sign-in
+    // turned down, so its password is kept (#1556 review).
+    for answer in [bye.to_string(), "{tag} NO [AUTHENTICATIONFAILED] AccessTokenExpired\r\n".to_string()] {
+        let imap = Fake::imap(ImapWorld {
+            user: "user@example.org".into(),
+            password: PASSWORD.into(),
+            plain: true,
+            sasl_ir: true,
+            answers: vec![(" LIST ".into(), answer.clone())],
+            ..Default::default()
+        });
+        let (result, _) = run(&request(imap.port), limits(Duration::ZERO), &AtomicBool::new(false), false);
+        assert!(result.errors.iter().any(|error| error.contains("AccessTokenExpired")), "{answer}: {:?}", result.errors);
+        assert_eq!(result.auth_refused, Some(false), "{answer}: {:?}", result.errors);
+    }
+}
+
+/// A token let go of is known by the server's code or its BYE, never by the words of an error:
+/// a recipient refused whose address reads `accesstokenexpired@…`, or a folder the server
+/// refuses with those words but without the code, is no sign-in turned down (#1556 review).
+#[test]
+fn words_that_name_a_spent_token_are_no_refusal() {
+    let rcpt = "accesstokenexpired@example.org";
+    let imap = Fake::imap(ImapWorld {
+        user: "user@example.org".into(),
+        token: "synthetic-token".into(),
+        sasl_ir: true,
+        answers: vec![(" LIST ".into(), "{tag} NO [TRYCREATE] no folder [AUTHENTICATIONFAILED] AccessTokenExpired\r\n".into())],
+        ..Default::default()
+    });
+    let smtp =
+        Fake::smtp(SmtpWorld { user: "user@example.org".into(), token: "synthetic-token".into(), refuse: vec![rcpt.into()], ..Default::default() });
+    let mut ask = request(imap.port);
+    ask.account.oauth = Some(OAuth::default());
+    ask.account.outgoing = Some(Server { host: "127.0.0.1".into(), port: smtp.port, security: Security::None });
+    ask.access_token = "synthetic-token".into();
+    ask.outbox = vec![Message { id: 9, to: vec![Address::new("", rcpt)], subject: "Hello".into(), ..Default::default() }];
+    let (result, _) = run(&ask, limits(Duration::ZERO), &AtomicBool::new(false), false);
+    assert!(result.errors.iter().any(|error| error.contains(rcpt) && error.contains("550")), "{:?}", result.errors);
+    assert!(result.errors.iter().any(|error| error.contains("no folder [AUTHENTICATIONFAILED]")), "{:?}", result.errors);
+    assert_eq!(result.auth_refused, Some(false), "{:?}", result.errors);
 }

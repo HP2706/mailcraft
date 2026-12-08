@@ -150,6 +150,8 @@ impl MailApp {
             cancel.store(true, Ordering::Relaxed);
         }
         if let Some((account, _, _, opening, job)) = self.graph_rx.take() {
+            // (What it signed in as goes with it: the next Graph job sets its own, #1556 review.)
+            self.graph_signer = None;
             self.inbox_check.gave_way.push((account, opening, job));
             self.take_in_given_way();
         }

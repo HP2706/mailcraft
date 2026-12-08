@@ -402,3 +402,32 @@ fn a_run_beside_the_first_keeps_the_calendar_read_away() {
     assert!(a.ews_calendar_tick_at(crate::now_ms()));
     assert_eq!(*asked.lock().unwrap(), [third, third], "the second's days were read just now");
 }
+
+/// A run beside the first ends turned down as the first run does (#1556 review): for the sign-in
+/// the account had before it changed (another address), nothing is forgotten and no mark is set; for
+/// the same sign-in, a password typed while it ran hasn't been tried and is kept, and the account
+/// is marked. At its end and when it stops without its last piece alike.
+#[test]
+fn a_run_beside_the_first_turned_down_forgets_only_the_sign_in_it_went_with() {
+    let needed = |a: &MailApp, id: u64| a.session.mailbox.account(id).unwrap().sign_in_needed;
+    for (edited, early) in [(true, false), (true, true), (false, false), (false, true)] {
+        let (mut a, _, pipes, _, second) = two_together();
+        pipes.lock().unwrap()[&second].send(EwsMailResult { auth_refused: true, ..piece(second, "bo@example.org") }).unwrap();
+        a.poll_sync();
+        if edited {
+            // (Account Settings keeps an Exchange account's address once its mail is here; the
+            // sign-in it is known by changes all the same, as an edit before that would.)
+            a.session.mailbox.account_mut(second).unwrap().email = "bo.new@example.org".into();
+        }
+        a.passwords.insert(second, "new-password".into());
+        if early {
+            pipes.lock().unwrap().remove(&second);
+        } else {
+            pipes.lock().unwrap()[&second].send(EwsMailResult { partial: false, ..piece(second, "bo@example.org") }).unwrap();
+        }
+        a.poll_sync();
+        assert!(a.ews_extra.is_empty(), "edited: {edited}, early: {early}");
+        assert_eq!(a.passwords.get(&second).map(String::as_str), Some("new-password"), "edited: {edited}, early: {early}");
+        assert_eq!(needed(&a, second), !edited, "edited: {edited}, early: {early}");
+    }
+}

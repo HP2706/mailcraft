@@ -81,9 +81,11 @@ impl MailApp {
     /// Send/Receive asks for it again (the host for its own), and no round by itself goes back until
     /// then. A run's end ([`MailApp::poll_jmap`]) and a watch's ([`crate::idle_watch`], #1522) alike.
     /// The window says so until a sign-in goes through (#1556).
-    pub(crate) fn jmap_secret_refused(&mut self, account: Id) {
+    /// `used` is the secret that was turned down, when known: one typed since is kept
+    /// ([`MailApp::forget_password_turned_down`]).
+    pub(crate) fn jmap_secret_refused(&mut self, account: Id, used: Option<&str>) {
         self.note_sign_in_needed(account, true);
-        self.passwords.remove(&account);
+        self.forget_password_turned_down(account, used);
         self.jmap_refused.insert(account);
     }
 
@@ -110,9 +112,12 @@ impl MailApp {
         }
         self.services.sync_cancel.store(false, Ordering::Relaxed);
         // What it sends is marked so, on disk, before it leaves (AU3-26).
+        let secret_sent = secret.clone();
         let pieces = self.hand_jmap(account, JmapJob { request, secret, cancel: self.services.sync_cancel.clone() })?;
         self.sync_refused = false;
         self.sync_signer = self.signer(account);
+        // (Empty when the host holds the credential: nothing of ours to forget.)
+        self.sync_sent = Some(secret_sent).filter(|sent| !sent.is_empty());
         // (Something made here while the run is under way calls it off to go up first, as a Microsoft account's does.)
         self.sync_run = Some((account, Some(self.waiting_to_go(account)), false, quiet));
         self.jmap_made = 0;
@@ -170,9 +175,10 @@ impl MailApp {
                     // (A piece that said the sign-in was turned down still counts: as at the end
                     // of a run, the account is marked and the secret asked for again.)
                     if std::mem::take(&mut self.sync_refused) && self.runs_sign_in(account) {
-                        self.jmap_secret_refused(account);
+                        let used = self.sync_sent.clone();
+                        self.jmap_secret_refused(account, used.as_deref());
                     }
-                    self.sync_signer = None;
+                    self.sync_sign_in_over();
                     self.session.sync_status = tl!("Send/Receive stopped unexpectedly").to_string();
                     return;
                 }
@@ -185,6 +191,7 @@ impl MailApp {
                 self.services.sync_cancel.store(true, Ordering::Relaxed);
                 if last {
                     (self.sync_rx, self.sync_run, self.sync_refused) = (None, None, false);
+                    self.sync_sign_in_over();
                     self.session.sync_status.clear();
                     return;
                 }
@@ -238,7 +245,8 @@ impl MailApp {
             let ours = self.runs_sign_in(account);
             if std::mem::take(&mut self.sync_refused) {
                 if ours {
-                    self.jmap_secret_refused(account);
+                    let used = self.sync_sent.clone();
+                    self.jmap_secret_refused(account, used.as_deref());
                 }
             } else if whole {
                 // And nothing is left of the last run's problems, nor of a sign-in turned down.
@@ -247,6 +255,7 @@ impl MailApp {
                     self.note_sign_in_needed(account, false);
                 }
             }
+            self.sync_sign_in_over();
             self.note_pushed(account);
             // What still waits after a run whose changes were all made never went with it (a
             // mark made while it ran on a message whose other mark was going, or what came after
