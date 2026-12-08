@@ -7495,6 +7495,12 @@ msgid "Google didn't accept the password. An account with 2-Step Verification ne
 msgstr "Google heeft het wachtwoord niet geaccepteerd. Een account met verificatie in 2 stappen heeft een app-wachtwoord nodig: maak er een aan op de pagina App-wachtwoorden van Google en plak het hier in plaats van uw gebruikelijke wachtwoord."
 
 #. interface
+#: crates/ui-egui/src/approval.rs
+#, fuzzy
+msgid "Google needs a new sign-in. Use Send/Receive to reconnect."
+msgstr "Google vraagt om een nieuwe aanmelding. Gebruik Verzenden/ontvangen om opnieuw verbinding te maken."
+
+#. interface
 #: crates/ui-egui/src/account_setup/help.rs
 #, fuzzy
 msgid "Google sign-in did not finish"
@@ -20724,6 +20730,12 @@ msgstr "De aanmelding is niet gelukt."
 #, fuzzy
 msgid "The sign-in didn't work. Try again."
 msgstr "De aanmelding werkte niet. Probeer het opnieuw."
+
+#. interface
+#: crates/ui-egui/src/approval.rs
+#, fuzzy
+msgid "The sign-in for {email} has run out. Use Send/Receive to sign in again."
+msgstr "De aanmelding voor {email} is verlopen. Gebruik Verzenden/ontvangen om opnieuw aan te melden."
 
 #. interface, what a command says
 #: crates/engine/src/sync_driver/calendar_plan.rs crates/ui-egui/src/shared_mailboxes.rs

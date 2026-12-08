@@ -6446,6 +6446,11 @@ msgid "Google didn't accept the password. An account with 2-Step Verification ne
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/approval.rs
+msgid "Google needs a new sign-in. Use Send/Receive to reconnect."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/account_setup/help.rs
 msgid "Google sign-in did not finish"
 msgstr ""
@@ -17675,6 +17680,11 @@ msgstr ""
 #. what a command says
 #: crates/mobile/src/sync_api.rs
 msgid "The sign-in didn't work. Try again."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/approval.rs
+msgid "The sign-in for {email} has run out. Use Send/Receive to sign in again."
 msgstr ""
 
 #. interface, what a command says

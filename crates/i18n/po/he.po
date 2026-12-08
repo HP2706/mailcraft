@@ -7768,6 +7768,12 @@ msgid "Google didn't accept the password. An account with 2-Step Verification ne
 msgstr "Google לא קיבלה את הסיסמה. חשבון עם אימות דו־שלבי דורש סיסמה לאפליקציה: יש ליצור סיסמה בדף ״סיסמאות לאפליקציות״ של Google, ולאחר מכן להדביק אותה כאן במקום הסיסמה הרגילה."
 
 #. interface
+#: crates/ui-egui/src/approval.rs
+#, fuzzy
+msgid "Google needs a new sign-in. Use Send/Receive to reconnect."
+msgstr "Google דורש כניסה חדשה. השתמש בשליחה/קבלה כדי להתחבר מחדש."
+
+#. interface
 #: crates/ui-egui/src/account_setup/help.rs
 #, fuzzy
 msgid "Google sign-in did not finish"
@@ -21323,6 +21329,12 @@ msgstr "הכניסה לא הושלמה."
 #, fuzzy
 msgid "The sign-in didn't work. Try again."
 msgstr "הכניסה לא הצליחה. יש לנסות שוב."
+
+#. interface
+#: crates/ui-egui/src/approval.rs
+#, fuzzy
+msgid "The sign-in for {email} has run out. Use Send/Receive to sign in again."
+msgstr "תוקף הכניסה של {email} פג. השתמש בשליחה/קבלה כדי להיכנס מחדש."
 
 #. interface, what a command says
 #: crates/engine/src/sync_driver/calendar_plan.rs crates/ui-egui/src/shared_mailboxes.rs
