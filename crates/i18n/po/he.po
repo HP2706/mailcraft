@@ -528,6 +528,12 @@ msgstr "@{login}: {prs} PRs ממוזגים, {commits} קומיטים, +{added} /
 msgid "A .pst file is being imported: try again when it is done"
 msgstr "מתבצע כעת ייבוא של קובץ .pst: יש לנסות שוב בסיום הייבוא"
 
+#. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
+msgid "A Bcc copy of \"{subject}\" went without a delivery receipt: the outgoing server doesn't offer them"
+msgstr "עותק מוסתר של \"{subject}\" נשלח בלי אישור מסירה: שרת הדואר היוצא אינו מציע זאת"
+
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
 #, fuzzy
@@ -2422,6 +2428,12 @@ msgstr "בקשה מרשימת התפוצה להפסיק לשלוח דואר. Mai
 msgid "Ask to be told when the message is read"
 msgstr "בקשת אישור קריאה"
 
+#. ribbon
+#: crates/ui-egui/src/ribbon.rs
+#, fuzzy
+msgid "Ask to be told when the message reaches the recipient's mailbox. A JMAP account does not ask yet"
+msgstr "בקשה לקבל הודעה כשההודעה מגיעה לתיבת הדואר של הנמען. חשבון JMAP עדיין לא מבקש זאת"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesSettings.kt
 #, fuzzy
@@ -2866,11 +2878,17 @@ msgstr "בסיסי (שם משתמש וסיסמה בחיבור מאובטח)"
 msgid "Basic Text"
 msgstr "טקסט בסיסי"
 
-#. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/ui-egui/src/compose.rs
+#. android, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/ui-egui/src/compose.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Bcc"
 msgstr "עותק מוסתר"
+
+#. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
+msgid "Bcc copies of \"{subject}\" went without a delivery receipt: the outgoing server doesn't offer them"
+msgstr "עותקים מוסתרים של \"{subject}\" נשלחו בלי אישור מסירה: שרת הדואר היוצא אינו מציע זאת"
 
 #. interface
 #: crates/ui-egui/src/reading.rs
@@ -3464,8 +3482,8 @@ msgstr "שינויי קטגוריות מורשים"
 msgid "Category Changes to Send"
 msgstr "שינויי קטגוריות לשליחה"
 
-#. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MessageHeader.kt crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/compose.rs
+#. android, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MessageHeader.kt crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Cc"
 msgstr "עותק"
@@ -3533,6 +3551,11 @@ msgstr "שינוי הכול"
 #, fuzzy
 msgid "Change Automatic Replies"
 msgstr "שינוי תשובות אוטומטיות"
+
+#. ribbon location
+#: crates/engine/src/cmd/picture.rs
+msgid "Change Picture"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -4737,8 +4760,8 @@ msgstr "לא ניתן היה לשמור את \"{subject}\" ב-\"{folder}\" בש�
 #. interface
 #: crates/ui-egui/src/open_shared.rs
 #, fuzzy
-msgid "Couldn't reach Microsoft to open the calendar of {address}. Try again in a moment."
-msgstr "לא ניתן היה ליצור קשר עם Microsoft כדי לפתוח את לוח השנה של {address}. יש לנסות שוב בעוד רגע."
+msgid "Couldn't reach Microsoft to open the calendar of {address}. MailCraft keeps the address and tries again by itself."
+msgstr "לא ניתן היה ליצור קשר עם Microsoft כדי לפתוח את לוח השנה של {address}. MailCraft שומר את הכתובת ומנסה שוב בעצמו."
 
 #. why a mail server couldn't be used
 #: crates/net/src/push.rs crates/net/src/sync.rs
@@ -15198,6 +15221,12 @@ msgstr "הסרת קובץ מצורף"
 msgid "Remove Everything"
 msgstr "הסרת הכול"
 
+#. command label, interface
+#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/compose.rs
+#, fuzzy
+msgid "Remove Forwarded Headers"
+msgstr "הסרת כותרות ההעברה"
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -15547,6 +15576,11 @@ msgid "Replace It"
 msgstr "החלפה"
 
 #. command label
+#: crates/engine/src/cmd/picture.rs
+msgid "Replace Picture"
+msgstr ""
+
+#. command label
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy
 msgid "Replace Subject Text"
@@ -15662,8 +15696,8 @@ msgstr "דווח על בעיה"
 msgid "Request Responses"
 msgstr "בקשת תגובות"
 
-#. ribbon
-#: crates/ui-egui/src/ribbon.rs
+#. command label, ribbon
+#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Request a Delivery Receipt"
 msgstr "בקשת אישור מסירה"
@@ -17174,6 +17208,18 @@ msgstr "הרגישות היא"
 msgid "Sent"
 msgstr "נשלח"
 
+#. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
+msgid "Sent \"{subject}\" without a delivery receipt: the outgoing server doesn't offer them"
+msgstr "\"{subject}\" נשלח בלי אישור מסירה: שרת הדואר היוצא אינו מציע זאת"
+
+#. what a command says
+#: crates/engine/src/cmd/graph_send.rs
+#, fuzzy
+msgid "Sent '{subject}' without a delivery receipt: a JMAP account does not ask yet"
+msgstr "'{subject}' נשלח בלי אישור מסירה: חשבון JMAP עדיין לא מבקש זאת"
+
 #. name
 #: crates/model/src/mailbox.rs
 #, fuzzy
@@ -17479,10 +17525,22 @@ msgid "Show As"
 msgstr "הצגה כ"
 
 #. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Show Bcc"
+msgstr "הצגת עותק מוסתר"
+
+#. command label
 #: crates/engine/src/cmd/calendar.rs
 #, fuzzy
 msgid "Show Calendar"
 msgstr "הצגת לוח השנה"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Show Cc"
+msgstr "הצגת עותק"
 
 #. command label
 #: crates/engine/src/cmd/view.rs
@@ -17501,6 +17559,12 @@ msgstr "הצגת אנשי קשר של"
 #, fuzzy
 msgid "Show Contributors"
 msgstr "הצגת תורמים"
+
+#. ribbon
+#: crates/ui-egui/src/ribbon.rs
+#, fuzzy
+msgid "Show Fields"
+msgstr "הצגת שדות"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -17877,7 +17941,7 @@ msgid "Sign In"
 msgstr "כניסה"
 
 #. interface
-#: crates/ui-egui/src/auto_replies.rs crates/ui-egui/src/backstage.rs
+#: crates/ui-egui/src/auto_replies.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/chrome.rs
 #, fuzzy
 msgid "Sign In Again"
 msgstr "התחברות מחדש"
@@ -20001,8 +20065,8 @@ msgstr "הטיוטה אינה פתוחה עוד"
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
-msgid "The e-mail address of the person whose calendar you want to open"
-msgstr "כתובת הדוא״ל של האדם שאת לוח השנה שלו ברצונך לפתוח"
+msgid "The e-mail address of the person or Microsoft 365 group whose calendar you want to open"
+msgstr "כתובת הדואר האלקטרוני של האדם או של קבוצת Microsoft 365 שאת לוח השנה שלהם ברצונך לפתוח"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarController.kt
@@ -21050,11 +21114,23 @@ msgstr "השרת מציג תעודת אבטחה הממתינה להחלטה."
 msgid "The server turned down the sign-in for this account. Use Send/Receive to sign in again."
 msgstr "השרת דחה את הכניסה עבור חשבון זה. יש להשתמש בשלח/קבל כדי להיכנס שוב."
 
+#. interface
+#: crates/ui-egui/src/chrome.rs
+#, fuzzy
+msgid "The server turned down the sign-in for {account}: type its password again"
+msgstr "השרת דחה את הכניסה עבור {account}: יש להקליד שוב את הסיסמה"
+
 #. what a command says
 #: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs
 #, fuzzy
 msgid "The server turned down the sign-in for {name}: sign in again"
 msgstr "השרת דחה את הכניסה עבור {name}: יש להיכנס שוב"
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The server turned down the sign-in. Type the password again. If it was right, check the user name in the account's settings (File › Info)."
+msgstr "השרת דחה את הכניסה. יש להקליד שוב את הסיסמה. אם היא הייתה נכונה, יש לבדוק את שם המשתמש בהגדרות החשבון (קובץ › מידע)."
 
 #. interface
 #: crates/ui-egui/src/dav_find.rs
@@ -25477,12 +25553,6 @@ msgstr "יש לסגור תחילה שיחה: בכל אחת מ־1,000 השיחו�
 msgid "collected from mail"
 msgstr "נאסף מהדואר"
 
-#. why a command can't run
-#: crates/engine/src/gmail.rs
-#, fuzzy
-msgid "comes once Google has reviewed MailCraft"
-msgstr "יהיה זמין לאחר ש־Google תבדוק את MailCraft"
-
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
@@ -25815,6 +25885,12 @@ msgstr "נמצא מחוץ לתיקייה שמנקים; לא שונה"
 msgid "is part of a mailbox you opened from outside MailCraft's own folder: it is yours and was not touched"
 msgstr "שייך לתיבת דואר שנפתחה מחוץ לתיקייה של MailCraft; הוא נשאר ברשותך ולא שונה"
 
+#. why a command can't run
+#: crates/engine/src/gmail.rs
+#, fuzzy
+msgid "is switched off in this build"
+msgstr "מושבת בגרסה זו"
+
 #. interface
 #: crates/ui-egui/src/data_removal.rs
 #, fuzzy
@@ -26000,6 +26076,12 @@ msgstr "הפעולה כותבת לאנשים אחרים או פונה לאינט
 #, fuzzy
 msgid "its account"
 msgstr "החשבון המשויך"
+
+#. why a mail server couldn't be used
+#: crates/net/src/transport.rs
+#, fuzzy
+msgid "its address is on this computer or a private network"
+msgstr "הכתובת שלו נמצאת במחשב זה או ברשת פרטית"
 
 #. why a mail server couldn't be used
 #: crates/net/src/transport.rs
@@ -29030,8 +29112,14 @@ msgstr "{address} היא קבוצת Microsoft 365, לא תיבת דואר משו
 #. interface
 #: crates/ui-egui/src/open_shared.rs
 #, fuzzy
-msgid "{address} is a Microsoft 365 group. MailCraft can't open a group's calendar yet."
-msgstr "{address} היא קבוצת Microsoft 365. MailCraft עדיין לא יכול לפתוח לוח שנה של קבוצה."
+msgid "{address} is a Microsoft 365 group. Its calendar opens once your organisation's administrator allows MailCraft to read groups (Group.Read.All); MailCraft keeps the address until then."
+msgstr "{address} היא קבוצת Microsoft 365. לוח השנה שלה ייפתח כשמנהל הארגון יאפשר ל-MailCraft לקרוא קבוצות (Group.Read.All); עד אז MailCraft שומר את הכתובת."
+
+#. interface
+#: crates/ui-egui/src/open_shared.rs
+#, fuzzy
+msgid "{address} is a group without a calendar of its own, such as a distribution list. Only a Microsoft 365 group's calendar can be opened."
+msgstr "{address} היא קבוצה ללא לוח שנה משלה, למשל רשימת תפוצה. ניתן לפתוח רק לוח שנה של קבוצת Microsoft 365."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_opened.rs
@@ -30353,6 +30441,14 @@ msgid_plural "{n} messages that came back empty after a refused delete are being
 msgstr[0] "{n} הודעה שחזרה ריקה לאחר דחיית מחיקה יורדת כעת מחדש."
 msgstr[1] "{n} הודעות שחזרו ריקות לאחר דחיית מחיקה יורדות כעת מחדש."
 
+#. what a command says
+#: crates/engine/src/cmd/ews_mail.rs
+#, fuzzy
+msgid "{n} message that was only on this computer was in a folder the server no longer lists. It is now in the folder \"{name}\"."
+msgid_plural "{n} messages that were only on this computer were in a folder the server no longer lists. They are now in the folder \"{name}\"."
+msgstr[0] "{n} הודעה שהייתה רק במחשב הזה הייתה בתיקייה שהשרת כבר לא מציג. היא נמצאת עכשיו בתיקייה \"{name}\"."
+msgstr[1] "{n} הודעות שהיו רק במחשב הזה היו בתיקייה שהשרת כבר לא מציג. הן נמצאות עכשיו בתיקייה \"{name}\"."
+
 #. interface
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -31178,6 +31274,18 @@ msgid "−Lines"
 msgstr "−שורות"
 
 #, fuzzy
+#~ msgid "Couldn't reach Microsoft to open the calendar of {address}. Try again in a moment."
+#~ msgstr "לא ניתן היה ליצור קשר עם Microsoft כדי לפתוח את לוח השנה של {address}. יש לנסות שוב בעוד רגע."
+
+#, fuzzy
+#~ msgid "The e-mail address of the person whose calendar you want to open"
+#~ msgstr "כתובת הדוא״ל של האדם שאת לוח השנה שלו ברצונך לפתוח"
+
+#, fuzzy
+#~ msgid "{address} is a Microsoft 365 group. MailCraft can't open a group's calendar yet."
+#~ msgstr "{address} היא קבוצת Microsoft 365. MailCraft עדיין לא יכול לפתוח לוח שנה של קבוצה."
+
+#, fuzzy
 #~ msgid "Printing {n} page on {printer}. Only the first {n} page is printed: the rest is left out"
 #~ msgid_plural "Printing {n} pages on {printer}. Only the first {n} pages are printed: the rest is left out"
 #~ msgstr[0] "הדפסת עמוד {n} במדפסת {printer}. רק העמוד הראשון מודפס: השאר מושמט"
@@ -31268,4 +31376,8 @@ msgstr "−שורות"
 #~ msgid_plural "{n} messages matched"
 #~ msgstr[0] "נמצאה {n} הודעה תואמת"
 #~ msgstr[1] "נמצאו {n} הודעות תואמות"
+
+#, fuzzy
+#~ msgid "{address} is a Microsoft 365 group. Its calendar opens once your organisation's administrator allows MailCraft to read groups (Group.Read.All); it waits on your list until then."
+#~ msgstr "{address} היא קבוצת Microsoft 365. לוח השנה שלה ייפתח כשמנהל הארגון יאפשר ל-MailCraft לקרוא קבוצות (Group.Read.All); עד אז הוא ממתין ברשימה שלך."
 

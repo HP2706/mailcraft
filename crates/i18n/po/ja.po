@@ -529,6 +529,12 @@ msgstr "@{login}: マージ済み PR {prs} 件、コミット {commits} 件、+{
 msgid "A .pst file is being imported: try again when it is done"
 msgstr ".pst ファイルをインポート中です。完了してからもう一度お試しください"
 
+#. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
+msgid "A Bcc copy of \"{subject}\" went without a delivery receipt: the outgoing server doesn't offer them"
+msgstr "「{subject}」のBCCコピーを配信確認なしで送信しました: 送信サーバーは対応していません"
+
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
 #, fuzzy
@@ -2419,6 +2425,12 @@ msgstr "リストにメールの送信を停止するよう依頼します。Mai
 msgid "Ask to be told when the message is read"
 msgstr "メッセージが開封されたときに通知を要求する"
 
+#. ribbon
+#: crates/ui-egui/src/ribbon.rs
+#, fuzzy
+msgid "Ask to be told when the message reaches the recipient's mailbox. A JMAP account does not ask yet"
+msgstr "メッセージが受信者のメールボックスに届いたときに通知を要求する。JMAP アカウントはまだ要求しない"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesSettings.kt
 #, fuzzy
@@ -2862,11 +2874,17 @@ msgstr "基本 (セキュリティで保護された接続でのユーザー名�
 msgid "Basic Text"
 msgstr "基本テキスト"
 
-#. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/ui-egui/src/compose.rs
+#. android, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/ui-egui/src/compose.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Bcc"
 msgstr "BCC"
+
+#. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
+msgid "Bcc copies of \"{subject}\" went without a delivery receipt: the outgoing server doesn't offer them"
+msgstr "「{subject}」のBCCコピーを配信確認なしで送信しました: 送信サーバーは対応していません"
 
 #. interface
 #: crates/ui-egui/src/reading.rs
@@ -3460,8 +3478,8 @@ msgstr "分類項目の変更を許可済み"
 msgid "Category Changes to Send"
 msgstr "送信する分類項目の変更"
 
-#. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MessageHeader.kt crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/compose.rs
+#. android, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MessageHeader.kt crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Cc"
 msgstr "CC"
@@ -3529,6 +3547,11 @@ msgstr "すべて修正"
 #, fuzzy
 msgid "Change Automatic Replies"
 msgstr "自動応答の変更"
+
+#. ribbon location
+#: crates/engine/src/cmd/picture.rs
+msgid "Change Picture"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -4733,8 +4756,8 @@ msgstr "サーバー上の「{folder}」に「{subject}」を置けませんで�
 #. interface
 #: crates/ui-egui/src/open_shared.rs
 #, fuzzy
-msgid "Couldn't reach Microsoft to open the calendar of {address}. Try again in a moment."
-msgstr "Microsoft に接続できず、{address}の予定表を開けませんでした。しばらくしてからもう一度お試しください。"
+msgid "Couldn't reach Microsoft to open the calendar of {address}. MailCraft keeps the address and tries again by itself."
+msgstr "Microsoft に接続できず、{address}の予定表を開けませんでした。MailCraft はアドレスを保持し、自動的に再試行します。"
 
 #. why a mail server couldn't be used
 #: crates/net/src/push.rs crates/net/src/sync.rs
@@ -15173,6 +15196,12 @@ msgstr "添付ファイルの削除"
 msgid "Remove Everything"
 msgstr "すべて削除"
 
+#. command label, interface
+#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/compose.rs
+#, fuzzy
+msgid "Remove Forwarded Headers"
+msgstr "転送ヘッダーを削除"
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -15522,6 +15551,11 @@ msgid "Replace It"
 msgstr "置き換える"
 
 #. command label
+#: crates/engine/src/cmd/picture.rs
+msgid "Replace Picture"
+msgstr ""
+
+#. command label
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy
 msgid "Replace Subject Text"
@@ -15637,11 +15671,11 @@ msgstr "問題を報告"
 msgid "Request Responses"
 msgstr "応答の要求"
 
-#. ribbon
-#: crates/ui-egui/src/ribbon.rs
+#. command label, ribbon
+#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Request a Delivery Receipt"
-msgstr "配信確認を要求"
+msgstr "配信確認の要求"
 
 #. command label, ribbon
 #: crates/engine/src/cmd/compose.rs crates/ui-egui/src/ribbon.rs
@@ -17144,6 +17178,18 @@ msgstr "秘密度が次の値"
 msgid "Sent"
 msgstr "送信済み"
 
+#. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
+msgid "Sent \"{subject}\" without a delivery receipt: the outgoing server doesn't offer them"
+msgstr "「{subject}」を配信確認なしで送信しました: 送信サーバーは対応していません"
+
+#. what a command says
+#: crates/engine/src/cmd/graph_send.rs
+#, fuzzy
+msgid "Sent '{subject}' without a delivery receipt: a JMAP account does not ask yet"
+msgstr "「{subject}」を配信確認なしで送信しました: JMAP アカウントはまだ要求しません"
+
 #. name
 #: crates/model/src/mailbox.rs
 #, fuzzy
@@ -17449,10 +17495,22 @@ msgid "Show As"
 msgstr "公開方法"
 
 #. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Show Bcc"
+msgstr "BCC を表示"
+
+#. command label
 #: crates/engine/src/cmd/calendar.rs
 #, fuzzy
 msgid "Show Calendar"
 msgstr "予定表の表示"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Show Cc"
+msgstr "CC を表示"
 
 #. command label
 #: crates/engine/src/cmd/view.rs
@@ -17471,6 +17529,12 @@ msgstr "連絡先を表示するアカウント"
 #, fuzzy
 msgid "Show Contributors"
 msgstr "共同作成者の表示"
+
+#. ribbon
+#: crates/ui-egui/src/ribbon.rs
+#, fuzzy
+msgid "Show Fields"
+msgstr "フィールドを表示"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -17847,7 +17911,7 @@ msgid "Sign In"
 msgstr "サインイン"
 
 #. interface
-#: crates/ui-egui/src/auto_replies.rs crates/ui-egui/src/backstage.rs
+#: crates/ui-egui/src/auto_replies.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/chrome.rs
 #, fuzzy
 msgid "Sign In Again"
 msgstr "再サインイン"
@@ -19969,8 +20033,8 @@ msgstr "下書きはもう開かれていません"
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
-msgid "The e-mail address of the person whose calendar you want to open"
-msgstr "予定表を開きたい相手のメール アドレス"
+msgid "The e-mail address of the person or Microsoft 365 group whose calendar you want to open"
+msgstr "予定表を開きたい相手または Microsoft 365 グループのメール アドレス"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarController.kt
@@ -21014,11 +21078,23 @@ msgstr "サーバーが示した証明書について、確認が必要です。
 msgid "The server turned down the sign-in for this account. Use Send/Receive to sign in again."
 msgstr "サーバーがこのアカウントのサインインを拒否しました。送受信でもう一度サインインしてください。"
 
+#. interface
+#: crates/ui-egui/src/chrome.rs
+#, fuzzy
+msgid "The server turned down the sign-in for {account}: type its password again"
+msgstr "サーバーが {account} のサインインを拒否しました。パスワードをもう一度入力してください"
+
 #. what a command says
 #: crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/jmap_mail.rs
 #, fuzzy
 msgid "The server turned down the sign-in for {name}: sign in again"
 msgstr "サーバーが {name}のサインインを拒否しました。もう一度サインインしてください"
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The server turned down the sign-in. Type the password again. If it was right, check the user name in the account's settings (File › Info)."
+msgstr "サーバーがサインインを拒否しました。パスワードをもう一度入力してください。正しかった場合は、アカウント設定のユーザー名を確認してください (ファイル › 情報)。"
 
 #. interface
 #: crates/ui-egui/src/dav_find.rs
@@ -25414,12 +25490,6 @@ msgstr "先にスレッドを閉じてください。開いている 1,000 件�
 msgid "collected from mail"
 msgstr "メールから収集"
 
-#. why a command can't run
-#: crates/engine/src/gmail.rs
-#, fuzzy
-msgid "comes once Google has reviewed MailCraft"
-msgstr "Google による MailCraft の審査後に利用できます"
-
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
@@ -25752,6 +25822,12 @@ msgstr "は消去対象のフォルダーの外にあります。そのままに
 msgid "is part of a mailbox you opened from outside MailCraft's own folder: it is yours and was not touched"
 msgstr "は MailCraft 自身のフォルダーの外から開いたメールボックスの一部です。ユーザーのものなので、手を加えていません"
 
+#. why a command can't run
+#: crates/engine/src/gmail.rs
+#, fuzzy
+msgid "is switched off in this build"
+msgstr "このビルドでは無効になっています"
+
 #. interface
 #: crates/ui-egui/src/data_removal.rs
 #, fuzzy
@@ -25937,6 +26013,12 @@ msgstr "他の人にメッセージを送る、または Web に接続します"
 #, fuzzy
 msgid "its account"
 msgstr "そのアカウント"
+
+#. why a mail server couldn't be used
+#: crates/net/src/transport.rs
+#, fuzzy
+msgid "its address is on this computer or a private network"
+msgstr "そのアドレスはこのコンピューター上またはプライベート ネットワーク上にあります"
 
 #. why a mail server couldn't be used
 #: crates/net/src/transport.rs
@@ -28964,8 +29046,14 @@ msgstr "{address} は Microsoft 365 グループで、共有メールボック�
 #. interface
 #: crates/ui-egui/src/open_shared.rs
 #, fuzzy
-msgid "{address} is a Microsoft 365 group. MailCraft can't open a group's calendar yet."
-msgstr "{address} は Microsoft 365 グループです。MailCraft はまだグループの予定表を開けません。"
+msgid "{address} is a Microsoft 365 group. Its calendar opens once your organisation's administrator allows MailCraft to read groups (Group.Read.All); MailCraft keeps the address until then."
+msgstr "{address} は Microsoft 365 グループです。組織の管理者が MailCraft にグループの読み取り (Group.Read.All) を許可すると予定表が開きます。それまで MailCraft はアドレスを保持します。"
+
+#. interface
+#: crates/ui-egui/src/open_shared.rs
+#, fuzzy
+msgid "{address} is a group without a calendar of its own, such as a distribution list. Only a Microsoft 365 group's calendar can be opened."
+msgstr "{address} は配布リストなど、独自の予定表を持たないグループです。開けるのは Microsoft 365 グループの予定表だけです。"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_opened.rs
@@ -30206,6 +30294,13 @@ msgid "{n} message that came back empty after a refused delete is being download
 msgid_plural "{n} messages that came back empty after a refused delete are being downloaded again."
 msgstr[0] "削除が拒否された後に空の状態で戻ってきたメッセージ {n} 通を、再ダウンロードしています。"
 
+#. what a command says
+#: crates/engine/src/cmd/ews_mail.rs
+#, fuzzy
+msgid "{n} message that was only on this computer was in a folder the server no longer lists. It is now in the folder \"{name}\"."
+msgid_plural "{n} messages that were only on this computer were in a folder the server no longer lists. They are now in the folder \"{name}\"."
+msgstr[0] "このコンピューターにのみあった {n} 件のメッセージは、サーバーが一覧に表示しなくなったフォルダーにありました。現在はフォルダー「{name}」にあります。"
+
 #. interface
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -30970,6 +31065,18 @@ msgid "−Lines"
 msgstr "−行"
 
 #, fuzzy
+#~ msgid "Couldn't reach Microsoft to open the calendar of {address}. Try again in a moment."
+#~ msgstr "Microsoft に接続できず、{address}の予定表を開けませんでした。しばらくしてからもう一度お試しください。"
+
+#, fuzzy
+#~ msgid "The e-mail address of the person whose calendar you want to open"
+#~ msgstr "予定表を開きたい相手のメール アドレス"
+
+#, fuzzy
+#~ msgid "{address} is a Microsoft 365 group. MailCraft can't open a group's calendar yet."
+#~ msgstr "{address} は Microsoft 365 グループです。MailCraft はまだグループの予定表を開けません。"
+
+#, fuzzy
 #~ msgid "Printing {n} page on {printer}. Only the first {n} page is printed: the rest is left out"
 #~ msgid_plural "Printing {n} pages on {printer}. Only the first {n} pages are printed: the rest is left out"
 #~ msgstr[0] "{printer} で {n} ページを印刷しています。最初の{n}ページだけが印刷されます。残りは省かれます"
@@ -31037,4 +31144,8 @@ msgstr "−行"
 #, fuzzy
 #~ msgid "Use a 12-hour clock (3:05 PM)"
 #~ msgstr "12 時間制を使用 (3:05 午後)"
+
+#, fuzzy
+#~ msgid "{address} is a Microsoft 365 group. Its calendar opens once your organisation's administrator allows MailCraft to read groups (Group.Read.All); it waits on your list until then."
+#~ msgstr "{address} は Microsoft 365 グループです。組織の管理者が MailCraft にグループの読み取り (Group.Read.All) を許可すると予定表が開きます。それまではリストで待機します。"
 

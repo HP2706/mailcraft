@@ -30,6 +30,8 @@ pub mod categories_remote;
 mod categories_remote_tests;
 pub mod category;
 #[cfg(test)]
+mod category_spelling_tests;
+#[cfg(test)]
 mod category_sweep_tests;
 #[cfg(test)]
 mod category_tests;
@@ -40,6 +42,8 @@ pub mod compose;
 mod compose_send_counts_tests;
 #[cfg(test)]
 mod compose_subject_tests;
+#[cfg(test)]
+mod compose_suggest_names_tests;
 #[cfg(test)]
 mod compose_trust_tests;
 pub mod contacts_move;
@@ -54,6 +58,8 @@ pub mod dav_sync;
 mod dav_sync_tests;
 #[cfg(test)]
 mod default_account_tests;
+#[cfg(test)]
+mod delivery_receipt_tests;
 pub mod device_limits;
 #[cfg(test)]
 mod device_limits_relist_tests;
@@ -142,6 +148,8 @@ mod keys_tests;
 #[cfg(test)]
 mod leave_compose_tests;
 pub mod mail;
+#[cfg(test)]
+mod message_summary_tests;
 #[cfg(test)]
 mod moves_between_accounts_tests;
 #[cfg(test)]
@@ -577,7 +585,7 @@ pub fn message_summary_within(s: &Session, m: &Message, budget: &mut mailcraft_m
         "to": mailcraft_model::format_list(&m.to),
         "subject": m.subject,
         "date": mailcraft_time::format_iso_utc(m.date),
-        "received": s.local(crate::list::when(m)).iso(),
+        "received": mailcraft_time::format_iso_utc(crate::list::when(m)),
         "read": m.read,
         "flag": m.flag,
         "importance": m.importance,
