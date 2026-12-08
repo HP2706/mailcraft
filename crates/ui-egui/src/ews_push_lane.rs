@@ -204,6 +204,8 @@ impl MailApp {
         if self.unconfirmed {
             request.trusted.clear();
         }
+        // A read of its calendar alone may have been asked for before what this run sends (#2418).
+        self.ews_calendar_stop_for(account);
         let baseline = self.waiting_to_go(account);
         if !self.hand_extra(account, request, secret, false, quiet, baseline) {
             return false;
@@ -352,7 +354,7 @@ impl MailApp {
         let (last, whole) = (!piece.partial, piece.whole);
         // (A piece for the address or server the account had before says nothing of its sign-in,
         // as for the first run's, #1556.)
-        let ours = mailcraft_engine::cmd::ews_mail::run_is_for(&self.session.mailbox, account, &piece.email, &piece.url);
+        let ours = mailcraft_engine::cmd::ews_mail::run_is_for(&self.session.mailbox, account, &piece.email, &piece.url, &piece.username);
         self.ews_extra[at].refused |= ours && piece.auth_refused;
         // The server answered with its folders or its mail: it took the password (#802), and the
         // sign-in went through (#1556).
@@ -365,8 +367,11 @@ impl MailApp {
         if !push_only {
             self.note_read_piece(at, &piece);
         }
+        let stretch = piece.directory.as_deref().and_then(crate::ews_calendar::read_stretch);
         match apply_ews_mail(&mut self.session, piece) {
             Ok(said) => {
+                // (The days of the calendar it read count as read, as for the first run's, #2418.)
+                self.ews_calendar_run_read(stretch, &said);
                 // (A rule's desktop alert for mail this run took in, as for the first run's.)
                 crate::alerts::downloaded(self, &said);
                 self.note_ews_answer(account, &said, last && !push_only);

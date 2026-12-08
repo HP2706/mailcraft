@@ -169,9 +169,10 @@ impl MailApp {
         self.session.mailbox.archive_owner(account).map_or(account, |owner| owner.id)
     }
 
-    /// The server of `account` turned its password down: the next Send/Receive asks for it again,
-    /// and no round by itself goes back until then. What the system remembered is no good either.
-    /// The window says so until a sign-in goes through (#1556).
+    /// The server turned the password of `account` down: the next Send/Receive asks for it again,
+    /// and no round by itself (nor a read of the calendar, [`crate::ews_calendar`]) goes back until
+    /// then. What the system remembered is no good either. The window says so until a sign-in goes
+    /// through (#1556).
     pub(crate) fn ews_password_refused(&mut self, account: Id) {
         let account = self.ews_credential_account(account);
         // (An online archive's sign-in is its owner's, so the owner is the one marked, #1818.)
@@ -236,6 +237,9 @@ impl MailApp {
             return Err(tl!("This build can't connect to mail servers").to_string());
         }
         self.services.sync_cancel.store(false, Ordering::Relaxed);
+        // A read of the calendar alone may have been asked for before what this run sends: it is
+        // called off, and the run reads the calendar itself (#1274).
+        self.ews_calendar_stop();
         let sent = Some(secret.clone());
         // What it sends is marked so, on disk, before it leaves (AU3-26).
         let pieces = self.hand_ews(account, EwsJob { request, secret, cancel: self.services.sync_cancel.clone() })?;
@@ -312,7 +316,7 @@ impl MailApp {
             }
             // (A piece of a run for the address or server the account had before, edited while the
             // run was under way, says nothing of its sign-in: the engine doesn't take it in either.)
-            let ours = mailcraft_engine::cmd::ews_mail::run_is_for(&self.session.mailbox, account, &piece.email, &piece.url);
+            let ours = mailcraft_engine::cmd::ews_mail::run_is_for(&self.session.mailbox, account, &piece.email, &piece.url, &piece.username);
             self.sync_refused |= ours && piece.auth_refused;
             // New mail may be waiting to be fetched whole: the background looks again.
             if !piece.pages.is_empty() {
@@ -338,8 +342,11 @@ impl MailApp {
                 // and the archive signs in with the owner's trust, #1834 review.)
                 self.ews_certificate.insert(self.ews_credential_account(account), piece.untrusted.clone());
             }
+            // The stretch of the calendar it read counts as read (#1274), once it was taken in.
+            let stretch = piece.directory.as_deref().and_then(crate::ews_calendar::read_stretch);
             match apply_ews_mail(&mut self.session, piece) {
                 Ok(said) => {
+                    self.ews_calendar_run_read(stretch, &said);
                     crate::alerts::downloaded(self, &said);
                     self.note_ews_answer(account, &said, last);
                     // (A read is judged as the engine judges it: a change the server refused is
