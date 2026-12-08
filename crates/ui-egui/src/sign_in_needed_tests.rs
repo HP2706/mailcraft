@@ -50,9 +50,10 @@ fn imap_host(a: &mut MailApp) -> Runs {
     runs
 }
 
-/// A run turned down with `error`, and one the server lets in.
+/// A run turned down with `error` (the host says so itself, as `mailcraft-net` does), and one the
+/// server lets in.
 fn turned_down(error: &str) -> Vec<SyncResult> {
-    vec![SyncResult { errors: vec![error.to_string()], ..Default::default() }]
+    vec![SyncResult { errors: vec![error.to_string()], auth_refused: Some(true), ..Default::default() }]
 }
 
 fn let_in() -> Vec<SyncResult> {
@@ -144,7 +145,12 @@ fn a_refusal_in_a_run_that_stops_early_still_marks_the_account() {
     let runs = imap_host(&mut a);
     let id =
         a.execute("account.add", json!({"email": "avery@mail.example", "incoming": {"host": "imap.mail.example"}})).unwrap()["id"].as_u64().unwrap();
-    runs.lock().unwrap().push_back(vec![SyncResult { partial: true, errors: vec![REFUSED.to_string()], ..Default::default() }]);
+    runs.lock().unwrap().push_back(vec![SyncResult {
+        partial: true,
+        errors: vec![REFUSED.to_string()],
+        auth_refused: Some(true),
+        ..Default::default()
+    }]);
     a.execute("ui.sync", json!({"account": id, "password": TYPED})).unwrap();
     settle(&mut a);
     assert!(!a.syncing());
@@ -219,13 +225,17 @@ fn a_revoked_google_token_marks_the_account_and_sign_in_again_fixes_it() {
 #[test]
 fn a_quiet_renewal_turned_down_marks_the_account_and_opens_nothing() {
     let email = "ada@gmail.example";
-    let cases: [(String, bool, bool); 6] = [
+    let cases: [(String, bool, bool); 8] = [
         (approval::GOOGLE_REAUTH_REQUIRED.to_string(), true, true),
         (approval::GOOGLE_NEEDS_SIGN_IN.to_string(), true, true),
         (approval::sign_in_run_out(email), true, true),
         ("Google sign-in could not reach the authorization server. Retry later.".to_string(), true, false),
         (approval::SIGN_IN_DECLINED.to_string(), false, true),
         (approval::SIGN_IN_TIMED_OUT.to_string(), false, true),
+        // The refresh token was turned down and the page then said the account may not sign in
+        // (Google's policy, an administrator's approval): still a sign-in to be had (#1556 review).
+        (approval::GOOGLE_SIGN_IN_BLOCKED.to_string(), false, true),
+        (approval::NEEDS_APPROVAL.to_string(), false, true),
     ];
     for (error, quiet, marks) in cases {
         let mut a = app();
@@ -244,6 +254,12 @@ fn a_quiet_renewal_turned_down_marks_the_account_and_opens_nothing() {
     let id = add_google(&mut a);
     let oauth = a.session.mailbox.account(id).unwrap().oauth.clone().unwrap();
     answers.lock().unwrap().push_back(Err(approval::SIGN_IN_DECLINED.into()));
+    a.begin_sign_in(id, oauth.clone(), email, String::new(), false, false).unwrap();
+    a.poll_sign_in();
+    assert!(!needed(&a, id));
+    // Nor a first sign-in whose page says Google's policy blocks it: no sign-in was refused.
+    a.dialog = None;
+    answers.lock().unwrap().push_back(Err(approval::GOOGLE_SIGN_IN_BLOCKED.into()));
     a.begin_sign_in(id, oauth, email, String::new(), false, false).unwrap();
     a.poll_sign_in();
     assert!(!needed(&a, id));
@@ -676,4 +692,182 @@ fn a_sign_in_on_the_page_the_tasks_rules_and_automatic_replies_open_takes_the_ma
 fn somebody_else_signed_in_on_that_page_leaves_the_mark() {
     let (a, owner) = signed_in_on_the_sync_page("someone.else@example.org");
     assert!(needed(&a, owner));
+}
+
+/// An account signed in on a provider's page whose run stops at a setting, in words that say
+/// "sign-in" (a Microsoft sign-in for a server that isn't Microsoft's), is not marked: Sign in
+/// again wouldn't mend it, and the token it has is kept. Only the run's own verdict marks an
+/// account, never the words of a problem; a host that gives none marks nothing (#1556 review).
+#[test]
+fn a_setting_that_stops_a_run_is_no_sign_in_to_be_had() {
+    const SETTING: &str = "Couldn't connect: a Microsoft sign-in is only used with Microsoft's own mail servers: this account names another server";
+    for verdict in [Some(false), None] {
+        let mut a = app();
+        let runs = imap_host(&mut a);
+        let id = a
+            .execute(
+                "account.add",
+                json!({"email": "avery@mail.example", "auth": "oauth2", "provider": "microsoft", "incoming": {"host": "imap.mail.example"}}),
+            )
+            .unwrap()["id"]
+            .as_u64()
+            .unwrap();
+        a.tokens.insert(id, tokens("ms-1"));
+        runs.lock().unwrap().push_back(vec![SyncResult { errors: vec![SETTING.into()], auth_refused: verdict, ..Default::default() }]);
+        a.execute("ui.sync", json!({"account": id})).unwrap();
+        settle(&mut a);
+        assert!(!needed(&a, id) && a.to_sign_in().is_empty(), "{verdict:?}");
+        assert_eq!(a.tokens.get(&id).map(|t| t.access.as_str()), Some("access-ms-1"), "{verdict:?}: the token is no worse for it");
+    }
+}
+
+/// An IMAP run turned down, its account's address edited before the run ends (and a new password
+/// given for it): the end of the run forgets nothing of the new address, whether the run ends
+/// with its last piece or its thread stops early (#1556 review).
+#[test]
+fn an_address_edited_after_its_refusal_keeps_its_new_password() {
+    for early in [false, true] {
+        let mut a = app();
+        let sender: Arc<Mutex<Option<mpsc::Sender<SyncResult>>>> = Default::default();
+        let keep = sender.clone();
+        a.services.sync = Some(Box::new(move |_req: SyncRequest| {
+            let (tx, rx) = mpsc::channel();
+            *keep.lock().unwrap() = Some(tx);
+            rx
+        }));
+        let id = a.execute("account.add", json!({"email": "avery@mail.example", "incoming": {"host": "imap.mail.example"}})).unwrap()["id"]
+            .as_u64()
+            .unwrap();
+        a.execute("ui.sync", json!({"account": id, "password": TYPED})).unwrap();
+        let tx = sender.lock().unwrap().take().unwrap();
+        let refused = SyncResult {
+            account: id,
+            email: "avery@mail.example".into(),
+            partial: true,
+            errors: vec![REFUSED.into()],
+            auth_refused: Some(true),
+            ..Default::default()
+        };
+        tx.send(refused).unwrap();
+        a.poll_sync();
+        assert!(needed(&a, id), "said as soon as it came");
+        a.execute("account.edit", json!({"id": id, "email": "avery.new@mail.example"})).unwrap();
+        a.passwords.insert(id, "new-password".into());
+        if early {
+            drop(tx);
+        } else {
+            tx.send(SyncResult { account: id, email: "avery@mail.example".into(), ..Default::default() }).unwrap();
+        }
+        settle(&mut a);
+        assert!(!a.syncing(), "early: {early}");
+        assert_eq!(a.passwords.get(&id).map(String::as_str), Some("new-password"), "early: {early}");
+    }
+}
+
+/// A Microsoft account whose mail came a piece at a time before a renewal part-way was turned
+/// down: what the run met before then is noted with the account's problems, as a run's end notes
+/// them, not left out for the last run's list to stand (#1556 review).
+#[test]
+fn a_run_turned_down_part_way_says_its_own_problems() {
+    let mut a = MailApp::new(Session::empty(), Services::default());
+    a.autosave = false;
+    a.session.driver.set_auto_sync(false);
+    let id = a.execute("account.add", json!({"email": "noor@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
+    a.tokens.insert(id, tokens("ms-1"));
+    a.services.graph = Some(Box::new(move |req: GraphRequest| {
+        let (tx, rx) = mpsc::channel();
+        let (account, email) = (req.account.id, req.account.email.clone());
+        if let Some(pieces) = req.mail_pieces.clone() {
+            pieces.send(GraphMailResult { account, email, ..Default::default() }).unwrap();
+        }
+        tx.send(GraphResult { account, sign_in_refused: true, errors: vec!["This run's own trouble".into()], ..Default::default() }).unwrap();
+        rx
+    }));
+    a.services.sync = Some(Box::new(|_req: SyncRequest| mpsc::channel().1));
+    a.note_sync_problems(id, &["The last run's trouble".to_string()], true);
+    a.execute("ui.sync", json!({"account": id, "quiet": true})).unwrap();
+    settle(&mut a);
+    assert!(needed(&a, id));
+    let lines = a.account_problem_lines(id).join("\n");
+    assert!(lines.contains("This run's own trouble"), "{lines}");
+}
+
+/// A Graph run started for the address the account had before (edited while it was under way)
+/// neither marks the account nor takes its mark away (#1556 review).
+#[test]
+fn a_graph_run_for_the_address_before_an_edit_leaves_the_mark_as_it_is() {
+    for refused in [true, false] {
+        let mut a = MailApp::new(Session::empty(), Services::default());
+        a.autosave = false;
+        a.session.driver.set_auto_sync(false);
+        let id = a.execute("account.add", json!({"email": "noor@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
+        a.tokens.insert(id, tokens("ms-1"));
+        let held: Arc<Mutex<Option<mpsc::Sender<GraphResult>>>> = Default::default();
+        let keep = held.clone();
+        a.services.graph = Some(Box::new(move |_req: GraphRequest| {
+            let (tx, rx) = mpsc::channel();
+            *keep.lock().unwrap() = Some(tx);
+            rx
+        }));
+        a.services.sync = Some(Box::new(|_req: SyncRequest| mpsc::channel().1));
+        a.note_sign_in_needed(id, !refused);
+        a.execute("ui.sync", json!({"account": id, "quiet": true})).unwrap();
+        let tx = held.lock().unwrap().take().unwrap();
+        a.execute("account.edit", json!({"id": id, "email": "noor.new@example.org"})).unwrap();
+        let mail = (!refused).then(|| GraphMailResult { account: id, email: "noor@example.org".into(), ..Default::default() });
+        tx.send(GraphResult { account: id, sign_in_refused: refused, mail, ..Default::default() }).unwrap();
+        settle(&mut a);
+        assert_eq!(needed(&a, id), !refused, "refused: {refused}");
+    }
+}
+
+/// A JMAP run started for the session the account had before (edited while it was under way)
+/// neither marks the account nor takes its mark away, and the secret given since is kept
+/// (#1556 review).
+#[test]
+fn a_jmap_run_for_the_session_before_an_edit_leaves_the_mark_as_it_is() {
+    for refused in [true, false] {
+        let mut a = app();
+        let held: Arc<Mutex<Option<mpsc::Sender<JmapMailResult>>>> = Default::default();
+        let keep = held.clone();
+        a.services.jmap = Some(Box::new(move |_job: crate::jmap_mail::JmapJob| {
+            let (tx, rx) = mpsc::channel();
+            *keep.lock().unwrap() = Some(tx);
+            rx
+        }));
+        let id =
+            a.execute("account.add", json!({"email": "ada@example.org", "kind": "jmap", "jmap": {"session": JMAP}})).unwrap()["id"].as_u64().unwrap();
+        a.note_sign_in_needed(id, !refused);
+        a.execute("ui.sync", json!({"account": id, "password": TYPED})).unwrap();
+        let tx = held.lock().unwrap().take().unwrap();
+        a.execute("account.edit", json!({"id": id, "jmap": {"session": "https://jmap.example.org/other/session"}})).unwrap();
+        a.passwords.insert(id, "new-secret".into());
+        let piece = JmapMailResult {
+            account: id,
+            email: "ada@example.org".into(),
+            auth_refused: refused,
+            whole: !refused,
+            listing: (!refused).then(mailcraft_model::sync::FolderListing::default),
+            ..Default::default()
+        };
+        tx.send(piece).unwrap();
+        settle(&mut a);
+        assert_eq!(needed(&a, id), !refused, "refused: {refused}");
+        assert_eq!(a.passwords.get(&id).map(String::as_str), Some("new-secret"), "refused: {refused}");
+    }
+}
+
+/// The two quiet ends of a sign-in the desktop host answers with are said in the window's
+/// language (#1556 review): the host's English words are what it is matched by, and the
+/// catalogue has them.
+#[test]
+fn a_quiet_sign_in_s_end_is_said_in_the_window_s_language() {
+    let email = "ada@example.org";
+    assert_eq!(approval::sign_in_run_out(email), "The sign-in for ada@example.org has run out. Use Send/Receive to sign in again.");
+    assert_eq!(approval::said_in_language(&approval::sign_in_run_out(email), email), approval::sign_in_run_out(email));
+    assert_eq!(approval::said_in_language(approval::GOOGLE_NEEDS_SIGN_IN, email), approval::GOOGLE_NEEDS_SIGN_IN);
+    let pot = include_str!("../../i18n/po/messages.pot");
+    for msgid in [approval::SIGN_IN_RUN_OUT, approval::GOOGLE_NEEDS_SIGN_IN] {
+        assert!(pot.contains(&format!("msgid \"{msgid}\"")), "{msgid}");
+    }
 }

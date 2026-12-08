@@ -56,13 +56,27 @@ pub const GOOGLE_SIGN_IN_BLOCKED: &str = "Google blocked MailCraft sign-in for t
 /// No browser could be started for the page.
 pub const NO_BROWSER: &str = "MailCraft couldn't open your browser";
 /// A sign-in nobody asked for (a round by itself) needs Google's page: it has none to renew, or
-/// Google no longer takes the one it has.
-pub const GOOGLE_NEEDS_SIGN_IN: &str = "Google needs a new sign-in. Use Send/Receive to reconnect.";
+/// Google no longer takes the one it has. (The host answers with it in English, and the window
+/// says it in its language, `MailApp::sign_in_came_to_nothing`.)
+pub const GOOGLE_NEEDS_SIGN_IN: &str = tl_later!("Google needs a new sign-in. Use Send/Receive to reconnect.");
+
+/// [`sign_in_run_out`]'s words, `{email}` the account's address.
+pub const SIGN_IN_RUN_OUT: &str = tl_later!("The sign-in for {email} has run out. Use Send/Receive to sign in again.");
 
 /// What a sign-in nobody asked for says when Microsoft no longer takes the account's sign-in
-/// and only its page would do.
+/// and only its page would do: in English, as the host answers; the window says it in its
+/// language ([`said_in_language`]).
 pub fn sign_in_run_out(email: &str) -> String {
-    format!("The sign-in for {email} has run out. Use Send/Receive to sign in again.")
+    SIGN_IN_RUN_OUT.replace("{email}", email)
+}
+
+/// How the window says `error`, a sign-in's end for the account at `email`, in its language: the
+/// host's English words for one it knows, as they are for anything else.
+pub(crate) fn said_in_language(error: &str, email: &str) -> String {
+    if error == sign_in_run_out(email) {
+        return crate::i18n::fmt(tl!(SIGN_IN_RUN_OUT), &[("email", email)]);
+    }
+    tl!(error).to_string()
 }
 
 /// Whether a sign-in of the account at `email` that ended with `error` says the account has to
@@ -71,7 +85,9 @@ pub fn sign_in_run_out(email: &str) -> String {
 /// it only goes to when the token was turned down. Not trouble reaching the provider.
 pub(crate) fn needs_sign_in(error: &str, email: &str, quiet: bool, renewing: bool) -> bool {
     let ran_out = error == GOOGLE_REAUTH_REQUIRED || error == GOOGLE_NEEDS_SIGN_IN || error == sign_in_run_out(email);
-    let page = matches!(SignInEnd::of(error), SignInEnd::Declined | SignInEnd::TimedOut | SignInEnd::NoBrowser);
+    // (A page that says the account may not sign in at all, Google's policy or an administrator's
+    // approval, after the refresh token was turned down, is a sign-in still to be had as well.)
+    let page = matches!(SignInEnd::of(error), SignInEnd::Declined | SignInEnd::TimedOut | SignInEnd::NoBrowser | SignInEnd::Approval);
     (quiet && ran_out) || (renewing && page)
 }
 

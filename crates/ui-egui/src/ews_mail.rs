@@ -290,6 +290,8 @@ impl MailApp {
         // What it sends is marked so, on disk, before it leaves (AU3-26).
         let pieces = self.hand_ews(account, EwsJob { request, secret, cancel: self.services.sync_cancel.clone() })?;
         (self.sync_refused, self.sync_password, self.ews_run_trouble, self.ews_run_stopped) = (false, sent, false, false);
+        // (An online archive signs in as its owner, #1818.)
+        self.sync_signer = self.signer(holder);
         self.ews_run_said = false;
         // (Something made here while the run is under way calls it off to go up first, as a Microsoft account's does.)
         self.sync_run = Some((account, Some(self.waiting_to_go(account)), false, quiet));
@@ -336,9 +338,10 @@ impl MailApp {
                     (self.sync_rx, self.sync_password) = (None, None);
                     // A piece said the password was turned down before it stopped (#1556): it goes
                     // as at a run's end, and the account is marked, so the next try asks again.
-                    if std::mem::take(&mut self.sync_refused) {
+                    if std::mem::take(&mut self.sync_refused) && self.runs_sign_in(self.ews_credential_account(account)) {
                         self.ews_password_refused(account);
                     }
+                    self.sync_signer = None;
                     self.session.sync_status = tl!("Send/Receive stopped unexpectedly").to_string();
                     return;
                 }
@@ -429,19 +432,25 @@ impl MailApp {
             if let Some((whose, _, true, quiet)) = self.sync_run.take() {
                 self.session.driver.round.queue.push_front((whose, quiet));
             }
+            // (Only a refusal of the sign-in the account still has, #1556 review: one edited after
+            // the refusal came keeps its password and its mark.)
             if std::mem::take(&mut self.sync_refused) {
-                self.ews_password_refused(account);
-                // A run the owner asked for asks for the password again at once, rather than only
-                // say it was turned down (#971); a question already open (Add Account's last page,
-                // say) is left as it is, and the password is asked for once it is closed. A round
-                // by itself asks nothing: the status bar offers Sign In Again. (An online archive's
-                // password is its owner's, #1818.)
-                let holder = self.ews_credential_account(account);
-                if asked && self.dialog.is_none() {
-                    let dialog = dialogs::Dialog::open("password", self, &json!({"account": holder}));
-                    self.set_dialog(dialog);
-                } else if asked {
-                    self.ews_ask_again = Some(holder);
+                if !self.runs_sign_in(self.ews_credential_account(account)) {
+                    log::info!("ews mail, account {account}: the sign-in turned down was the one it had before an edit; nothing forgotten");
+                } else {
+                    self.ews_password_refused(account);
+                    // A run the owner asked for asks for the password again at once, rather than only
+                    // say it was turned down (#971); a question already open (Add Account's last page,
+                    // say) is left as it is, and the password is asked for once it is closed. A round
+                    // by itself asks nothing: the status bar offers Sign In Again. (An online archive's
+                    // password is its owner's, #1818.)
+                    let holder = self.ews_credential_account(account);
+                    if asked && self.dialog.is_none() {
+                        let dialog = dialogs::Dialog::open("password", self, &json!({"account": holder}));
+                        self.set_dialog(dialog);
+                    } else if asked {
+                        self.ews_ask_again = Some(holder);
+                    }
                 }
             } else if untrusted {
                 // The certificate question comes first (File › Info): no round by itself tries again.

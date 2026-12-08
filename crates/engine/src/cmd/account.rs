@@ -1179,7 +1179,7 @@ fn list(s: &mut Session, _: &Value) -> CmdResult {
 /// whose sign-in reads it. It is the server's word, not a change of the owner's: no Undo step, and
 /// the file keeps it. Answers whether it changed.
 pub fn note_sign_in_needed(s: &mut Session, account: Id, needed: bool) -> bool {
-    let Some(whose) = s.mailbox.account(account).map(|a| a.shared_of.filter(|owner| *owner != a.id).unwrap_or(a.id)) else { return false };
+    let Some(whose) = marked(&s.mailbox, account) else { return false };
     let Ok(a) = s.mailbox.account_mut(whose) else { return false };
     if a.sign_in_needed == needed || (needed && !a.kind.has_server()) {
         return false;
@@ -1187,6 +1187,42 @@ pub fn note_sign_in_needed(s: &mut Session, account: Id, needed: bool) -> bool {
     a.sign_in_needed = needed;
     s.mailbox_changed();
     true
+}
+
+/// The account whose mark a sign-in of `account` is ([`note_sign_in_needed`]): a shared mailbox's
+/// owner, else the account itself.
+fn marked(mb: &Mailbox, account: Id) -> Option<Id> {
+    mb.account(account).map(|a| a.shared_of.filter(|owner| *owner != a.id).unwrap_or(a.id))
+}
+
+/// Who the account `a` signs in as (#1556): its kind, address and user name, the server the sign-in
+/// goes to and the provider of a sign-in on a page. Two accounts (or one before and after an edit)
+/// with the same are the same sign-in; what a server said of one is said of the other. Never
+/// written anywhere, nor logged: it names the address.
+pub fn sign_in_identity(a: &Account) -> String {
+    let lower = |text: &str| text.trim().to_lowercase();
+    let incoming = a.incoming.as_ref().map(|server| lower(&server.host));
+    let ews = a.ews.as_ref().map(|server| (server.url.trim().to_string(), lower(&server.username)));
+    let jmap = a.jmap.as_ref().map(|server| server.session.trim().to_string());
+    let provider = a.oauth.as_ref().map(|oauth| oauth.provider);
+    format!("{:?}", (a.kind, lower(&a.email), lower(a.login()), incoming, ews, jmap, provider))
+}
+
+/// Who a sign-in of `account` is for now: the [`sign_in_identity`] of the account that carries its
+/// mark. A run records it when it starts, and what it finds of the sign-in counts only while the
+/// account still signs in as that ([`note_sign_in_needed_as`]).
+pub fn signer(mb: &Mailbox, account: Id) -> Option<String> {
+    marked(mb, account).and_then(|whose| mb.account(whose)).map(sign_in_identity)
+}
+
+/// [`note_sign_in_needed`] for what a run that signed in as `signer` ([`signer`], when it started)
+/// found: nothing changes when the account has signed in as somebody else since (its address,
+/// user name or server edited while the run was under way), whose sign-in the run says nothing of.
+pub fn note_sign_in_needed_as(s: &mut Session, account: Id, signer_then: &str, needed: bool) -> bool {
+    if signer(&s.mailbox, account).as_deref() != Some(signer_then) {
+        return false;
+    }
+    note_sign_in_needed(s, account, needed)
 }
 
 /// Most changes one synchronisation is asked to push; a longer backlog goes up over several runs.

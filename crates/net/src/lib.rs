@@ -256,6 +256,18 @@ mod native {
             matches!(self, NetError::Proto(mailcraft_proto::ProtoError::Auth(_)))
         }
 
+        /// The server let go of a token part-way through a session (#1556): Microsoft ends it with
+        /// `BYE … AccessTokenExpired`, and a server may answer a command with the RFC 5530
+        /// `[AUTHENTICATIONFAILED]` code. Only what the server said: never a setting of ours.
+        pub fn is_spent_token(&self) -> bool {
+            let said = match self {
+                NetError::Proto(mailcraft_proto::ProtoError::Rejected(why) | mailcraft_proto::ProtoError::Io(why)) => why.to_string(),
+                _ => return false,
+            };
+            let said = said.to_ascii_lowercase();
+            said.contains("accesstokenexpired") || said.contains("[authenticationfailed]")
+        }
+
         /// A Google refresh grant was explicitly revoked or expired; a transient failure
         /// or a denied browser consent must never make us erase an otherwise usable token.
         pub fn is_revoked_google_refresh(&self) -> bool {

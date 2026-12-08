@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use mailcraft_model::Id;
 use serde_json::{Value, json};
 
-use super::account::note_sign_in_needed;
+use super::account::{note_sign_in_needed, note_sign_in_needed_as, signer};
 use crate::Session;
 
 fn add(s: &mut Session, params: Value) -> Id {
@@ -140,6 +140,55 @@ fn an_account_left_without_a_server_loses_the_mark() {
     note_sign_in_needed(&mut s, kept, true);
     s.run("account.edit", &json!({"id": kept, "outgoing": {"host": "smtp.example.org"}})).unwrap();
     assert!(needed(&s, kept));
+}
+
+/// Undo copies the mark it finds now only onto the same sign-in: an account edited to another
+/// address and signed in there, then undone, gets its old address back with the mark that address
+/// had, not the other's clear one (#1556 review).
+#[test]
+fn undo_keeps_the_mark_of_the_sign_in_it_gives_back() {
+    let mut s = Session::empty();
+    let id = add(&mut s, json!({"email": "ada@example.org", "incoming": {"host": "imap.example.org"}}));
+    note_sign_in_needed(&mut s, id, true);
+    s.run("account.edit", &json!({"id": id, "email": "bo@example.org"})).unwrap();
+    note_sign_in_needed(&mut s, id, false);
+    s.run("edit.undo", &json!({})).unwrap();
+    assert_eq!(s.mailbox.account(id).unwrap().email, "ada@example.org");
+    assert!(needed(&s, id), "ada's sign-in was never let in");
+    // And the other way: the old address clear, the new one turned down, undone: clear again.
+    note_sign_in_needed(&mut s, id, false);
+    s.run("account.edit", &json!({"id": id, "incoming": {"host": "mail.example.org"}})).unwrap();
+    note_sign_in_needed(&mut s, id, true);
+    s.run("edit.undo", &json!({})).unwrap();
+    assert!(!needed(&s, id), "the server it signs in to again said nothing against it");
+}
+
+/// What a run found of a sign-in counts only while the account still signs in as it did when the
+/// run started: an edit of its address, user name or server meanwhile makes the run's word
+/// nobody's. A shared mailbox's run is its owner's sign-in.
+#[test]
+fn a_run_marks_only_the_sign_in_it_started_with() {
+    let mut s = Session::empty();
+    let id = add(&mut s, json!({"email": "ada@example.org", "incoming": {"host": "imap.example.org"}}));
+    let then = signer(&s.mailbox, id).unwrap();
+    assert!(!then.is_empty());
+    s.run("account.edit", &json!({"id": id, "email": "bo@example.org"})).unwrap();
+    assert!(!note_sign_in_needed_as(&mut s, id, &then, true));
+    assert!(!needed(&s, id));
+    let now = signer(&s.mailbox, id).unwrap();
+    assert!(note_sign_in_needed_as(&mut s, id, &now, true));
+    s.run("account.edit", &json!({"id": id, "username": "bo-login"})).unwrap();
+    assert!(!note_sign_in_needed_as(&mut s, id, &now, false), "a run for the old user name clears nothing");
+    assert!(needed(&s, id));
+    // Case and spaces in the address are no other sign-in.
+    let same = signer(&s.mailbox, id).unwrap();
+    s.run("account.edit", &json!({"id": id, "email": " BO@example.org "})).unwrap();
+    assert!(note_sign_in_needed_as(&mut s, id, &same, false));
+    // A shared mailbox's signer is its owner's.
+    let owner = add(&mut s, json!({"email": "cy@example.org", "kind": "microsoft"}));
+    let shared = s.run("account.addSharedMailbox", &json!({"account": owner, "address": "team@example.org"})).unwrap()["id"].as_u64().unwrap();
+    assert_eq!(signer(&s.mailbox, shared), signer(&s.mailbox, owner));
+    assert_eq!(signer(&s.mailbox, 9_999), None);
 }
 
 struct Temp(PathBuf);

@@ -36,6 +36,28 @@ impl MailApp {
         }
     }
 
+    /// Who `account` signs in as now ([`mailcraft_engine::cmd::account::signer`]): a run records
+    /// it when it starts.
+    pub(crate) fn signer(&self, account: Id) -> Option<String> {
+        mailcraft_engine::cmd::account::signer(&self.session.mailbox, account)
+    }
+
+    /// [`Self::note_sign_in_needed`] for what a run that signed in as `signer` found: nothing
+    /// changes once the account signs in as somebody else (edited while the run was under way),
+    /// whose sign-in the run says nothing of.
+    pub(crate) fn note_sign_in_needed_as(&mut self, account: Id, signer: Option<&str>, needed: bool) {
+        let Some(signer) = signer else { return };
+        if mailcraft_engine::cmd::account::note_sign_in_needed_as(&mut self.session, account, signer, needed) {
+            log::info!("sign-in: {}", if needed { "an account has to be signed in again" } else { "an account signed in again" });
+        }
+    }
+
+    /// Whether `account` still signs in as the Send/Receive in flight did when it started (IMAP,
+    /// JMAP or Exchange; `sync_signer`).
+    pub(crate) fn runs_sign_in(&self, account: Id) -> bool {
+        self.sync_signer.is_some() && self.signer(account) == self.sync_signer
+    }
+
     /// The accounts that have to be signed in again, in the folder pane's order, with the name
     /// the folder pane gives each.
     pub(crate) fn to_sign_in(&self) -> Vec<(Id, String)> {
