@@ -403,12 +403,14 @@ impl MailApp {
     /// The password the run at `at` went with is worth remembering (when the owner lets it be): once
     /// a run at most, and never after a piece said a sign-in was refused.
     fn keep_extra_password(&mut self, at: usize) {
-        if self.ews_extra[at].refused || self.ews_extra[at].kept || !self.ui.remember_sign_in {
+        let remember = self.ui.remember_sign_in;
+        let Some(run) = self.ews_extra.get_mut(at) else { return };
+        if run.refused || run.kept || !remember {
             return;
         }
-        let Some(sent) = self.ews_extra[at].sent.clone() else { return };
-        self.ews_extra[at].kept = true;
-        let account = self.ews_extra[at].account;
+        let Some(sent) = run.sent.clone() else { return };
+        run.kept = true;
+        let account = run.account;
         self.keep_password_sent(account, &sent);
     }
 
@@ -417,7 +419,7 @@ impl MailApp {
     /// user name or server) keeps its password and its mark, which the refusal said nothing of;
     /// and a password typed since is kept to be tried (#1556 review).
     fn extra_refused(&mut self, at: usize) {
-        let run = &self.ews_extra[at];
+        let Some(run) = self.ews_extra.get(at) else { return };
         let (account, signer, sent) = (run.account, run.signer.clone(), run.sent.clone());
         if signer.is_none() || self.signer(self.ews_credential_account(account)) != signer {
             log::info!("ews run: the sign-in turned down beside the first was the one it had before an edit; nothing forgotten");

@@ -431,3 +431,25 @@ fn a_run_beside_the_first_turned_down_forgets_only_the_sign_in_it_went_with() {
         assert_eq!(needed(&a, second), !edited, "edited: {edited}, early: {early}");
     }
 }
+
+/// Nothing typed meanwhile: the password the run beside the first went with is forgotten and its
+/// account marked, at its end and when it stops without its last piece (#2555 review).
+#[test]
+fn a_run_beside_the_first_turned_down_with_nothing_typed_forgets_its_password() {
+    for early in [false, true] {
+        let (mut a, _, pipes, first, second) = two_together();
+        assert!(a.passwords.contains_key(&second), "early: {early}");
+        pipes.lock().unwrap()[&second].send(EwsMailResult { auth_refused: true, ..piece(second, "bo@example.org") }).unwrap();
+        a.poll_sync();
+        if early {
+            pipes.lock().unwrap().remove(&second);
+        } else {
+            pipes.lock().unwrap()[&second].send(EwsMailResult { partial: false, ..piece(second, "bo@example.org") }).unwrap();
+        }
+        a.poll_sync();
+        assert!(a.ews_extra.is_empty(), "early: {early}");
+        assert!(!a.passwords.contains_key(&second), "early: {early}");
+        assert!(a.session.mailbox.account(second).unwrap().sign_in_needed, "early: {early}");
+        assert!(a.passwords.contains_key(&first), "early: {early}");
+    }
+}

@@ -930,3 +930,59 @@ fn a_password_typed_during_a_refused_run_is_kept() {
     settle(&mut a);
     assert!(!a.passwords.contains_key(&id) && needed(&a, id));
 }
+
+/// A password typed while a JMAP or an Exchange first run was under way is not the one the server
+/// turned down: it is kept to be tried, the account is marked all the same; the one the run went
+/// with is forgotten when nothing was typed (#2555 review). An Exchange run is tried at its end
+/// and when it stops early; a JMAP run is one piece.
+#[test]
+fn a_password_typed_during_a_refused_jmap_or_exchange_run_is_kept() {
+    for (jmap, early, typed) in
+        [(true, false, true), (true, false, false), (false, false, true), (false, true, true), (false, false, false), (false, true, false)]
+    {
+        let label = format!("jmap: {jmap}, early: {early}, typed: {typed}");
+        let mut a = app();
+        let held_jmap: Arc<Mutex<Option<mpsc::Sender<JmapMailResult>>>> = Default::default();
+        let held_ews: Arc<Mutex<Option<mpsc::Sender<EwsMailResult>>>> = Default::default();
+        let (keep_jmap, keep_ews) = (held_jmap.clone(), held_ews.clone());
+        a.services.jmap = Some(Box::new(move |_job: crate::jmap_mail::JmapJob| {
+            let (tx, rx) = mpsc::channel();
+            *keep_jmap.lock().unwrap() = Some(tx);
+            rx
+        }));
+        a.services.ews = Some(Box::new(move |_job| {
+            let (tx, rx) = mpsc::channel();
+            *keep_ews.lock().unwrap() = Some(tx);
+            rx
+        }));
+        let (add, email) = if jmap {
+            (json!({"email": "ada@example.org", "kind": "jmap", "jmap": {"session": JMAP}}), "ada@example.org")
+        } else {
+            (json!({"email": "cy@example.org", "kind": "exchange", "ews": {"url": EWS}}), "cy@example.org")
+        };
+        let id = a.execute("account.add", add).unwrap()["id"].as_u64().unwrap();
+        a.execute("ui.sync", json!({"account": id, "password": TYPED})).unwrap();
+        if jmap {
+            let tx = held_jmap.lock().unwrap().take().unwrap();
+            if typed {
+                a.passwords.insert(id, "new-password".into());
+            }
+            tx.send(JmapMailResult { account: id, email: email.into(), auth_refused: true, ..Default::default() }).unwrap();
+        } else {
+            let tx = held_ews.lock().unwrap().take().unwrap();
+            let piece = EwsMailResult { account: id, email: email.into(), url: EWS.into(), ..Default::default() };
+            tx.send(EwsMailResult { partial: true, auth_refused: true, ..piece.clone() }).unwrap();
+            a.poll_sync();
+            if typed {
+                a.passwords.insert(id, "new-password".into());
+            }
+            if !early {
+                tx.send(piece).unwrap();
+            }
+        }
+        settle(&mut a);
+        let want = typed.then_some("new-password");
+        assert_eq!(a.passwords.get(&id).map(String::as_str), want, "{label}");
+        assert!(needed(&a, id), "{label}");
+    }
+}
