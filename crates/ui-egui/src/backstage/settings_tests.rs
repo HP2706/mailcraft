@@ -36,7 +36,8 @@ fn the_mac_menu_opens_accounts_and_sidebar_history_restores_the_same_reading_pre
     click(&mut w, "settingsCategory", crate::ribbon::hit_id("settings/reading"));
     assert_eq!(w.state().ui.backstage_page, "settings/reading");
     let mark = w.state().session.prefs.mark_read_on_open;
-    w.get_by_label("Mark a message as read when it is opened in the reading pane").click();
+    click(&mut w, "settingsMarkRead", 0);
+    w.get_by_label(if mark { "Manually" } else { "When selection changes" }).click();
     w.run_steps(4);
     assert_eq!(w.state().session.prefs.mark_read_on_open, !mark);
     click(&mut w, "settingsBack", 0);
@@ -48,6 +49,25 @@ fn the_mac_menu_opens_accounts_and_sidebar_history_restores_the_same_reading_pre
     w.state_mut().execute("ui.backstage", json!({"value": true, "page": "options"})).unwrap();
     w.run_steps(4);
     assert!(w.state().hit.rect("optionStartView", 0).is_some());
+}
+
+#[test]
+fn reading_controls_rearrange_the_pane_and_restore_inbox_grouping_after_restart() {
+    let mut w = open();
+    click(&mut w, "settingsCategory", crate::ribbon::hit_id("settings/reading"));
+    click(&mut w, "settingsPane", crate::ribbon::hit_id("bottom"));
+    assert_eq!(w.state().session.view.reading_pane, mailcraft_engine::Pane::Bottom);
+    w.get_by_role_and_label(Role::CheckBox, "Sort Messages into Focused and Other").click();
+    w.run_steps(4);
+    assert!(!w.state().ui.focused_inbox && w.state().session.inbox_tab().is_none());
+    let saved = serde_json::to_value(w.state().prefs()).unwrap();
+    let mut reopened = testing::window("view.mail");
+    reopened.state_mut().apply_prefs(serde_json::from_value(saved).unwrap());
+    reopened.run_steps(4);
+    assert!(!reopened.state().ui.focused_inbox && reopened.state().session.inbox_tab().is_none());
+    assert_eq!(reopened.state().session.view.reading_pane, mailcraft_engine::Pane::Bottom);
+    reopened.state_mut().execute("ui.focusedInbox", json!({"value":true})).unwrap();
+    assert!(reopened.state().session.inbox_tab().is_some());
 }
 
 #[test]
@@ -79,7 +99,7 @@ fn a_narrow_settings_window_switches_between_its_outline_and_the_selected_detail
     assert!(w.state().hit.rect("settingsDetail", 0).is_none());
     click(&mut w, "settingsCategory", crate::ribbon::hit_id("settings/reading"));
     assert!(w.state().hit.rect("settingsDetail", 0).is_some());
-    assert!(w.query_by_label("Mark a message as read when it is opened in the reading pane").is_some());
+    assert!(w.state().hit.rect("settingsMarkRead", 0).is_some());
 }
 
 #[test]

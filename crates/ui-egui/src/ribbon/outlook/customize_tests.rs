@@ -25,7 +25,9 @@ fn edit(h: &mut Window) {
 
 fn drag(h: &mut Window, from: Pos2, to: Pos2) {
     let button = |pos, pressed| Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
-    h.input_mut().events.extend([Event::PointerMoved(from), button(from, true)]);
+    h.input_mut().events.push(Event::PointerMoved(from));
+    h.step();
+    h.input_mut().events.push(button(from, true));
     h.run_steps(2);
     h.input_mut().events.push(Event::PointerMoved(from + (to - from) * 0.45));
     h.run_steps(2);
@@ -48,14 +50,17 @@ fn the_toolbar_accepts_add_reorder_remove_and_restores_the_saved_commands() {
     let archive = rect(&h, "toolbarCurrent", hit_id("mail.archive")).center();
     let reply = rect(&h, "toolbarCurrent", hit_id("mail.reply"));
     drag(&mut h, archive, pos2(reply.left() + 2.0, reply.center().y));
-    assert_eq!(h.state().toolbar_editor.as_ref().unwrap()[0], "mail.archive");
+    assert_eq!(&h.state().toolbar_editor.as_ref().unwrap()[..2], &["mail.archive", "mail.reply"]);
     let delete = rect(&h, "toolbarCurrent", hit_id("mail.delete")).center();
     let options = rect(&h, "toolbarOptions", 0);
     drag(&mut h, delete, options.left_top() + egui::vec2(8.0, 5.0));
     assert!(!h.state().toolbar_editor.as_ref().unwrap().contains(&"mail.delete"));
     assert!(h.state().prefs().outlook_toolbar.is_none());
     click(&mut h, "toolbarDone", 0);
+    assert!(h.state().toolbar_editor.is_none(), "Done closes the editor");
     let settings = serde_json::to_value(h.state().prefs()).unwrap();
+    assert_eq!(settings["outlookToolbar"][0], "mail.archive");
+    assert_eq!(settings["outlookToolbar"][1], "mail.reply");
     let stored = serde_json::from_value(settings).unwrap();
     let mut reopened = testing::window("view.mail");
     reopened.state_mut().apply_prefs(stored);

@@ -2639,7 +2639,9 @@ fn event_input(app: &mut MailApp, resp: Response, item: &Item, items: &[Item], t
         // Open is about the item the menu was opened over, as a double click on it is: that item
         // alone is selected, and opened in a window of its own or in the form here.
         let open = egui::Button::new(tl!("Open")).shortcut_text(crate::widgets::shortcut_text(app, "calendar.edit")).min_size(vec2(190.0, 0.0));
-        if ui.add_enabled(app.enabled("calendar.edit"), open).clicked() {
+        let open = ui.add_enabled(app.enabled("calendar.edit"), open);
+        ui.ctx().accesskit_node_builder(open.id, |node| node.set_label(tl!("Open")));
+        if open.clicked() {
             select_one(app, item);
             if app.run_or_else("ui.openWindow", json!({"event": id})).is_err() {
                 let _ = app.run("calendar.edit", json!({}));
@@ -2706,11 +2708,12 @@ fn event_input(app: &mut MailApp, resp: Response, item: &Item, items: &[Item], t
             });
         }
         ui.separator();
-        ui.menu_button(tl!("Show As"), |ui| {
+        let show_as_menu = ui.menu_button(tl!("Show As"), |ui| {
             for s in ShowAs::ALL {
                 mi_check(ui, app, s.label(), s == show_as, "calendar.showAs", json!({"id": id, "value": s.code()}));
             }
         });
+        ui.ctx().accesskit_node_builder(show_as_menu.response.id, |node| node.set_label(tl!("Show As")));
         mi_check(ui, app, "Private", private, "calendar.private", json!({"id": id}));
         ui.menu_button(tl!("Importance"), |ui| {
             for (label, value) in [("High", Importance::High), ("Normal", Importance::Normal), ("Low", Importance::Low)] {
@@ -7743,6 +7746,17 @@ mod tests {
         rig.frames(2);
         // A quarter of an hour a row: the hour is four rows, a click picks a quarter of an hour.
         rig.run("view.timeScale", json!({"minutes": 15}));
+        // The hit region is clipped at the bottom of the grid until this whole event is visible.
+        let pointer = rig.at("Design review").center();
+        rig.frame(vec![egui::Event::PointerMoved(pointer)]);
+        rig.frame(vec![egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: vec2(0.0, -72.0),
+            modifiers: egui::Modifiers::NONE,
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Unknown,
+        }]);
+        rig.frames(30);
         let block = rig.at("Design review");
         assert!((block.height() - (4.0 * ROW_H - 2.0)).abs() < 1.0, "{block:?}");
         rig.click(pos2(block.center().x, block.min.y - 2.0 * ROW_H + 8.0), 1);
@@ -7878,7 +7892,12 @@ mod tests {
         let says = |harness: &Window, text: &str| harness.get_by_role(Role::Menu).query_all_by_label(text).next().is_some();
         // The owner's own appointment has no answers to give.
         menu_of(&mut harness, "Lunch with Dev");
-        assert!(says(&harness, "Open") && says(&harness, "Show As") && !says(&harness, "Decline") && !says(&harness, "Tentative"));
+        for label in ["Open", "Show As"] {
+            assert!(says(&harness, label), "missing {label} in appointment menu");
+        }
+        for label in ["Decline", "Tentative"] {
+            assert!(!says(&harness, label), "unexpected {label} in appointment menu");
+        }
         harness.key_press(egui::Key::Escape);
         harness.run_steps(3);
         // Somebody else's meeting has the three of them; Decline declines, and frees the time.

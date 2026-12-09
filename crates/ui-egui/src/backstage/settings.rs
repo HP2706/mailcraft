@@ -115,6 +115,10 @@ fn badge_color(page: &str) -> egui::Color32 {
     }
 }
 
+fn gray(dark: bool, day: u8, night: u8) -> egui::Color32 {
+    egui::Color32::from_gray(if dark { night } else { day })
+}
+
 fn category_row(app: &mut MailApp, ui: &mut Ui, entry: &Category, current: &Category, browser: &mut Browser, t: &Tokens) {
     let label = tl!(entry.label);
     let supported = entry.page != "settings/profiles";
@@ -122,7 +126,17 @@ fn category_row(app: &mut MailApp, ui: &mut Ui, entry: &Category, current: &Cate
         ui.allocate_exact_size(vec2((ui.available_width() - 6.0).max(10.0), 32.0), if supported { Sense::click() } else { Sense::hover() });
     let selected = entry.page == current.page;
     if selected || resp.hovered() && supported {
-        ui.painter().rect_filled(r, 5.0, if selected { egui::Color32::from_rgb(0, 100, 230) } else { t.hover_subtle });
+        ui.painter().rect_filled(
+            r,
+            5.0,
+            if selected && !t.dark {
+                egui::Color32::from_rgb(0, 100, 230)
+            } else if selected {
+                egui::Color32::from_gray(68)
+            } else {
+                t.hover_subtle
+            },
+        );
     }
     if resp.has_focus() {
         ui.painter().rect_stroke(r, 5.0, Stroke::new(1.0, t.focus_ring), egui::StrokeKind::Inside);
@@ -160,7 +174,7 @@ fn category_row(app: &mut MailApp, ui: &mut Ui, entry: &Category, current: &Cate
 
 fn sidebar(app: &mut MailApp, ui: &mut Ui, current: &Category, browser: &mut Browser, t: &Tokens) {
     let search = egui::Frame::NONE
-        .fill(egui::Color32::from_gray(211))
+        .fill(gray(t.dark, 211, 34))
         .corner_radius(14)
         .inner_margin(egui::Margin::symmetric(8, 3))
         .show(ui, |ui| {
@@ -208,11 +222,15 @@ fn sidebar(app: &mut MailApp, ui: &mut Ui, current: &Category, browser: &mut Bro
 }
 
 fn card(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
-    egui::Frame::NONE.fill(egui::Color32::from_gray(248)).corner_radius(6).inner_margin(10).show(ui, |ui| {
-        ui.set_min_width(ui.available_width());
-        ui.spacing_mut().item_spacing.y = 7.0;
-        add(ui);
-    });
+    egui::Frame::NONE
+        .fill(if ui.visuals().dark_mode { egui::Color32::from_rgb(43, 51, 55) } else { egui::Color32::from_gray(248) })
+        .corner_radius(6)
+        .inner_margin(10)
+        .show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            ui.spacing_mut().item_spacing.y = 7.0;
+            add(ui);
+        });
 }
 
 fn account_link(ui: &mut Ui, label: &str, enabled: bool) -> egui::Response {
@@ -235,7 +253,7 @@ fn switch(ui: &mut Ui, label: &str, on: bool) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 31.0), Sense::click());
     let rtl = crate::rtl::is_rtl();
     let track = Rect::from_center_size(pos2(crate::rtl::x_at(r, r.width() - 18.0), r.center().y), vec2(36.0, 16.0));
-    ui.painter().rect_filled(track, 8, if on { egui::Color32::from_rgb(0, 116, 255) } else { egui::Color32::from_gray(220) });
+    ui.painter().rect_filled(track, 8, if on { egui::Color32::from_rgb(0, 116, 255) } else { gray(ui.visuals().dark_mode, 220, 69) });
     let thumb = pos2(if on != rtl { track.right() - 8.0 } else { track.left() + 8.0 }, track.center().y);
     ui.painter().circle_filled(thumb, 6.5, egui::Color32::WHITE);
     crate::theme::paint_clipped_from(
@@ -244,7 +262,7 @@ fn switch(ui: &mut Ui, label: &str, on: bool) -> bool {
         (r.width() - 46.0).max(0.0),
         label,
         regular(13.0),
-        egui::Color32::from_gray(24),
+        gray(ui.visuals().dark_mode, 24, 240),
         rtl,
     );
     if resp.has_focus() {
@@ -252,6 +270,135 @@ fn switch(ui: &mut Ui, label: &str, on: bool) -> bool {
     }
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, true, on, label));
     resp.clicked()
+}
+
+fn section(ui: &mut Ui, title: &str) {
+    ui.add_space(8.0);
+    let response = ui.label(RichText::new(title).font(semibold(13.0)));
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Heading, true, title));
+    ui.add_space(4.0);
+}
+
+fn pane_layout(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
+    use mailcraft_engine::Pane;
+    ui.label(tl!("Layout"));
+    ui.add_space(8.0);
+    ui.columns(3, |cols| {
+        for (ui, (pane, code, name)) in cols.iter_mut().zip([
+            (Pane::Right, "right", tl!("On the right")),
+            (Pane::Bottom, "bottom", tl!("On the bottom")),
+            (Pane::Off, "off", tl!("Hide")),
+        ]) {
+            ui.vertical_centered(|ui| {
+                let w = ui.available_width().min(120.0);
+                let (r, resp) = ui.allocate_exact_size(vec2(w, w * 0.67 + 24.0), Sense::click());
+                let preview = Rect::from_min_size(r.min, vec2(w, w * 0.67));
+                let selected = app.session.view.reading_pane == pane;
+                ui.painter().rect_filled(preview, 6, gray(t.dark, 224, 31));
+                let inner = preview.shrink(5.0);
+                let shade = gray(t.dark, 174, 110);
+                let line = gray(t.dark, 235, 213);
+                let (rows, message) = match pane {
+                    Pane::Right => {
+                        let (rows, detail) = inner.split_left_right_at_x(inner.left() + inner.width() * 0.4);
+                        (rows, Some(detail))
+                    }
+                    Pane::Bottom => {
+                        let (rows, detail) = inner.split_top_bottom_at_y(inner.center().y);
+                        (rows, Some(detail))
+                    }
+                    Pane::Off => (inner, None),
+                };
+                if let Some(detail) = message {
+                    ui.painter().rect_filled(detail.shrink(1.0), 4, shade);
+                }
+                let count = if pane == Pane::Off { 4 } else { 2 };
+                for i in 0..count {
+                    let h = rows.height() / count as f32;
+                    let row = Rect::from_min_size(pos2(rows.left(), rows.top() + i as f32 * h), vec2(rows.width(), h)).shrink(1.0);
+                    ui.painter().rect_filled(row, 4, shade);
+                    ui.painter().rect_filled(Rect::from_center_size(row.center(), vec2(row.width() * 0.83, row.height() * 0.42)), 4, line);
+                }
+                if selected || resp.has_focus() {
+                    ui.painter().rect_stroke(preview, 6, Stroke::new(2.0, t.focus_ring), egui::StrokeKind::Outside);
+                }
+                ui.painter().text(pos2(r.center().x, r.bottom() - 8.0), egui::Align2::CENTER_CENTER, name, regular(12.5), t.text);
+                resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, selected, name));
+                app.hit.add("settingsPane", crate::ribbon::hit_id(code), r);
+                if resp.clicked() {
+                    let _ = app.run("view.readingPane", json!({"value":code}));
+                }
+            });
+        }
+    });
+}
+
+fn reading(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
+    section(ui, tl!("Message List"));
+    card(ui, |ui| {
+        let group = app.session.view.conversations;
+        if switch(ui, tl!("Group message list by conversation"), group) {
+            let _ = app.run("view.conversations", json!({"value":!group}));
+        }
+        let expand = app.session.prefs.expand_selected_conversation;
+        if switch(ui, tl!("Automatically expand a conversation when selected"), expand) {
+            set_options(app, json!({"expandSelectedConversation": !expand}));
+        }
+    });
+    section(ui, tl!("Reading Pane"));
+    card(ui, |ui| {
+        row(ui, tl!("Sort messages by"), |ui| {
+            ui.add_enabled(false, egui::Button::new(tl!("Newest on top")));
+        });
+        row(ui, tl!("Show these message types"), |ui| {
+            // Conversation threads include the messages from Sent Items.
+            ui.add_enabled(false, egui::Checkbox::new(&mut true, tl!("Sent")));
+        });
+        pane_layout(app, ui, t);
+    });
+    section(ui, tl!("Message handling"));
+    card(ui, |ui| {
+        let focused = app.ui.focused_inbox;
+        if switch(ui, tl!("Sort Messages into Focused and Other"), focused) {
+            let _ = app.run("ui.focusedInbox", json!({"value":!focused}));
+        }
+        row(ui, tl!("Mark mail as read:"), |ui| {
+            let mark = app.session.prefs.mark_read_on_open;
+            let name = |value: bool| if value { tl!("When selection changes") } else { tl!("Manually") };
+            let combo = egui::ComboBox::from_id_salt("settings-mark-read").selected_text(name(mark)).show_ui(ui, |ui| {
+                for value in [true, false] {
+                    if ui.selectable_label(mark == value, name(value)).clicked() {
+                        set_options(app, json!({"markReadOnOpen":value}));
+                    }
+                }
+            });
+            app.hit.add("settingsMarkRead", 0, combo.response.rect);
+        });
+    });
+    section(ui, tl!("Files"));
+    card(ui, |ui| {
+        row(ui, tl!("Download external images"), |ui| {
+            let current = if app.ui.download_pictures {
+                2
+            } else if app.ui.download_pictures_from_contacts {
+                1
+            } else {
+                0
+            };
+            let policies = [tl!("Never"), tl!("From contacts"), tl!("Always")];
+            egui::ComboBox::from_id_salt("reading-external-images").selected_text(policies[current]).show_ui(ui, |ui| {
+                for (choice, label) in policies.iter().enumerate() {
+                    if ui.selectable_label(choice == current, *label).clicked() {
+                        let _ = app.run("ui.downloadPicturesAutomatically", json!({"value":choice==2}));
+                        let _ = app.run("ui.downloadPicturesFromContacts", json!({"value":choice==1}));
+                    }
+                }
+            });
+        });
+        ui.add_enabled_ui(false, |ui| {
+            switch(ui, tl!("Open files in Microsoft 365 apps for Mac whenever possible"), false);
+        });
+    });
 }
 
 fn details(app: &mut MailApp, ui: &mut Ui, entry: &Category, t: &Tokens) {
@@ -285,6 +432,7 @@ fn details(app: &mut MailApp, ui: &mut Ui, entry: &Category, t: &Tokens) {
                     }
                 });
             });
+            light_message_option(app, ui);
         }
         "settings/system" => {
             card(ui, |ui| {
@@ -329,10 +477,7 @@ fn details(app: &mut MailApp, ui: &mut Ui, entry: &Category, t: &Tokens) {
         "settings/fonts" => font_size_option(app, ui),
         "settings/autocorrect" => autocorrect_options(app, ui),
         "settings/spelling" => spelling_options(app, ui, t),
-        "settings/reading" => {
-            read_option(app, ui);
-            light_message_option(app, ui);
-        }
+        "settings/reading" => reading(app, ui, t),
         "settings/message-list" => {
             ui.label(RichText::new(tl!("Customize")).font(semibold(13.0)));
             card(ui, |ui| {
@@ -420,9 +565,9 @@ fn details(app: &mut MailApp, ui: &mut Ui, entry: &Category, t: &Tokens) {
 
 fn toolbar_button(ui: &mut Ui, icon: &str, name: &str, size: f32, enabled: bool) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(vec2(size + 10.0, size + 8.0), if enabled { Sense::click() } else { Sense::hover() });
-    let ink = egui::Color32::from_gray(if enabled { 70 } else { 179 });
+    let ink = if enabled { gray(ui.visuals().dark_mode, 70, 235) } else { gray(ui.visuals().dark_mode, 179, 84) };
     if enabled && (resp.hovered() || resp.has_focus()) {
-        ui.painter().rect_filled(rect, 5, egui::Color32::from_gray(219));
+        ui.painter().rect_filled(rect, 5, gray(ui.visuals().dark_mode, 219, 64));
     }
     icons::paint(ui.painter(), Rect::from_center_size(rect.center(), vec2(size, size)), icon, ink, ink);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, name));
@@ -436,7 +581,8 @@ fn region(ui: &mut Ui, key: &str, rect: Rect) -> Ui {
 }
 
 pub(crate) fn show(app: &mut MailApp, ctx: &Context) {
-    let t = Tokens::light();
+    let t = Tokens::get(ctx);
+    let background = gray(t.dark, 255, 31);
     let room = ctx.content_rect();
     let size = vec2((room.width() - 16.0).clamp(150.0, 808.0), (room.height() - 16.0).clamp(120.0, 626.0));
     let id = Id::unique("mac_settings");
@@ -447,8 +593,9 @@ pub(crate) fn show(app: &mut MailApp, ctx: &Context) {
     let Some(current) = category(&app.ui.backstage_page) else { return };
     browser.record(current.page);
     let mut draw = |ui: &mut Ui, size: egui::Vec2, embedded: bool| {
-        ui.visuals_mut().clone_from(&egui::Visuals::light());
-        ui.visuals_mut().override_text_color = Some(egui::Color32::from_gray(22));
+        let visuals = if t.dark { egui::Visuals::dark() } else { egui::Visuals::light() };
+        ui.visuals_mut().clone_from(&visuals);
+        ui.visuals_mut().override_text_color = Some(gray(t.dark, 22, 240));
         let compact = size.x < 520.0;
         let had_dialog = app.dialog.is_some();
         if !had_dialog && ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::F)) {
@@ -465,7 +612,15 @@ pub(crate) fn show(app: &mut MailApp, ctx: &Context) {
         }
         if side.width() > 0.0 {
             let inset = Rect::from_min_max(side.min + vec2(8.0, 8.0), side.max - vec2(0.0, 8.0));
-            ui.painter().rect_filled(inset, 16.0, egui::Color32::from_gray(241));
+            ui.painter().rect_filled(inset, 16.0, gray(t.dark, 241, 12));
+            if t.dark {
+                ui.painter().rect_filled(
+                    Rect::from_min_max(inset.min, pos2(inset.right(), inset.top() + 90.0)),
+                    egui::CornerRadius { nw: 16, ne: 16, sw: 0, se: 0 },
+                    background,
+                );
+                ui.painter().rect_stroke(inset, 16.0, Stroke::new(1.0, gray(true, 0, 60)), egui::StrokeKind::Inside);
+            }
         }
         let top = Rect::from_min_max(r.min, pos2(r.right(), r.top() + 46.0));
         let rtl = crate::rtl::is_rtl();
@@ -494,7 +649,7 @@ pub(crate) fn show(app: &mut MailApp, ctx: &Context) {
                     browser.show_list = !browser.show_list;
                 }
             }
-            egui::Frame::NONE.fill(egui::Color32::from_gray(242)).corner_radius(17).inner_margin(egui::Margin::symmetric(4, 4)).show(ui, |ui| {
+            egui::Frame::NONE.fill(gray(t.dark, 242, 12)).corner_radius(17).inner_margin(egui::Margin::symmetric(4, 4)).show(ui, |ui| {
                 crate::rtl::line(ui, |ui| {
                     ui.spacing_mut().item_spacing.x = 4.0;
                     let back = toolbar_button(ui, "previous", tl!("Back"), 17.0, browser.index > 0);
@@ -510,7 +665,7 @@ pub(crate) fn show(app: &mut MailApp, ctx: &Context) {
                 });
             });
             ui.add_space(4.0);
-            ui.label(RichText::new(tl!(current.label)).font(semibold(15.0)).color(egui::Color32::from_gray(72)));
+            ui.label(RichText::new(tl!(current.label)).font(semibold(15.0)).color(gray(t.dark, 72, 240)));
         });
         if side.width() > 0.0 {
             let bounds = Rect::from_min_max(pos2(side.left() + 18.0, r.top() + 61.0), side.max - vec2(10.0, 10.0));
@@ -552,7 +707,7 @@ pub(crate) fn show(app: &mut MailApp, ctx: &Context) {
             .collapsible(false)
             .resizable(false)
             .default_pos(room.center() - size / 2.0)
-            .frame(egui::Frame::window(&ctx.global_style()).fill(egui::Color32::WHITE).inner_margin(0).corner_radius(10.0))
+            .frame(egui::Frame::window(&ctx.global_style()).fill(background).inner_margin(0).corner_radius(10.0))
             .show(ctx, |ui| draw(ui, size, true))
             .and_then(|r| r.inner)
             .unwrap_or(false)
@@ -570,7 +725,7 @@ pub(crate) fn show(app: &mut MailApp, ctx: &Context) {
         crate::windows::show_own_window(ctx, egui::ViewportId::from_hash_of("mac-settings"), builder, |ui, _| {
             let child = ui.ctx().clone();
             let closed = child.input(|i| i.viewport().close_requested());
-            let panel = egui::CentralPanel::default().frame(egui::Frame::NONE.fill(egui::Color32::WHITE)).show(ui, |ui| {
+            let panel = egui::CentralPanel::default().frame(egui::Frame::NONE.fill(background)).show(ui, |ui| {
                 let available = ui.available_size();
                 draw(ui, available, false)
             });

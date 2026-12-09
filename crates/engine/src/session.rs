@@ -1039,6 +1039,7 @@ pub struct Prefs {
     pub work_end: u8,
     /// Opening a message in the reading pane marks it read.
     pub mark_read_on_open: bool,
+    pub expand_selected_conversation: bool,
     /// Reminder a new appointment gets, in minutes before it starts.
     pub default_reminder: Option<u32>,
     /// Put the original message under a reply.
@@ -1147,6 +1148,7 @@ impl Default for Prefs {
             work_start: 8,
             work_end: 17,
             mark_read_on_open: true,
+            expand_selected_conversation: false,
             default_reminder: Some(15),
             quote_on_reply: true,
             auto_lists: true,

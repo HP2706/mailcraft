@@ -1228,6 +1228,7 @@ pub struct UiState {
     pub sender_images: bool,
     /// Draw a picture or initials in a message-list row. Remote image retrieval has its own setting.
     pub show_sender_image: bool,
+    pub focused_inbox: bool,
     /// Keep the pictures downloaded from the web on this computer's disk (#1346). On unless the
     /// owner turns it off: then they live in memory only, are fetched again when next needed.
     pub keep_pictures: bool,
@@ -1339,6 +1340,7 @@ impl Default for UiState {
             picture_domains: Vec::new(),
             sender_images: false,
             show_sender_image: true,
+            focused_inbox: true,
             keep_pictures: true,
             attachment_previews: false,
             attachment_preview_without_warning: Default::default(),
@@ -1479,6 +1481,12 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "Show Bcc",
         "Message",
         r#"{"value"?: bool (default: toggle)} — whether a new message opens with its Bcc line shown (off unless turned on; a message with Bcc recipients shows it anyway)"#,
+    ),
+    (
+        "ui.focusedInbox",
+        "Focused Inbox",
+        "View",
+        r#"{"value"?: bool (default: toggle)} — group eligible inboxes into Focused and Other in the Outlook layout"#,
     ),
     (
         "ui.showSenderImage",
@@ -2766,7 +2774,7 @@ impl MailApp {
         // Layout choices carry over; the folder, the day and the search start fresh.
         let saved = self.ui.view.clone();
         let v = &mut self.session.view;
-        v.inbox_tab = (self.ui.ribbon_mode == ribbon::Mode::Outlook).then(|| saved.inbox_tab.unwrap_or_default());
+        v.inbox_tab = (self.ui.focused_inbox && self.ui.ribbon_mode == ribbon::Mode::Outlook).then(|| saved.inbox_tab.unwrap_or_default());
         // The module that was open when MailCraft was closed, when the owner chose it (#1400);
         // otherwise the run starts on Mail, as a new session does.
         if self.ui.start_view == start_view::StartView::Last {
@@ -3511,6 +3519,25 @@ impl MailApp {
                 self.ui.replies_in_window = value;
                 Ok(json!({"value": value}))
             }
+            "ui.focusedInbox" => match switched(p, self.ui.focused_inbox) {
+                Ok(value) => {
+                    self.ui.focused_inbox = value;
+                    self.session.view.inbox_tab =
+                        (value && self.ui.ribbon_mode == ribbon::Mode::Outlook).then(|| self.session.view.inbox_tab.unwrap_or_default());
+                    if self.session.inbox_tab().is_some()
+                        && self.session.sel.messages.iter().any(|id| {
+                            self.session
+                                .mailbox
+                                .message(*id)
+                                .is_some_and(|m| Some(m.inference_classification.unwrap_or_default()) != self.session.inbox_tab())
+                        })
+                    {
+                        self.session.sel.messages.clear();
+                    }
+                    Ok(json!({"value":value}))
+                }
+                Err(error) => Err(error),
+            },
             "ui.showSenderImage" => match switched(p, self.ui.show_sender_image) {
                 Ok(value) => {
                     self.ui.show_sender_image = value;
@@ -3566,7 +3593,8 @@ impl MailApp {
                 Some(mode) => {
                     self.ui.ribbon_mode = mode;
                     self.toolbar_editor = None;
-                    self.session.view.inbox_tab = (mode == ribbon::Mode::Outlook).then(|| self.session.view.inbox_tab.unwrap_or_default());
+                    self.session.view.inbox_tab =
+                        (self.ui.focused_inbox && mode == ribbon::Mode::Outlook).then(|| self.session.view.inbox_tab.unwrap_or_default());
                     Ok(json!({"value": mode.code()}))
                 }
                 None => Err("`value` is outlook, simplified or classic".into()),

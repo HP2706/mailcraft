@@ -148,18 +148,22 @@ pub(super) fn editor(app: &mut MailApp, parent: &Ui, bar: Rect) {
             draft.retain(|k| *k != drag.0);
         }
         ui.separator();
-        ui.horizontal(|ui| {
-            let restore = ui.button(tl!("Restore Defaults"));
-            app.hit.add("toolbarRestore", 0, restore.rect);
-            if restore.clicked() {
-                draft = choices.iter().take(DEFAULT_COUNT).map(|(item, _)| item.key).collect();
-            }
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let finish = ui.button(tl!("Done"));
-                app.hit.add("toolbarDone", 0, finish.rect);
-                done = finish.clicked();
-            });
-        });
+        let (footer, _) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::hover());
+        let restore_width = crate::theme::text_width(ui.painter(), tl!("Restore Defaults"), &regular(13.0), 0.0, t.text) + 20.0;
+        let rtl = crate::rtl::is_rtl();
+        let action_rect = |leading: bool, width: f32| {
+            let width = width.min(footer.width() / 2.0);
+            let x = if leading != rtl { footer.left() } else { footer.right() - width };
+            Rect::from_min_size(pos2(x, footer.top()), vec2(width, footer.height()))
+        };
+        let restore = ui.put(action_rect(true, restore_width), egui::Button::new(tl!("Restore Defaults")));
+        app.hit.add("toolbarRestore", 0, restore.rect);
+        if restore.clicked() {
+            draft = choices.iter().take(DEFAULT_COUNT).map(|(item, _)| item.key).collect();
+        }
+        let finish = ui.put(action_rect(false, 68.0), egui::Button::new(tl!("Done")));
+        app.hit.add("toolbarDone", 0, finish.rect);
+        done = finish.clicked();
     });
     if done {
         let default = choices.iter().take(DEFAULT_COUNT).map(|(item, _)| item.key);

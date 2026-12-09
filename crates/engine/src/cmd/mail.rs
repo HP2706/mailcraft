@@ -278,6 +278,9 @@ fn select(s: &mut Session, v: &Value) -> CmdResult {
     // from outside it (a conversation in the reading pane, an agent), in its folder, in the All
     // tab and with no search, when the list doesn't show it there.
     s.show_selected(p::bool(v, "elsewhere") == Some(true));
+    if s.prefs.expand_selected_conversation && s.sel.messages.len() == 1 && s.sel.whole.contains(&last) && focused_conversation(s) == Some(false) {
+        expand(s, &json!({"id":last}))?;
+    }
     mark_opened(s, open);
     Ok(json!({"selected": s.sel.messages}))
 }

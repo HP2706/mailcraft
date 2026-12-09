@@ -73,6 +73,20 @@ fn sorted<const N: usize>(mut ids: [Id; N]) -> Vec<Id> {
 }
 
 #[test]
+fn automatic_expansion_selects_the_same_conversation_and_reuses_its_normal_child_rows() {
+    let (mut s, head, older, reply) = release_checklist();
+    run(&mut s, "mail.select", json!({"id":head}));
+    assert!(under(&mut s, head).is_empty());
+    run(&mut s, "file.options", json!({"expandSelectedConversation":true}));
+    run(&mut s, "mail.select", json!({"id":head}));
+    assert_eq!(s.sel.messages, vec![head]);
+    let children = under(&mut s, head);
+    for id in [head, older, reply] {
+        assert!(children.iter().any(|(child, _)| *child == id));
+    }
+}
+
+#[test]
 fn a_conversation_row_counts_its_reply_in_sent_items_as_the_reading_pane_does() {
     let (mut s, newer, older, reply) = release_checklist();
     let row = row_of(&mut s, |r| r.id == newer);
