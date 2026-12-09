@@ -2,6 +2,16 @@
 
 The inventory in `scenes.jq` describes observable states at 1512 × 949 points in dark mode. The inbox uses a real synthetic mailbox transcribed from the sanitized reference, including its eleven visible rows and the selected conversation. Other states use MailCraft's fixed-time sample. The harness drives the real offscreen egui window through `ui_shot`, checks responses and the final `ui.inspect` state, and compares its PNG with a locally supplied Outlook reference. Controls driven by pointer or keyboard are distinguished from states reached through commands. The inventory includes actions without a runnable scenario. Attachment preview currently requires a native presentation service absent from the sample renderer. It covers selected desktop workflows. The broader product command inventory is in [the parity checklist](../../docs/parity-checklist.md).
 
+## Independently review a browser build
+
+From a graphical Mac with Outlook installed and the local coding-agent CLI configured, pass the unpacked web bundle to the reviewer:
+
+```sh
+bash tooling/outlook/review-build.sh target/outlook-web/current
+```
+
+The launcher starts a private loopback server on an unused port, checks the served WASM digest, and starts a fresh reviewer for that candidate. It prints a private temporary directory containing the build manifest, paired images, and per-scene verdicts. The default review covers Mail, compose, People, Tasks, all six Calendar menu choices and the event editor. Append more scene IDs when a change affects another surface. The command exits unsuccessfully for missing evidence, a visual discrepancy, or an inaccessible reference. Reviewing the demo requires a safe reference mailbox and macOS window capture access. Keep evidence on the Mac. The hosted renderer workflows below exercise command and UI behavior separately.
+
 ## Capture MailCraft
 
 Run these commands from the repository root on the build host. The renderer uses the same UI crate as the desktop executable. It excludes native window chrome, host integrations, external services and separate operating-system windows.

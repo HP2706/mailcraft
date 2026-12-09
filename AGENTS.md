@@ -6,6 +6,12 @@ MailCraft is a clean-room, open-source, Rust-native mail, calendar, contacts and
 1. Read `plan/STATUS.md` (current milestone, next task) if it exists. `plan/` is gitignored (local only); if it's missing, start from `ROADMAP.md` (the beta checklist and the steps to it) and `docs/gaps.md`.
 2. Don't stop to ask unless a decision is genuinely the owner's (licensing, publishing, pushing to new remotes, secrets, anything that touches a real mail account).
 
+## Review every new Outlook UI build on macOS
+
+After building the Outlook appearance, launch an independent reviewer on the actual candidate. For browser bundles run `bash tooling/outlook/review-build.sh <unpacked-bundle>` on a graphical Mac. This serves that exact build, starts a fresh review agent, and retains the private screenshots, observations and hash. Add scene IDs for other changed surfaces, including dialogs or narrow layouts. For a native-only build, spawn a separate agent against that executable using the same scene and evidence protocol in `tooling/outlook/reviewer.md`.
+
+Have the reviewer navigate both the installed new Outlook for Mac and the clone, including each calendar mode, main modules and changed controls. Use the screenshot pairs to correct discrepancies. Rebuild and repeat after any fix. Keep blocked or mismatched scenes open. Use the build's actual verdict when reporting fidelity. Use synthetic content and leave the installed app in its original view.
+
 ## Never crash
 People trust MailCraft with years of correspondence; a crash loses their work and their trust. **This outranks feature work**: never ship a feature through a panic path, and fix a crash before building on top of it.
 - **No panics in non-test code:** no `unwrap()`, `expect()`, `panic!`, `unreachable!`, `todo!`, `unimplemented!`; no `unsafe` (`unsafe_code = "forbid"`).
