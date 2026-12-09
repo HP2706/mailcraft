@@ -399,7 +399,9 @@ pub(crate) fn lists(s: &Session, ids: &[Id]) -> std::collections::HashSet<Id> {
     let gmail = crate::gmail::Shown::of(s, s.mailbox.messages.values().map(|m| m.as_ref()));
     let tab = s.inbox_tab();
     let shows = |m: &Message| {
-        in_view(m) && tab.is_none_or(|class| m.inference_classification.unwrap_or_default() == class) && ((gmail.as_ref().is_none_or(|g| g.keeps(m)) && filtered(s, m, &me)) || kept.as_ref().is_some_and(|kept| kept.contains(&m.id)))
+        in_view(m)
+            && tab.is_none_or(|class| m.inference_classification.unwrap_or_default() == class)
+            && ((gmail.as_ref().is_none_or(|g| g.keeps(m)) && filtered(s, m, &me)) || kept.as_ref().is_some_and(|kept| kept.contains(&m.id)))
     };
     ids.iter().copied().filter(|id| s.mailbox.message(*id).is_some_and(shows)).collect()
 }

@@ -473,9 +473,13 @@ fn page(
     let relist_gen = if afresh { std::mem::take(&mut one.relist_gen) } else { 0 };
     let mut taken = MessagePage { folder: one.folder.id.clone(), afresh, relist_gen, caught_up, ..Default::default() };
     let mut classifications_only = 0u32;
+    let mut sparse = std::collections::BTreeMap::new();
     for entry in entries.iter().take(1_000) {
         match entry_of(entry, &one.folder.id) {
             Some(Entry::Message(message)) => {
+                if message.inference_classification.is_some() {
+                    sparse.remove(&message.server.id);
+                }
                 one.counted = one.counted.saturating_add(1);
                 // A link kept from a wider window brings what is outside this one (the window was
                 // made shorter, or time went on): it isn't taken in.
@@ -491,10 +495,9 @@ fn page(
                 } else {
                     classifications_only += 1;
                 }
-                taken.classifications.push((id, class));
+                sparse.insert(id, class);
             }
             Some(Entry::Read(id, read)) => {
-
                 // (Graph's limit counts every change key, a read state's too.)
                 one.counted = one.counted.saturating_add(1);
                 taken.read.push(ReadState { id, read });
@@ -502,9 +505,14 @@ fn page(
             None => {}
         }
     }
+    taken.classifications = sparse.into_iter().collect();
     let read_alone = u32::try_from(taken.read.len()).unwrap_or(u32::MAX);
     one.read_alone = one.read_alone.saturating_add(read_alone);
-    one.read = one.read.saturating_add(u32::try_from(taken.messages.len() + taken.removed.len()).unwrap_or(u32::MAX)).saturating_add(read_alone).saturating_add(classifications_only);
+    one.read = one
+        .read
+        .saturating_add(u32::try_from(taken.messages.len() + taken.removed.len()).unwrap_or(u32::MAX))
+        .saturating_add(read_alone)
+        .saturating_add(classifications_only);
     // A window's round that Graph may have cut at its limit (or that was begun before this run,
     // so that its count is lost) is read again by a plain list before the folder is current; the
     // round's delta link waits for that, and this page doesn't carry it.
@@ -544,7 +552,8 @@ fn page(
         && !taken.afresh
         && taken.messages.is_empty()
         && taken.removed.is_empty()
-        && taken.read.is_empty() && taken.classifications.is_empty()
+        && taken.read.is_empty()
+        && taken.classifications.is_empty()
         && taken.counts.is_some()
         && taken.counts == one.kept;
     one.link = Some(link);
@@ -800,3 +809,7 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "classification_tests.rs"]
+mod classification_tests;

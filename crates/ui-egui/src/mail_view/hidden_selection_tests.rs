@@ -17,6 +17,7 @@ fn drawn(w: &mut testing::Window) -> Vec<Id> {
 #[test]
 fn delete_after_the_unread_tab_takes_only_what_the_list_shows() {
     let mut w = testing::window("view.mail");
+    w.state_mut().execute("ui.ribbonMode", json!({"value": "simplified"})).unwrap();
     w.state_mut().execute("ui.dismissReminder", json!({"all": true})).unwrap();
     w.run_steps(3);
     let read = w.state_mut().session.rows().iter().find(|r| r.unread == 0).map(|r| r.id).unwrap();
@@ -164,6 +165,7 @@ fn closing_a_search_keeps_the_hit_selected() {
 #[test]
 fn the_all_tab_keeps_what_was_selected_in_the_unread_tab() {
     let mut w = testing::window("view.mail");
+    w.state_mut().execute("ui.ribbonMode", json!({"value": "simplified"})).unwrap();
     let (_, unread) = unread_tab(&mut w);
     click_on(&mut w, "message", unread);
     still_selected(&mut w, unread);

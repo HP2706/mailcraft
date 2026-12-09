@@ -145,7 +145,7 @@ pub fn graph_inbox_request(s: &Session, account: Id) -> Option<GraphMailRequest>
     let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).and_then(|id| s.mailbox.folder(id))?;
     let (id, links) = match inbox.server.as_ref()? {
         // (One to be listed afresh is the whole run's to list: MB3.16.)
-        server if server.id.is_empty() || server.relist => return None,
+        server if server.id.is_empty() || server.relist || (!server.delta.is_empty() && !server.classified_inbox) => return None,
         server if server.delta.is_empty() => (server.id.clone(), Vec::new()),
         server if server.caught_up => {
             (server.id.clone(), vec![GraphLink { folder: server.id.clone(), link: server.delta.clone(), caught_up: true, ..Default::default() }])
@@ -183,10 +183,13 @@ fn links(mb: &Mailbox, account: Id) -> Vec<GraphLink> {
     mb.folders
         .iter()
         .filter(|f| f.account == account)
-        .filter_map(|f| f.server.as_ref())
-        .filter(|s| !s.delta.is_empty() || s.relist)
-        .map(|s| {
-            if s.relist {
+        .filter_map(|f| f.server.as_ref().map(|server| (f.kind, server)))
+        .filter(|(_, s)| !s.delta.is_empty() || s.relist)
+        .map(|(kind, s)| {
+            // A Graph cursor encodes its original $select. Only the Inbox needs the new
+            // classification. Reuse normal resumable reconciliation, including its scope and
+            // completed-listing guards, so an interrupted upgrade never sweeps unseen mail.
+            if s.relist || (kind == FolderKind::Inbox && !s.classified_inbox) {
                 // Listed afresh from its start (MB3.16): the link it had is never followed.
                 return GraphLink { folder: s.id.clone(), afresh: true, relist_gen: s.relist_gen, ..Default::default() };
             }

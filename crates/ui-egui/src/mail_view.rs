@@ -362,17 +362,16 @@ fn list_header(app: &mut MailApp, ui: &mut Ui) {
     let (sort, descending) = (app.session.view.sort, app.session.view.sort_descending);
     let arrow = Rect::from_center_size(pos2(rows_end - 13.0, r.center().y), vec2(22.0, 30.0));
     if app.session.inbox_tab().is_none() {
-    let arrow_resp = ui.interact(arrow, ui.scope_id().with("list_direction"), Sense::click()).on_hover_text(direction_label(sort, descending));
-    arrow_resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, direction_label(sort, descending)));
-    app.hit.add("listSort", 1, arrow);
-    if arrow_resp.hovered() {
-        ui.painter().rect_filled(arrow, 4.0, t.hover);
-    }
-    paint_direction(ui.painter(), arrow.center(), direction_up(sort, descending), t.text);
-    if arrow_resp.clicked() {
-        let _ = app.run("view.reverseSort", json!({}));
-    }
-
+        let arrow_resp = ui.interact(arrow, ui.scope_id().with("list_direction"), Sense::click()).on_hover_text(direction_label(sort, descending));
+        arrow_resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, direction_label(sort, descending)));
+        app.hit.add("listSort", 1, arrow);
+        if arrow_resp.hovered() {
+            ui.painter().rect_filled(arrow, 4.0, t.hover);
+        }
+        paint_direction(ui.painter(), arrow.center(), direction_up(sort, descending), t.text);
+        if arrow_resp.clicked() {
+            let _ = app.run("view.reverseSort", json!({}));
+        }
     }
     // The arrangement and its menu.
     let label = sort_label(sort);
@@ -417,10 +416,14 @@ fn list_header(app: &mut MailApp, ui: &mut Ui) {
             choices.push((entry == filter, tl!(entry.label()), json!(entry)));
         }
     }
-    let mut tabs: Vec<_> = choices.into_iter().enumerate().map(|(index, (on, label, value))| {
-        let w = crate::theme::text_width(ui.painter(), label, &semibold(13.0), 0.0, t.text);
-        (on, label, value, index as u64, w)
-    }).collect();
+    let mut tabs: Vec<_> = choices
+        .into_iter()
+        .enumerate()
+        .map(|(index, (on, label, value))| {
+            let w = crate::theme::text_width(ui.painter(), label, &semibold(13.0), 0.0, t.text);
+            (on, label, value, index as u64, w)
+        })
+        .collect();
     // Reserve room for each label and its two rounded ends.
     let mut x = r.min.x + 12.0;
     // In a list too narrow for them all, the tab in use is the last to give: the others are
@@ -2027,7 +2030,9 @@ mod tests {
     /// other filters), and the arrow turns the list over (`view.reverseSort`).
     #[test]
     fn the_header_filters_and_arranges_the_list() {
-        let mut harness = window(app(), (1280.0, 800.0));
+        let mut wide = app();
+        wide.ui.list_width = 400.0;
+        let mut harness = window(wide, (1280.0, 800.0));
         let filter = |harness: &Window| harness.state().session.view.filter;
         let tab = |harness: &Window, n: u64| harness.state().hit.rect("listTab", n);
         assert_eq!(filter(&harness), Filter::All);
@@ -2441,3 +2446,7 @@ mod tests {
         assert!(said > 0 && left_out > 0, "{said} said, {left_out} left out");
     }
 }
+
+#[cfg(test)]
+#[path = "inbox_tabs_tests.rs"]
+mod inbox_tabs_tests;

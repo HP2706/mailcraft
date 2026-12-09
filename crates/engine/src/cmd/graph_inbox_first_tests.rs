@@ -109,3 +109,35 @@ fn what_was_changed_here_and_not_sent_yet_wins_over_the_inbox_delta_that_comes_f
     // The Inbox is not read twice: the next pass starts from the link the pass moved on.
     assert_eq!(graph_inbox_request(&s, account).unwrap().links[0].link, "L1");
 }
+
+#[test]
+fn an_old_inbox_cursor_is_upgraded_and_sparse_classification_updates_preserve_the_envelope() {
+    use mailcraft_model::InboxClass;
+    let (mut s, account) = session();
+    let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
+    s.mailbox.folder_mut(inbox).unwrap().server =
+        Some(ServerFolder { id: "F-in".into(), delta: "legacy".into(), caught_up: true, ..Default::default() });
+    assert!(graph_inbox_request(&s, account).is_none(), "the full sync owns the resumable relisting");
+    assert!(graph_mail_request(&s, account).unwrap().links.iter().any(|link| link.folder == "F-in" && link.afresh));
+    let mut message = there("M-1", false);
+    message.inference_classification = Some(InboxClass::Other);
+    let initial =
+        MessagePage { folder: "F-in".into(), messages: vec![message], link: "projected".into(), caught_up: true, afresh: true, ..Default::default() };
+    take(&mut s, account, GraphMailResult { pages: vec![initial], ..Default::default() });
+    assert_eq!(graph_inbox_request(&s, account).unwrap().links[0].link, "projected");
+    let id = s.mailbox.messages_in(inbox).find(|m| m.subject == "M-1").unwrap().id;
+    assert_eq!(s.mailbox.message(id).unwrap().inference_classification, Some(InboxClass::Other));
+    let patch = MessagePage {
+        folder: "F-in".into(),
+        classifications: vec![("M-1".into(), InboxClass::Focused)],
+        link: "next".into(),
+        caught_up: true,
+        ..Default::default()
+    };
+    take(&mut s, account, GraphMailResult { pages: vec![patch], ..Default::default() });
+    let updated = s.mailbox.message(id).unwrap();
+    assert_eq!(updated.inference_classification, Some(InboxClass::Focused));
+    assert!(!updated.read);
+    assert_eq!(updated.subject, "M-1");
+    assert_eq!(serde_json::from_value::<mailcraft_model::Message>(json!({"subject":"older store"})).unwrap().inference_classification, None);
+}

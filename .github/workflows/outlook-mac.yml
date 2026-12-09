@@ -24,19 +24,26 @@ jobs:
         with:
           toolchain: 1.98.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          cache-on-failure: true
       - name: Build the Mac client and offscreen renderer
         id: build
         run: |
-          cargo build --locked -p mailcraft
+          cargo build --locked -p mailcraft -p mailcraft-cli
           cargo build --locked -p mailcraft-ui-egui --example ui_shot
-      - name: Archive the runnable Mac binary
-        run: tar -czf mailcraft-mac.tar.gz -C target/debug mailcraft
+      - name: Package the tested binaries for Apple silicon
+        run: |
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/package"
+          mkdir -p "$CARGO_TARGET_DIR/aarch64-apple-darwin/release"
+          cp target/debug/{mailcraft,mailcraft-cli} "$CARGO_TARGET_DIR/aarch64-apple-darwin/release/"
+          bash packaging/macos/package.sh --arch aarch64 --skip-build --no-run
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: mac-client
-          path: mailcraft-mac.tar.gz
+          path: dist/release/*.dmg
           if-no-files-found: error
       - name: Exercise the UI using the synthetic mailbox
+        if: "!cancelled() && steps.build.outcome == 'success'"
         run: |
           bash tooling/outlook/check.sh capture "$PWD/target/debug/examples/ui_shot" "$PWD/captures"
           mkdir empty-reference
@@ -48,6 +55,15 @@ jobs:
           path: |
             captures/
             state-report/
+          if-no-files-found: warn
+      - name: Drive the native Mac client
+        if: "!cancelled() && steps.build.outcome == 'success'"
+        run: bash tooling/outlook/native-mac.sh "$PWD/target/debug/mailcraft" "$PWD/target/debug/mailcraft-cli" "$PWD/native-mac-evidence"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: native-mac-smoke
+          path: native-mac-evidence/
           if-no-files-found: warn
       - name: Run workspace tests
         if: "!cancelled() && steps.build.outcome == 'success'"

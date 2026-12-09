@@ -2128,7 +2128,9 @@ impl Session {
         }
         let folder = self.mailbox.folder(self.view.folder)?;
         let account = self.mailbox.account(folder.account)?;
-        (folder.kind == mailcraft_model::FolderKind::Inbox && matches!(account.kind, mailcraft_model::AccountKind::Microsoft | mailcraft_model::AccountKind::Local)).then_some(tab)
+        (folder.kind == mailcraft_model::FolderKind::Inbox
+            && matches!(account.kind, mailcraft_model::AccountKind::Microsoft | mailcraft_model::AccountKind::Local))
+        .then_some(tab)
     }
 
     /// Counts every change to the mailbox (caches key on it).

@@ -325,7 +325,7 @@ pub struct Message {
     pub attachments: Vec<Attachment>,
     pub read: bool,
     /// Absent for older stores and mail from providers that do not classify messages.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "crate::sync::lenient_or_default")]
     pub inference_classification: Option<InboxClass>,
     pub flag: FlagStatus,
     /// Follow-up due date of a flagged message.

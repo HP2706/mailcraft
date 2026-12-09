@@ -1,6 +1,6 @@
 # Outlook for Mac comparison
 
-The inventory in `scenes.jq` describes observable states at 1512 × 949 points in dark mode. Each scripted state starts with MailCraft's fixed-time synthetic sample. The harness drives the real offscreen egui window through `ui_shot`, checks responses and the final `ui.inspect` state, and compares its PNG with a locally supplied Outlook reference. Controls driven by pointer or keyboard are distinguished from states reached through commands. The inventory includes actions without a runnable scenario. Attachment preview currently requires a native presentation service absent from the sample renderer. The reference shows Focused/Other, while the initial fork filters the visible list by All/Unread. It covers selected desktop workflows. The broader product command inventory is in [the parity checklist](../../docs/parity-checklist.md).
+The inventory in `scenes.jq` describes observable states at 1512 × 949 points in dark mode. Each scripted state starts with MailCraft's fixed-time synthetic sample. The harness drives the real offscreen egui window through `ui_shot`, checks responses and the final `ui.inspect` state, and compares its PNG with a locally supplied Outlook reference. Controls driven by pointer or keyboard are distinguished from states reached through commands. The inventory includes actions without a runnable scenario. Attachment preview currently requires a native presentation service absent from the sample renderer. It covers selected desktop workflows. The broader product command inventory is in [the parity checklist](../../docs/parity-checklist.md).
 
 ## Capture MailCraft
 
@@ -35,3 +35,16 @@ jq -e '.states[] | select(.id == "inbox") | .state_check == "passed" and .visual
 ```
 
 Run `bash tooling/outlook/sanity.sh` to exercise identical pixels, a visible difference, a missing reference, a wrong-state transcript, changed message-body pixels and shifted search geometry with generated fixtures. These checks cover the comparison harness itself. Product evidence comes from captures of the actual MailCraft binary and verified Outlook reference frames.
+
+## Native macOS window smoke check
+
+On a graphical macOS CI runner, build the desktop application and its control CLI, then launch the check with a fresh evidence directory.
+
+```sh
+cargo build --locked -p mailcraft -p mailcraft-cli
+bash tooling/outlook/native-mac.sh "$PWD/target/debug/mailcraft" "$PWD/target/debug/mailcraft-cli" "$PWD/native-mac-evidence"
+```
+
+The check starts the real MailCraft process with its synthetic sample, preferences disabled and a private temporary home. Its official MCP bridge authenticates the loopback connection with the application's challenge. The test selects a sample message, verifies its attachment controls, switches through Calendar, People and Tasks, and opens a composer with the keyboard. It checks the resulting window state and saves inbox, calendar and compose frames returned by the native renderer. These captures cover the application framebuffer. OS title-bar decorations and permission prompts lie outside it.
+
+`native.json` lists successful checks and the stage at which a run stopped. The operation has a 100-second deadline and terminates its child process on success, failure and interruption. Publish the evidence directory even if the check fails. Native image/PDF content preview needs a separate PhotoCraft or PdfCraft helper. This build exercises the attachment controls and records content preview as unexercised.

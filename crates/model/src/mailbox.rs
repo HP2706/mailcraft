@@ -300,6 +300,9 @@ pub struct ServerFolder {
     /// listing that was cut short); empty until its mail has been read once (R3.2).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub delta: String,
+    /// A Microsoft Inbox cursor issued with inferenceClassification in its projection.
+    #[serde(skip_serializing_if = "is_false")]
+    pub classified_inbox: bool,
     /// `delta` is a delta link: the folder's mail has been read to the end once, and the link
     /// brings what changed since. Otherwise it is the next page of a round not yet ended.
     #[serde(skip_serializing_if = "is_false")]

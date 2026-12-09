@@ -233,16 +233,6 @@ pub fn take_page(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, page: &
             }
         }
     }
-    for (remote, class) in &page.classifications {
-        let Some(id) = index.find(mb, account, remote) else { continue };
-        if let Ok(m) = mb.message_mut(id)
-            && m.server.as_ref().is_some_and(|s| s.folder == page.folder && !s.gone)
-            && m.inference_classification != Some(*class)
-        {
-            m.inference_classification = Some(*class);
-            down.changed += 1;
-        }
-    }
     for there in &page.read {
         let Some(m) = index.find(mb, account, &there.id) else { continue };
         if let Ok(m) = mb.message_mut(m)
@@ -414,6 +404,16 @@ pub fn take_page(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, page: &
             }
         }
     }
+    for (remote, class) in &page.classifications {
+        let Some(id) = index.find(mb, account, remote) else { continue };
+        if let Ok(m) = mb.message_mut(id)
+            && m.server.as_ref().is_some_and(|s| s.folder == page.folder && !s.gone)
+            && m.inference_classification != Some(*class)
+        {
+            m.inference_classification = Some(*class);
+            down.changed += 1;
+        }
+    }
     // A listing afresh that ended without a copy being moved out: it left that folder (#30).
     if page.caught_up {
         for m in mb.messages.values_mut() {
@@ -438,6 +438,9 @@ pub fn take_page(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, page: &
         && let Some(s) = f.server.as_mut()
     {
         s.delta = page.link.clone();
+        if answers && inbox {
+            s.classified_inbox = true;
+        }
         s.caught_up = page.caught_up;
         // Ended before this page, or by it; a page read afresh begins again.
         s.round_ended = sorting || page.caught_up;
@@ -549,7 +552,9 @@ fn update(mb: &mut Mailbox, account: Id, id: Id, folder: Id, server_folder: &str
     // Only of a JMAP account: a Microsoft server keeps a follow-up's dates and "complete" itself.
     let flag_bit_alone = mb.account(account).is_some_and(|a| a.kind == AccountKind::Jmap);
     let Ok(m) = mb.message_mut(id) else { return false };
-    if let Some(class) = there.inference_classification { m.inference_classification = Some(class); }
+    if let Some(class) = there.inference_classification {
+        m.inference_classification = Some(class);
+    }
     let now = &there.server;
     if m.read == last.read {
         m.read = now.read;

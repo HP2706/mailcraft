@@ -78,3 +78,21 @@ fn outlook_toolbar_can_collapse_folders_and_compose_at_a_narrow_width() {
     assert_eq!(h.state().ui.tab, "Message");
     assert!(h.state().hit.rect("outlookToolbarMenu", 0).is_some());
 }
+
+#[test]
+fn the_calendar_view_menu_shows_three_days_and_moves_by_three_days() {
+    use egui_kittest::kittest::{NodeT as _, Queryable as _};
+    let mut h = testing::window("view.calendar");
+    h.state_mut().execute("ui.dismissReminder", json!({"all": true})).unwrap();
+    h.run_steps(3);
+    let at = h.state().hit.rect("calendarViewMenu", 0).unwrap().center();
+    testing::click(&mut h, at, egui::PointerButton::Primary, 1);
+    h.run_steps(3);
+    h.get_by_label("Three Day").click();
+    h.run_steps(3);
+    let session = &h.state().session;
+    let (from, to) = mailcraft_engine::cmd::view::calendar_range(session);
+    assert_eq!(to, from.add_days(2));
+    h.state_mut().execute("view.next", json!({})).unwrap();
+    assert_eq!(mailcraft_engine::cmd::view::calendar_range(&h.state().session), (from.add_days(3), to.add_days(3)));
+}

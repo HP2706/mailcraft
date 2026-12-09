@@ -47,7 +47,7 @@ def category_page($slug;$label):
  state("account-setup";"Open account setup";[dialog("account")];".dialog == \"account\""),
  state("categories";"Open the category list";[dialog("categories")];".dialog == \"categories\""),
  state("rules";"Open mail rules";[dialog("rules")];".dialog == \"rules\""),
- pending("focused-other";"Switch between Focused and Other"),
+ state("focused-other";"Switch from Focused to Other";[tap("inboxTab";1)];".view.inboxTab == \"other\" and any(.items[];.kind==\"message\")"),
  state("command-search";"Find commands from the toolbar overflow";[tap("outlookToolbarMenu";0),{click:"Search commands"}];".dialog == \"commands\""),
  state("toolbar-overflow";"Open the toolbar overflow and inspect its menu";[tap("outlookToolbarMenu";0),landmark("Search commands")];".view.module == \"mail\""),
  state("folders-hidden";"Collapse the folder pane";[tap("folderPaneHide";0)];".view.folderPane == false"),
@@ -62,7 +62,7 @@ def category_page($slug;$label):
    command("mail.editDraft";{})];
    ".composing and .beingWritten[0].subject == \"QA draft 4711\""),
  state("forward";"Forward the selected message";[reader,shortcut("F")];".composing and .beingWritten[0].mode == \"forward\""),
- state("unread-list";"Filter the list to unread using the tab";[tap("listTab";1)];".view.filter == \"unread\""),
+ state("unread-list";"Filter the Archive list to unread using the tab";[folder("archive"),tap("listTab";1)];".view.filter == \"unread\""),
  state("draft-discard";"Discard a saved draft";[shortcut("N"),command("compose.set";{subject:"QA discard 4711"}),command("compose.saveDraft";{}),(command("compose.discard";{})|fields({draftDeleted:true}))];".composing == false"),
  state("message-actions";"Flag, archive, undo, delete and restore a message";[
    reader,command("mail.flag";{id:13}),(get_message|fields({flag:"flagged"})),
