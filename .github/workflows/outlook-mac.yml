@@ -1,0 +1,48 @@
+name: Outlook for Mac verification
+on:
+  push:
+    branches: [new-outlook]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: outlook-mac-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 100
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: 1.98.1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - name: Build the Mac client and offscreen renderer
+        run: |
+          cargo build --locked -p mailcraft
+          cargo build --locked -p mailcraft-ui-egui --example ui_shot
+      - name: Render the sample mailbox
+        run: |
+          mkdir -p captures
+          cat > "$RUNNER_TEMP/capture.jsonl" <<'JSONL'
+          {"width":1512,"height":949,"scale":2}
+          {"method":"run","params":{"id":"ui.theme","value":"dark"}}
+          {"method":"run","params":{"id":"ui.dismissReminder","all":true}}
+          {"steps":5}
+          {"shot":"captures/inbox.png"}
+          JSONL
+          target/debug/examples/ui_shot "$RUNNER_TEMP/capture.jsonl"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: mac-inbox
+          path: captures/
+          if-no-files-found: error
+      - name: Run workspace tests
+        run: cargo test --workspace --locked
