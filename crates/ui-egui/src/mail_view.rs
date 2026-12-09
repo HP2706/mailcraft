@@ -25,20 +25,20 @@ mod server_rows;
 pub(crate) struct MessageDrag(pub Vec<Id>);
 
 /// A group heading in the list (Today, Yesterday…): a box with a line round it.
-const GROUP_H: f32 = 25.0;
+const GROUP_H: f32 = 30.0;
 /// A group heading's text: 9 pt.
 const GROUP_TEXT: f32 = 12.0;
 /// The sender's name, and the tabs above the list: 11 pt.
 const SENDER_TEXT: f32 = 15.0;
 /// Subject, time and preview: 8 pt.
-const LIST_TEXT: f32 = 11.0;
+const LIST_TEXT: f32 = 12.0;
 /// How the list is arranged, in its header: 9 pt.
-const SORT_TEXT: f32 = 12.0;
+const TAB_PAD: f32 = 12.0;
 /// The list's header (the filter's tabs, the arrangement). Its last pixel row is the line under
 /// the tab in use.
-const HEADER_H: f32 = 48.0;
+const HEADER_H: f32 = 51.0;
 /// From one tab in the header to the next.
-const TAB_GAP: f32 = 14.0;
+const TAB_GAP: f32 = 1.0;
 /// The least of a tab's name that is worth showing.
 const TAB_MIN: f32 = 22.0;
 /// What is in a row keeps this far from the list's left edge: the line under it, the box of a
@@ -71,23 +71,23 @@ const QUICK_TARGET: egui::Vec2 = egui::vec2(28.0, 22.0);
 /// The clear space between the quick actions, and between them and the marks before them.
 const QUICK_GAP: f32 = 6.0;
 /// The middle of the sender's capitals, from a row's top: they stand 15 below the line above.
-const SENDER_Y: f32 = 21.0;
+const SENDER_Y: f32 = 17.5;
 /// The middle of the subject's (and the time's) capitals, from a row's top.
-const SUBJECT_Y: f32 = 37.5;
+const SUBJECT_Y: f32 = 35.5;
 /// The top of the preview's first line box, from a row's top: its text ends 15 above the line
 /// under a row.
-const PREVIEW_TOP: f32 = 45.0;
+const PREVIEW_TOP: f32 = 44.0;
 /// From one line of preview to the next.
 const PREVIEW_PITCH: f32 = 13.0;
 /// A row with one line of preview, the line under it included.
-const ROW_H: f32 = 72.0;
+const ROW_H: f32 = 67.5;
 /// What a row loses without a preview: the preview's line and the gap above it.
 const PREVIEW_FIRST: f32 = 15.0;
 /// With sender images on, the picture before a row's text: its radius, its middle from the
 /// row's top (level between the sender's and the subject's lines), and the room after it.
-const AVATAR_RADIUS: f32 = 16.0;
-const AVATAR_Y: f32 = 29.0;
-const AVATAR_GAP: f32 = 10.0;
+const AVATAR_RADIUS: f32 = 19.5;
+const AVATAR_Y: f32 = 31.0;
+const AVATAR_GAP: f32 = 6.0;
 
 /// While messages are being dragged: a small label by the pointer saying how many.
 fn drag_ghost(ui: &Ui) {
@@ -112,6 +112,8 @@ fn drag_ghost(ui: &Ui) {
 
 pub fn show(app: &mut MailApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
+    let outlook = app.ui.ribbon_mode == crate::ribbon::Mode::Outlook;
+    let sheet = t.content_sheet(outlook);
     drag_ghost(ui);
     if app.session.view.folder_pane {
         crate::nav::folder_pane(app, ui);
@@ -124,10 +126,10 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
     let pane = app.session.view.reading_pane;
     // The list takes the whole width when the reading pane is off, unless a message is being written.
     if pane == Pane::Off && !composing {
-        egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.surface)).show(ui, |ui| list(app, ui));
+        egui::CentralPanel::default().frame(sheet).show(ui, |ui| list(app, ui));
         return;
     }
-    let frame = egui::Frame::NONE.fill(t.surface).stroke(Stroke::new(1.0, t.border));
+    let frame = if outlook { sheet } else { sheet.stroke(Stroke::new(1.0, t.border)) };
     if pane == Pane::Bottom {
         let max = (ui.available_height() - 140.0).max(160.0);
         let h = if app.ui.list_height > 0.0 { app.ui.list_height } else { (ui.available_height() * 0.42).clamp(140.0, 520.0) };
@@ -136,6 +138,7 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
         let shown = egui::Panel::top("message_list")
             .default_size(h.min(max))
             .size_range(120.0..=max)
+            .show_separator_line(!outlook)
             .resizable(true)
             .frame(frame)
             .show(ui, |ui| list(app, ui));
@@ -152,12 +155,13 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
         let shown = egui::Panel::left("message_list")
             .default_size(app.ui.list_width.min(max))
             .size_range(240.0..=max)
+            .show_separator_line(!outlook)
             .resizable(true)
             .frame(frame)
             .show(ui, |ui| list(app, ui));
         app.ui.list_width = shown.response.rect.width();
     }
-    egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.surface)).show(ui, |ui| {
+    egui::CentralPanel::default().frame(sheet).show(ui, |ui| {
         if composing {
             // Each message being written has fields of its own (#286): two never share a caret.
             let compose = app.session.compose_id();
@@ -274,12 +278,13 @@ fn group_name(group: &str, category: bool) -> &str {
 #[allow(clippy::too_many_arguments)]
 fn group_heading(app: &mut MailApp, ui: &mut Ui, row: &Row, group: &str, gr: Rect, drawn: &Drawn, focus: Option<(Id, u16)>, t: &Tokens) {
     let name = group_name(group, row.category);
+    ui.painter().line_segment([gr.left_bottom(), gr.right_bottom()], Stroke::new(1.0, t.border));
     // A heading is a switch only where the groups collapse (#929): with them turned off, under
     // categories (a message is listed under each of its own) and during a search, a click would
     // send a command the engine refuses, so the heading is drawn and left alone. Pinned and
     // "No category" carry no category of their own and would otherwise look clickable there.
     if row.category || !app.session.groups_collapse() {
-        paint_clipped(ui.painter(), pos2(gr.min.x + 16.0, gr.center().y + 3.0), gr.width() - 22.0, name, semibold(GROUP_TEXT), t.group_label);
+        paint_clipped(ui.painter(), pos2(gr.min.x + 33.0, gr.center().y), gr.width() - 39.0, name, semibold(GROUP_TEXT), t.group_label);
         return;
     }
     // (Collapsed, it says how many messages it has: `folded` counts the list's rows.)
@@ -300,9 +305,9 @@ fn group_heading(app: &mut MailApp, ui: &mut Ui, row: &Row, group: &str, gr: Rec
     if resp.has_focus() {
         ui.painter().rect_stroke(gr, 4.0, Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
     }
-    let c = pos2(gr.min.x + 8.0, gr.center().y + 2.0);
+    let c = pos2(gr.min.x + 18.0, gr.center().y);
     crate::nav::chevron(ui.painter(), c, 3.5, !folded, t.group_label);
-    paint_clipped(ui.painter(), pos2(gr.min.x + 16.0, gr.center().y + 3.0), gr.width() - 22.0, &label, semibold(GROUP_TEXT), t.group_label);
+    paint_clipped(ui.painter(), pos2(gr.min.x + 33.0, gr.center().y), gr.width() - 39.0, &label, semibold(GROUP_TEXT), t.group_label);
     app.hit.add("groupHeading", row.id, gr);
     // For a screen reader: the group, and whether it is open.
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &label));
@@ -357,8 +362,9 @@ fn list_header(app: &mut MailApp, ui: &mut Ui) {
     // The arrow: up while the list starts where its arrangement naturally starts (the newest,
     // A, the largest), down once it is turned over.
     let (sort, descending) = (app.session.view.sort, app.session.view.sort_descending);
-    let arrow = Rect::from_center_size(pos2(rows_end - 11.0, r.min.y + 33.0), vec2(20.0, 22.0));
+    let arrow = Rect::from_center_size(pos2(rows_end - 13.0, r.center().y), vec2(22.0, 30.0));
     let arrow_resp = ui.interact(arrow, ui.scope_id().with("list_direction"), Sense::click()).on_hover_text(direction_label(sort, descending));
+    arrow_resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, direction_label(sort, descending)));
     app.hit.add("listSort", 1, arrow);
     if arrow_resp.hovered() {
         ui.painter().rect_filled(arrow, 4.0, t.hover);
@@ -370,18 +376,14 @@ fn list_header(app: &mut MailApp, ui: &mut Ui) {
 
     // The arrangement and its menu.
     let label = sort_label(sort);
-    let label_w = ui.ctx().fonts_mut(|f| f.layout_no_wrap(label.to_string(), regular(SORT_TEXT), t.text).size().x);
-    let label_end = rows_end - 46.0;
-    let sr = Rect::from_min_max(pos2(label_end - label_w - 6.0, r.min.y + 22.0), pos2(rows_end - 25.0, r.min.y + 44.0));
-    let sresp = ui.interact(sr, ui.scope_id().with("list_sort"), Sense::click());
+    let sr = Rect::from_center_size(pos2(arrow.min.x - 15.0, r.center().y), vec2(28.0, 30.0));
+    let sresp = ui.interact(sr, ui.scope_id().with("list_sort"), Sense::click()).on_hover_text(label);
+    sresp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     app.hit.add("listSort", 0, sr);
     if sresp.hovered() {
-        ui.painter().rect_filled(sr, 4.0, t.hover);
+        ui.painter().rect_filled(sr, 8.0, t.hover);
     }
-    ui.painter().text(pos2(label_end, r.min.y + 33.5), Align2::RIGHT_CENTER, label, regular(SORT_TEXT), t.text);
-    let chevron = pos2(rows_end - 36.0, r.min.y + 34.0);
-    let line = Stroke::new(1.2, t.text);
-    ui.painter().line(vec![chevron + vec2(-4.5, -2.5), chevron + vec2(0.0, 2.5), chevron + vec2(4.5, -2.5)], line);
+    icons::paint(ui.painter(), Rect::from_center_size(sr.center(), vec2(18.0, 18.0)), "filter", t.icon, t.icon);
     let filter = app.session.view.filter;
     egui::Popup::menu(&sresp).show(|ui| {
         ui.set_min_width(170.0);
@@ -408,10 +410,10 @@ fn list_header(app: &mut MailApp, ui: &mut Ui) {
     }
     // A tab is its text with a little either side (the line under it is that wide), and the
     // next one starts 14 further on.
-    let mut x = r.min.x + TEXT_LEFT - 1.0;
+    let mut x = r.min.x + 12.0;
     // In a list too narrow for them all, the tab in use is the last to give: the others are
     // cut short, then left out (the arrangement's menu has every filter), then it is cut too.
-    let mut over = tabs.iter().map(|(.., w)| w + 3.0).sum::<f32>() + TAB_GAP * tabs.len().saturating_sub(1) as f32 - (sr.min.x - 8.0 - x);
+    let mut over = tabs.iter().map(|(.., w)| w + 2.0 * TAB_PAD).sum::<f32>() + TAB_GAP * tabs.len().saturating_sub(1) as f32 - (sr.min.x - 8.0 - x);
     for (.., w) in tabs.iter_mut().rev().filter(|(f, ..)| *f != filter) {
         let cut = over.clamp(0.0, (*w - TAB_MIN).max(0.0));
         *w -= cut;
@@ -420,7 +422,12 @@ fn list_header(app: &mut MailApp, ui: &mut Ui) {
     while over > 0.0 {
         let Some(i) = tabs.iter().rposition(|(f, ..)| *f != filter) else { break };
         let (.., w) = tabs.remove(i);
-        over -= w + 3.0 + TAB_GAP;
+        over -= w + 2.0 * TAB_PAD + TAB_GAP;
+    }
+    let total = tabs.iter().map(|(.., w)| w + 2.0 * TAB_PAD).sum::<f32>() + TAB_GAP * tabs.len().saturating_sub(1) as f32 - over.max(0.0);
+    if total > 0.0 {
+        let track = Rect::from_min_size(pos2(x, r.center().y - 17.0), vec2(total, 34.0));
+        ui.painter().rect_filled(track, 17.0, t.hover);
     }
     for (f, n, w) in tabs {
         let on = f == filter;
@@ -429,16 +436,17 @@ fn list_header(app: &mut MailApp, ui: &mut Ui) {
         if w < TAB_MIN / 2.0 {
             continue;
         }
-        let tab = Rect::from_min_max(pos2(x, r.min.y + 18.0), pos2(x + w + 3.0, r.max.y));
-        let resp = ui.interact(tab.expand2(vec2(5.0, 0.0)), ui.scope_id().with(("list_tab", n)), Sense::click());
+        let tab = Rect::from_min_size(pos2(x, r.center().y - 17.0), vec2(w + 2.0 * TAB_PAD, 34.0));
+        let resp = ui.interact(tab, ui.scope_id().with(("list_tab", n)), Sense::click());
+        resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::RadioButton, true, on, label));
         app.hit.add("listTab", n, tab);
-        paint_clipped(ui.painter(), pos2(x + 2.0, r.min.y + 31.5), w + 1.0, label, regular(SENDER_TEXT), if on { t.accent_text } else { t.text });
-        let under = Rect::from_min_max(pos2(tab.min.x, r.max.y - 1.0), tab.max);
-        if on {
-            ui.painter().rect_filled(under, 0.0, t.accent_text);
-        } else if resp.hovered() {
-            ui.painter().rect_filled(under, 0.0, t.border_strong);
+        if on || resp.hovered() {
+            ui.painter().rect_filled(tab, 17.0, if on { t.pressed } else { t.hover_nav });
         }
+        if resp.has_focus() {
+            ui.painter().rect_stroke(tab, 17.0, Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
+        }
+        paint_clipped(ui.painter(), pos2(x + TAB_PAD, tab.center().y), w + 1.0, label, semibold(13.0), if on { t.accent_text } else { t.text });
         if resp.clicked() && !on {
             let _ = app.run("view.filter", json!({"value": f}));
         }
@@ -1405,18 +1413,18 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     let p = ui.painter();
     let who = who(&app.session, &m, row.under.is_some());
     // The picture (or the initials) of who wrote it, or of who it went to.
-    let pictured = app.ui.sender_images && !one;
+    let pictured = !one;
     // A message under its open conversation starts a step further in (#503).
     let text_left = TEXT_LEFT + if row.under.is_some() { UNDER_INDENT } else { 0.0 };
     if pictured {
         let pictured_who = if outgoing(&app.session, &m, row.under.is_some()) { m.to.first().unwrap_or(&m.from) } else { &m.from };
-        let center = pos2(rect.min.x + text_left + AVATAR_RADIUS, rect.min.y + AVATAR_Y);
+        let center = pos2(rect.min.x + text_left + AVATAR_RADIUS, rect.min.y + AVATAR_Y.min(rect.height() / 2.0));
         crate::sender_images::avatar(app, ui, center, AVATAR_RADIUS, &m, pictured_who);
     }
     let left = rect.min.x + text_left + if pictured { 2.0 * AVATAR_RADIUS + AVATAR_GAP } else { 0.0 };
     // Where the time ends, and where the text of every line does.
     let time_end = rect.max.x - TIME_RIGHT;
-    let text_end = rect.max.x - TEXT_RIGHT;
+    let text_end = rect.max.x - 8.0;
 
     // The sender's line. On its right, the marks: the flag in its own column at the row's end
     // (the quick actions take that place while the pointer is over the row), the others before it.
@@ -1519,7 +1527,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         + if row.conversation() { row.size().to_string().len() as f32 * 6.5 + 15.0 } else { 0.0 };
     let one_tags =
         if one { plan_tags(p, &labels, labels_more, x - 4.0 - size_room - tail_after - (left + ONE_LINE_SENDER_MIN)) } else { TagPlan::default() };
-    let who_font = if unread { semibold(SENDER_TEXT) } else { regular(SENDER_TEXT) };
+    let who_font = if unread { semibold(SENDER_TEXT) } else { crate::theme::medium(SENDER_TEXT) };
     let who_end = if one { (left + one_line_sender_width(time_end - left)).min(x - 4.0 - size_room - one_tags.width) } else { text_end.min(x - 4.0) };
     let mut who_x = left;
     if m.draft {
@@ -1530,7 +1538,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     // stands out from read mail down the list (#1657).
     let who_color = match (overdue, unread) {
         (true, _) => ink(t.overdue),
-        (false, true) => ink(t.accent_text),
+        (false, true) => t.text,
         (false, false) => t.text,
     };
     let w = paint_clipped(p, pos2(who_x, line1), (who_end - who_x).max(0.0), &who, who_font, who_color);
@@ -1605,7 +1613,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     }
     let subject = if m.subject.trim().is_empty() { tl!("(no subject)") } else { m.subject.as_str() };
     let (sfont, scolor) = match (unread, overdue) {
-        (true, false) => (semibold(LIST_TEXT), t.text),
+        (true, false) => (semibold(13.0), ink(t.accent_text)),
         (true, true) => (semibold(LIST_TEXT), ink(t.overdue)),
         (false, _) => (regular(LIST_TEXT), if overdue { ink(t.overdue) } else { t.text }),
     };
@@ -1625,7 +1633,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
             max_width: preview_end - left,
             max_rows: usize::from(preview_lines),
             break_anywhere: false,
-            overflow_character: None,
+            overflow_character: Some('…'),
         };
         let galley = p.layout_job(job);
         // A word too long for the column runs on: it stops at the column's edge. It stops above
@@ -1857,7 +1865,7 @@ mod tests {
         // One line of preview: 15 clear above the sender's capitals (11 tall), 7 to the subject's
         // (8 tall), 7 to the preview's (8 tall), 15 under them, and the line under the row.
         assert_eq!(row_height(1), 15.0 + 11.0 + 7.0 + 8.0 + 7.0 + 8.0 + 15.0 + 1.0);
-        assert_eq!([row_height(0), row_height(1), row_height(2), row_height(3)], [57.0, 72.0, 85.0, 98.0]);
+        assert_eq!([row_height(0), row_height(1), row_height(2), row_height(3)], [52.5, 67.5, 80.5, 93.5]);
         assert_eq!(row_height(200), row_height(3));
         assert_eq!(SCROLL_LANE, 29.0);
     }
@@ -1969,11 +1977,11 @@ mod tests {
         let mut harness = window(app(), (1280.0, 800.0));
         let rows = drawn(&mut harness);
         let (row, rect) = rows[3].clone();
-        let list = at(&harness, "listTab", 0).min.x - (TEXT_LEFT - 1.0);
+        let list = at(&harness, "listTab", 0).min.x - 12.0;
         assert_eq!(rect.min.x, list, "a row starts at the list's edge");
         assert_eq!(rect.height(), ROW_H);
         // Under the header, with its heading: nothing of the list is above the header's end.
-        let header_end = at(&harness, "listTab", 0).max.y;
+        let header_end = at(&harness, "listTab", 0).center().y + HEADER_H / 2.0;
         assert_eq!(rows[0].1.min.y, header_end + GROUP_H);
 
         let strip = at(&harness, "messageRead", row.id);

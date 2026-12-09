@@ -1306,8 +1306,8 @@ impl Default for UiState {
             task_account_address: String::new(),
             people_account_address: String::new(),
             signature_files: Default::default(),
-            folder_pane_width: 230.0,
-            list_width: 380.0,
+            folder_pane_width: 272.0,
+            list_width: 256.0,
             list_height: 0.0,
             sync_panel_width: sync_panel::WIDTH,
             sync_panel_height: 0.0,
@@ -1394,7 +1394,7 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
     ("ui.tab", "Show Ribbon Tab", "Ribbon", r#"{"tab": "Home"|"Send / Receive"|"Folder"|"View"|"Help"}"#),
     ("ui.backstage", "File", "Ribbon", r#"{"value"?: bool, "page"?: "info"|"open"|"options"|"about"}"#),
     ("ui.collapseRibbon", "Collapse the Ribbon", "Ribbon", r#"{"value"?: bool}"#),
-    ("ui.ribbonMode", "Ribbon Layout", "View › Layout", r#"{"value": "simplified"|"classic"}"#),
+    ("ui.ribbonMode", "Ribbon Layout", "View › Layout", r#"{"value": "outlook"|"simplified"|"classic"}"#),
     (
         "ui.showFormattingMarks",
         "Show/Hide formatting marks",
@@ -2707,8 +2707,8 @@ impl MailApp {
         // where they want to start.
         self.ui.tab = "Home".into();
         self.ui.backstage_page = "info".into();
-        self.ui.folder_pane_width = if self.ui.folder_pane_width.is_finite() { self.ui.folder_pane_width.clamp(150.0, 500.0) } else { 230.0 };
-        self.ui.list_width = if self.ui.list_width.is_finite() { self.ui.list_width.clamp(240.0, 900.0) } else { 380.0 };
+        self.ui.folder_pane_width = if self.ui.folder_pane_width.is_finite() { self.ui.folder_pane_width.clamp(150.0, 500.0) } else { UiState::default().folder_pane_width };
+        self.ui.list_width = if self.ui.list_width.is_finite() { self.ui.list_width.clamp(240.0, 900.0) } else { UiState::default().list_width };
         self.ui.list_height =
             if self.ui.list_height.is_finite() && self.ui.list_height > 0.0 { self.ui.list_height.clamp(120.0, 4000.0) } else { 0.0 };
         (self.ui.sync_panel_width, self.ui.sync_panel_height) = sync_panel::sane_size(self.ui.sync_panel_width, self.ui.sync_panel_height);
@@ -3517,7 +3517,7 @@ impl MailApp {
                     self.ui.ribbon_mode = mode;
                     Ok(json!({"value": mode.code()}))
                 }
-                None => Err("`value` is simplified or classic".into()),
+                None => Err("`value` is outlook, simplified or classic".into()),
             },
             "ui.dialog" => {
                 let Some(name) = s("name") else { return Some(Err("missing `name`".into())) };
@@ -6191,6 +6191,7 @@ impl MailApp {
         // Settled from the main window's input, so every window has the same theme.
         let preference = self.ui.theme.preference(theme::main_system_theme(ctx));
         let choice = theme::ThemeChoice {
+            outlook_shell: self.ui.ribbon_mode == ribbon::Mode::Outlook,
             appearance: self.ui.theme,
             accent: self.ui.accent,
             custom: self.ui.custom_accent,

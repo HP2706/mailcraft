@@ -52,7 +52,7 @@ pub(super) fn button(app: &mut MailApp, ui: &mut Ui, m: &Message) {
         None => label(),
     };
     let to = recipient(&app.session, m).map(|a| shown(&a));
-    let resp = crate::widgets::icon_text_button(ui, "react", label(), !blocked).on_hover_text(tip);
+    let resp = super::header_action(ui, "react", label(), !blocked).on_hover_text(tip);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, !blocked, tip));
     app.hit.add("react", m.id, resp.rect);
     if blocked {

@@ -509,6 +509,16 @@ impl Tokens {
             row_bar: false,
         }
     }
+    /// A content sheet beside its neighbour. The margin is outside the painted surface.
+    pub(crate) fn content_sheet(&self, outlook: bool) -> egui::Frame {
+        let frame = egui::Frame::NONE.fill(self.surface);
+        if outlook {
+            frame.corner_radius(14).outer_margin(egui::Margin { left: 0, right: 8, top: 0, bottom: 8 })
+        } else {
+            frame
+        }
+    }
+
     /// The tokens in force: the palette last installed in `ctx` ([`apply`]), its dark half or its
     /// light half by the theme egui is on; the built-in palette before any is installed.
     pub fn get(ctx: &egui::Context) -> Tokens {
@@ -660,6 +670,7 @@ impl Palette {
 /// What the owner picked for the look of the window.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ThemeChoice {
+    pub outlook_shell: bool,
     pub appearance: Appearance,
     pub accent: Accent,
     /// The colour of a custom accent; None until the owner picks one (the default is used then).
@@ -672,7 +683,26 @@ pub struct ThemeChoice {
 impl ThemeChoice {
     /// The palette this choice shows: Classic Light has a light half of its own (#1203).
     pub fn palette(&self) -> Palette {
-        let palette = Palette::for_choice(self.accent, self.custom, self.high_contrast, self.dark_style);
+        let mut palette = Palette::for_choice(self.accent, self.custom, self.high_contrast, self.dark_style);
+        if self.outlook_shell && self.dark_style == DarkStyle::Neutral && !self.high_contrast {
+            let t = &mut palette.dark;
+            t.title_bar = Color32::from_gray(0x14);
+            t.canvas = c(0x30, 0x29, 0x20);
+            t.panel = t.canvas;
+            t.ribbon = t.canvas;
+            t.tab_strip = t.canvas;
+            t.status_bar = t.canvas;
+            t.nav = c(0x24, 0x1f, 0x19);
+            t.surface = Color32::from_gray(0x1f);
+            t.input = Color32::from_gray(0x2b);
+            t.menu = Color32::from_gray(0x2b);
+            t.border_faint = Color32::from_gray(0x32);
+            t.rule = t.border_faint;
+            t.pane_rule = false;
+            if self.accent == Accent::Blue {
+                t.accent_soft = c(0x13, 0x2b, 0x45);
+            }
+        }
         match self.appearance {
             Appearance::ClassicLight => Palette { light: Tokens::build_classic(self.accent, self.custom, self.high_contrast), ..palette },
             Appearance::Light | Appearance::Dark | Appearance::System => palette,

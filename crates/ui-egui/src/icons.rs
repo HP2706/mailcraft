@@ -926,7 +926,22 @@ pub fn paint(p: &Painter, r: Rect, name: &str, c: Color32, accent: Color32) {
             pen.rect(2.5, 3.5, 17.5, 16.5, c);
             pen.line_c(&[(10.5, 3.5), (10.5, 16.5)], a);
         }
+        "menuLines" => {
+            for y in [4.5, 10.0, 15.5] {
+                pen.line(&[(2.0, y), (18.0, y)]);
+            }
+        }
+        "announcement" => {
+            pen.closed(&[(2.0, 8.0), (15.5, 3.5), (15.5, 16.0), (2.0, 12.0)], c);
+            pen.rounded(&[(5.0, 13.0), (6.0, 17.0), (8.5, 17.0), (8.0, 14.0)], false, 1.0, c);
+        }
+        "blockSender" => {
+            pen.person(8.0, 6.0, 3.0, 16.0, 6.0, 190.0, 305.0, c);
+            pen.circle(14.5, 14.5, 3.6, c);
+            pen.line(&[(12.0, 17.0), (17.0, 12.0)]);
+        }
         "folderPane" => {
+
             pen.rect(2.5, 3.5, 17.5, 16.5, c);
             pen.line_c(&[(7.0, 3.5), (7.0, 16.5)], a);
         }
@@ -1472,6 +1487,9 @@ pub const NAMES: &[&str] = &[
     "findFromSender",
     "filter",
     "readingPane",
+    "menuLines",
+    "announcement",
+    "blockSender",
     "folderPane",
     "navigationBar",
     "conversations",

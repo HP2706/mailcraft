@@ -9,6 +9,8 @@ use serde_json::json;
 use crate::theme::{Tokens, TypeRung, medium, regular, semibold, text_width};
 use crate::{MailApp, icons};
 
+mod outlook;
+
 fn qat_button(ui: &mut Ui, app: &mut MailApp, icon: &str, tip: &str, id: &str) -> egui::Response {
     let t = Tokens::get(ui.ctx());
     let enabled = app.enabled(id);
@@ -98,15 +100,24 @@ fn search_box(app: &mut MailApp, ui: &mut Ui, rect: Rect) {
     let focused = ui.memory(|m| m.has_focus(id));
     // A box in the ribbon's colour on the window's, with an edge that shows on both: a bright one
     // on the near-black of the dark window, a quiet one on the light.
-    let edge = t.field_edge;
-    ui.painter().rect(
-        rect,
-        4.0,
-        if focused { t.input } else { t.ribbon },
-        Stroke::new(1.0, if focused { t.accent } else { edge }),
-        egui::StrokeKind::Inside,
-    );
-    icons::paint(ui.painter(), Rect::from_center_size(pos2(rect.min.x + 15.0, rect.center().y), vec2(16.0, 16.0)), "search", t.text_dim, t.accent);
+    let outlook = app.ui.ribbon_mode == crate::ribbon::Mode::Outlook;
+    let rest = outlook && !focused && app.session.view.search.is_empty()
+        && (app.session.view.module != Module::People || app.session.view.people_search.is_empty())
+        && app.advanced_search.is_none() && !ui.rect_contains_pointer(rect);
+    let fill = if focused { t.input } else if outlook { t.pill_quiet } else { t.ribbon };
+    let stroke = if focused { Stroke::new(1.0, t.accent) } else if outlook { Stroke::NONE } else { Stroke::new(1.0, t.field_edge) };
+    ui.painter().rect(rect, if outlook { 18.0 } else { 4.0 }, fill, stroke, egui::StrokeKind::Inside);
+    let icon_x = if rest {
+        let label = tl!("Search");
+        let font = medium(13.0);
+        let name_w = text_width(ui.painter(), label, &font, 0.0, t.text);
+        let left = rect.center().x - (20.0 + name_w) / 2.0;
+        ui.painter().text(pos2(left + 20.0, rect.center().y), Align2::LEFT_CENTER, label, font, t.text);
+        left + 8.0
+    } else {
+        rect.min.x + 15.0
+    };
+    icons::paint(ui.painter(), Rect::from_center_size(pos2(icon_x, rect.center().y), vec2(16.0, 16.0)), "search", t.text_dim, t.text_dim);
     // People has a search of its own, which the box shows and types into there; everywhere else
     // the box is the mail's (#366).
     let mail_search = app.session.view.module != Module::People;
@@ -150,7 +161,9 @@ fn search_box(app: &mut MailApp, ui: &mut Ui, rect: Rect) {
         if aresp.hovered() || open {
             ui.painter().rect_filled(advanced, 4.0, if open { t.pressed } else { t.hover });
         }
-        icons::paint(ui.painter(), Rect::from_center_size(advanced.center(), vec2(15.0, 15.0)), "filter", t.text_dim, t.accent);
+        if !rest {
+            icons::paint(ui.painter(), Rect::from_center_size(advanced.center(), vec2(15.0, 15.0)), "filter", t.text_dim, t.accent);
+        }
         if aresp.clicked()
             && let Err(e) = crate::advanced_search::set_open(app, !open)
         {
@@ -189,7 +202,7 @@ fn search_box(app: &mut MailApp, ui: &mut Ui, rect: Rect) {
     let edit = egui::TextEdit::singleline(&mut app.search_text)
         .id(id)
         .frame(egui::Frame::NONE)
-        .hint_text(hint)
+        .hint_text(if rest { "" } else { hint })
         .font(font.clone())
         .align(egui::Align2::LEFT_CENTER)
         .desired_width(edit_rect.width())
@@ -286,7 +299,9 @@ fn search_box(app: &mut MailApp, ui: &mut Ui, rect: Rect) {
     job.wrap = egui::text::TextWrapping::truncate_at_width(scope_rect.width() - 8.0);
     let galley = ui.painter().layout_job(job);
     let sresp = if galley.elided { sresp.on_hover_text(label) } else { sresp };
-    ui.painter().galley(scope_rect.center() - galley.size() / 2.0, galley, t.text_dim);
+    if !rest {
+        ui.painter().galley(scope_rect.center() - galley.size() / 2.0, galley, t.text_dim);
+    }
     egui::Popup::menu(&sresp).show(|ui| {
         for (scope, name, code) in scopes {
             if ui.selectable_label(scope == now, name).clicked() {
@@ -349,7 +364,22 @@ pub(crate) fn caret_at_end(ctx: &egui::Context, text: &str) {
     state.store(ctx, id);
 }
 
+fn drag_title(ui: &mut Ui, full: Rect) {
+    let drag = ui.interact(full, ui.scope_id().with("title_drag"), Sense::click_and_drag());
+    if drag.drag_started() {
+        ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
+    }
+    if drag.double_clicked() {
+        let max = ui.ctx().input(|i| i.viewport().maximized.unwrap_or(false));
+        ui.ctx().send_viewport_cmd(egui::ViewportCommand::Maximized(!max));
+    }
+}
+
 pub fn title_bar(app: &mut MailApp, ui: &mut Ui) {
+    if app.ui.ribbon_mode == crate::ribbon::Mode::Outlook {
+        outlook::show(app, ui);
+        return;
+    }
     let t = Tokens::get(ui.ctx());
     let mac = app.integrated_titlebar;
     // The first button stands over the module bar's icons.
@@ -363,14 +393,7 @@ pub fn title_bar(app: &mut MailApp, ui: &mut Ui) {
         .show(ui, |ui| {
             let full = ui.max_rect();
             // Drag the window by the title bar (integrated title bar on macOS).
-            let drag = ui.interact(full, ui.scope_id().with("title_drag"), Sense::click_and_drag());
-            if drag.drag_started() {
-                ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
-            }
-            if drag.double_clicked() {
-                let max = ui.ctx().input(|i| i.viewport().maximized.unwrap_or(false));
-                ui.ctx().send_viewport_cmd(egui::ViewportCommand::Maximized(!max));
-            }
+            drag_title(ui, full);
             let mut qat_end = full.min.x;
             let mut right_start = full.max.x;
             ui.horizontal_centered(|ui| {
@@ -466,6 +489,23 @@ pub(crate) fn sync_shown(app: &MailApp) -> SyncShown {
 
 /// The status bar, across the foot of the window.
 pub fn status_bar(app: &mut MailApp, ui: &mut Ui) {
+    // Outlook's sheets extend to the bottom at rest. Keep the existing status affordances
+    // whenever a connection, background operation or notice needs the owner's attention.
+    if app.ui.ribbon_mode == crate::ribbon::Mode::Outlook
+        && sync_shown(app) == SyncShown::Nothing
+        && !app.offline()
+        && !app.has_sync_problems()
+        && app.ews_to_sign_in().is_none()
+        && app.update_ready().is_none()
+        && app.auto_replies_on().is_empty()
+        && crate::opening::ahead_label(app).is_none()
+        && app.fetching.progress.is_empty()
+        && app.saving_text().is_none()
+        && !matches!(app.session.word_index(), mailcraft_engine::WordIndex::Building { total, .. } if total > 0)
+        && !app.status_msg.as_ref().is_some_and(|(_, at)| crate::now_ms() - at < 6000.0)
+    {
+        return;
+    }
     let t = Tokens::get(ui.ctx());
     // Filled with the accent where the theme has it so (#1203): what is on it in the accent's ink.
     let t = if t.status_band { t.on_band(t.accent) } else { t };

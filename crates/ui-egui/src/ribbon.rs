@@ -21,6 +21,7 @@ use crate::widgets::{self, CONTENT_H, LABEL_H, bg, big_frame, command_tooltip, c
 use crate::{MailApp, icons};
 
 mod fit;
+mod outlook;
 use fit::{Cell, Stage};
 mod view_menus;
 
@@ -83,22 +84,24 @@ impl Sizes {
 
 /// How the ribbon lays its commands out (the menu at its right end, View › Layout,
 /// `ui.ribbonMode`): `Simplified`, one row of commands with what doesn't fit behind `…`, which
-/// is what a new installation starts with; or `Classic`, three rows in groups with their names.
+/// can be selected alongside `Classic` or the default single-row `Outlook` toolbar.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(from = "String", into = "String")]
 pub enum Mode {
     #[default]
+    Outlook,
     Simplified,
     Classic,
 }
 
 impl Mode {
     /// In menu order.
-    pub const ALL: [Mode; 2] = [Mode::Classic, Mode::Simplified];
+    pub const ALL: [Mode; 3] = [Mode::Outlook, Mode::Simplified, Mode::Classic];
 
     /// The value used in `ui.json` and by the `ui.ribbonMode` command.
     pub fn code(self) -> &'static str {
         match self {
+            Mode::Outlook => "outlook",
             Mode::Simplified => "simplified",
             Mode::Classic => "classic",
         }
@@ -111,6 +114,7 @@ impl Mode {
     /// The English label (translated with `tl!` where shown).
     pub fn label(self) -> &'static str {
         match self {
+            Mode::Outlook => "Outlook Toolbar",
             Mode::Simplified => "Simplified Ribbon",
             Mode::Classic => "Classic Ribbon",
         }
@@ -2953,6 +2957,10 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
     if !tabs.contains(&app.ui.tab.as_str()) {
         app.ui.tab = "Home".into();
     }
+    if app.ui.ribbon_mode == Mode::Outlook {
+        outlook::show(app, ui);
+        return;
+    }
     let current = if app.ui.backstage { String::new() } else { app.ui.tab.clone() };
     // The tabs and the ribbon start beside the module bar, in line with the panes under them.
     if let Some((tab, double)) = strip(app, ui, &tabs, &current, egui::Id::unique("tabs")) {
@@ -3095,7 +3103,7 @@ fn band(app: &mut MailApp, ui: &mut Ui, tab: &Tab, id: egui::Id, left_inset: i8)
     // commands have the sheet less its edges and the layout button at its right end.
     let (height, edge) = match mode {
         Mode::Classic => (CONTENT_H + LABEL_H + 10.0, 4.0),
-        Mode::Simplified => (sizes.band, (sizes.band - sizes.button) / 2.0),
+        Mode::Simplified | Mode::Outlook => (sizes.band, (sizes.band - sizes.button) / 2.0),
     };
     let margin = egui::Margin {
         left: 8 + left_inset,
@@ -3123,7 +3131,7 @@ fn band(app: &mut MailApp, ui: &mut Ui, tab: &Tab, id: egui::Id, left_inset: i8)
                         });
                     });
                 }
-                Mode::Simplified => {
+                Mode::Simplified | Mode::Outlook => {
                     simplified(app, ui, &t, tab, area);
 
                     ui.allocate_rect(area, Sense::hover());
@@ -3133,7 +3141,7 @@ fn band(app: &mut MailApp, ui: &mut Ui, tab: &Tab, id: egui::Id, left_inset: i8)
             let side = MODE_W - 4.0;
             let centre = match mode {
                 Mode::Classic => pos2(sheet.max.x - 4.0 - side / 2.0, sheet.max.y - 4.0 - side / 2.0),
-                Mode::Simplified => pos2(sheet.max.x - 4.0 - side / 2.0, sheet.center().y),
+                Mode::Simplified | Mode::Outlook => pos2(sheet.max.x - 4.0 - side / 2.0, sheet.center().y),
             };
             let rect = Rect::from_center_size(centre, vec2(side, side));
             let resp = ui.interact(rect, ui.scope_id().with("ribbon_mode"), Sense::click());

@@ -33,8 +33,8 @@ jobs:
           mkdir -p captures
           cat > "$RUNNER_TEMP/capture.jsonl" <<'JSONL'
           {"width":1512,"height":949,"scale":2}
-          {"method":"run","params":{"id":"ui.theme","value":"dark"}}
-          {"method":"run","params":{"id":"ui.dismissReminder","all":true}}
+          {"method":"engine.execute","params":{"command":"ui.theme","params":{"value":"dark"}}}
+          {"method":"engine.execute","params":{"command":"ui.dismissReminder","params":{"all":true}}}
           {"steps":5}
           {"shot":"captures/inbox.png"}
           JSONL
