@@ -1,5 +1,12 @@
 name: Outlook exact-build reference
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Reference collection
+        type: choice
+        options: [anonymous, direct-imap]
+        default: anonymous
 permissions:
   contents: read
 jobs:
@@ -13,6 +20,7 @@ jobs:
       - name: Observe Outlook on the fresh hosted Mac
         env:
           REFERENCE_RUNNER: ${{ runner.environment }}
+          REFERENCE_MODE: ${{ inputs.mode || 'anonymous' }}
         run: bash tooling/outlook/reference-mac.sh
       - name: Keep window captures and observations
         if: always()

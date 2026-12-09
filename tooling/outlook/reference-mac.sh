@@ -27,7 +27,12 @@ build=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Contents/Info.p
 printf '%s (%s)\n' "$version" "$build" > "$out/version.txt"
 [[ $version == 16.115.1 && $build == 16.115.26111533 ]]
 
-swiftc tooling/outlook/reference-window.swift -o "$helper"
+if [[ ${REFERENCE_MODE:-anonymous} == direct-imap ]]; then
+    cp tooling/outlook/reference-window.swift "$RUNNER_TEMP/main.swift"
+    swiftc -D OUTLOOK_DIRECT_IMAP "$RUNNER_TEMP/main.swift" tooling/outlook/direct-imap.swift -o "$helper"
+else
+    swiftc tooling/outlook/reference-window.swift -o "$helper"
+fi
 trap '"$helper" quit >/dev/null 2>&1 || true' EXIT
 
 capture() {
@@ -55,6 +60,11 @@ launch() {
 # Appearance radio before capturing its windows. A sheet's desktop-independent image
 # may be composited by macOS with its parent; capture the full named parent at native size.
 failures=0
+if [[ ${REFERENCE_MODE:-anonymous} == direct-imap ]]; then
+    launch dark
+    bash tooling/outlook/direct-imap.sh "$helper" "$out"
+    exit
+fi
 launch light
 for theme in Light Dark; do
     suffix=$(tr '[:upper:]' '[:lower:]' <<< "$theme")
