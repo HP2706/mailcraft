@@ -4974,6 +4974,11 @@ msgstr "Culoare particularizată"
 msgid "Custom dictionary"
 msgstr "Dicționar personalizat"
 
+#. interface
+#: crates/ui-egui/src/ribbon/outlook.rs
+msgid "Customize Toolbar…"
+msgstr ""
+
 #. command label, interface, name, ribbon
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -5706,7 +5711,7 @@ msgid "Don't send automatic replies"
 msgstr "Nu trimiteți răspunsuri automate"
 
 #. interface
-#: crates/ui-egui/src/account_setup.rs
+#: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/ribbon/outlook/customize.rs
 #, fuzzy
 msgid "Done"
 msgstr "Gata"
@@ -5990,6 +5995,11 @@ msgstr "Ciorne"
 msgid "Drafts you haven't sent go to your Drafts on the server. Folders and messages that are only on this computer stay on this computer, in a folder called \"Kept from {account}\". Your folders in Favorites stay there."
 msgstr "Ciornele netrimise ajung în Ciorne pe server. Dosarele și mesajele care sunt doar pe acest computer rămân aici, într-un dosar numit „Păstrate din {account}”. Dosarele din Favorite rămân acolo."
 
+#. interface
+#: crates/ui-egui/src/ribbon/outlook/customize.rs
+msgid "Drag commands to or from the toolbar."
+msgstr ""
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -6235,6 +6245,11 @@ msgstr "Calendar prin e-mail"
 #, fuzzy
 msgid "Email Message"
 msgstr "Mesaj de e-mail"
+
+#. interface
+#: crates/ui-egui/src/ribbon/outlook/customize.rs
+msgid "Email Options"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -15992,6 +16007,11 @@ msgstr "Repornire pentru actualizare"
 #, fuzzy
 msgid "Restart to update is the owner's click."
 msgstr "Repornirea pentru actualizare e decizia proprietarului."
+
+#. interface
+#: crates/ui-egui/src/ribbon/outlook/customize.rs
+msgid "Restore Defaults"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/attachment_preview.rs

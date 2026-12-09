@@ -4981,6 +4981,11 @@ msgstr "Barva po meri"
 msgid "Custom dictionary"
 msgstr "Slovar po meri"
 
+#. interface
+#: crates/ui-egui/src/ribbon/outlook.rs
+msgid "Customize Toolbar…"
+msgstr ""
+
 #. command label, interface, name, ribbon
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -5714,7 +5719,7 @@ msgid "Don't send automatic replies"
 msgstr "Ne pošiljaj samodejnih odgovorov"
 
 #. interface
-#: crates/ui-egui/src/account_setup.rs
+#: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/ribbon/outlook/customize.rs
 #, fuzzy
 msgid "Done"
 msgstr "Končano"
@@ -5999,6 +6004,11 @@ msgstr "Osnutki"
 msgid "Drafts you haven't sent go to your Drafts on the server. Folders and messages that are only on this computer stay on this computer, in a folder called \"Kept from {account}\". Your folders in Favorites stay there."
 msgstr "Osnutki, ki jih niste poslali, gredo v Osnutke na strežniku. Mape in sporočila, ki so samo v tem računalniku, ostanejo v tem računalniku, v mapi „Ohranjeno iz {account}“. Vaše mape v Priljubljenih ostanejo tam."
 
+#. interface
+#: crates/ui-egui/src/ribbon/outlook/customize.rs
+msgid "Drag commands to or from the toolbar."
+msgstr ""
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -6244,6 +6254,11 @@ msgstr "Pošlji koledar"
 #, fuzzy
 msgid "Email Message"
 msgstr "E-poštno sporočilo"
+
+#. interface
+#: crates/ui-egui/src/ribbon/outlook/customize.rs
+msgid "Email Options"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -16022,6 +16037,11 @@ msgstr "Znova zaženi za posodobitev"
 #, fuzzy
 msgid "Restart to update is the owner's click."
 msgstr "Znova zaženi za posodobitev je klik lastnika."
+
+#. interface
+#: crates/ui-egui/src/ribbon/outlook/customize.rs
+msgid "Restore Defaults"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/attachment_preview.rs

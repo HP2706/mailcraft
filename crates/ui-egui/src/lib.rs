@@ -1084,6 +1084,9 @@ pub struct UiState {
     /// The ribbon's layout: one row of commands (simplified, the default), or three rows in groups.
     pub ribbon_mode: ribbon::Mode,
     pub my_day_open: bool,
+    /// Ordered command keys for the compact Mail toolbar. None uses the original layout.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub outlook_toolbar: Option<Vec<String>>,
     /// Format Text › Show/Hide ¶ (#1278): paragraph marks, spaces, tabs and manual line breaks
     /// while a message or a signature is edited. Off until the owner turns it on, and kept with
     /// the other window settings. The marks are painted over the text; they are not part of the
@@ -1280,6 +1283,7 @@ impl Default for UiState {
             ribbon_collapsed: false,
             ribbon_mode: ribbon::Mode::default(),
             my_day_open: false,
+            outlook_toolbar: None,
             show_formatting_marks: false,
             theme: theme::Appearance::default(),
             high_contrast: false,
@@ -1993,6 +1997,8 @@ pub struct MailApp {
     /// Whether the title bar had room for the search box when it was last drawn.
     pub(crate) search_box_shown: bool,
     pub(crate) my_day_date: Option<mailcraft_time::Date>,
+    /// An unsaved toolbar customization. Done copies it to the window preferences.
+    pub(crate) toolbar_editor: Option<Vec<&'static str>>,
     /// The message being written whose body takes the keyboard back at its next frame (after a
     /// ribbon button or a dialog changed its text), by its id (#286).
     pub(crate) body_focus_wanted: Option<u64>,
@@ -2479,6 +2485,7 @@ impl MailApp {
             advanced_search_held: None,
             search_box_shown: false,
             my_day_date: None,
+            toolbar_editor: None,
             body_focus_wanted: None,
             recipient_focus_wanted: None,
             signature_focus_wanted: false,

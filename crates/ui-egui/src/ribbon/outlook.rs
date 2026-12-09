@@ -5,6 +5,8 @@
 
 use super::*;
 
+mod customize;
+
 const HEIGHT: f32 = 52.0;
 const CONTROL: f32 = 40.0;
 
@@ -38,31 +40,18 @@ pub(super) fn show(app: &mut MailApp, ui: &mut Ui) {
                 x = x.max(area.left() + app.ui.folder_pane_width - 8.0);
             }
 
-            let read = !app.session.sel.messages.iter().any(|id| app.session.mailbox.message(*id).is_some_and(|m| !m.read));
-            let mut flag = Item::big("flag", "Flag", "mail.toggleFlag", no());
-            flag.menu = Some(Menu::FollowUp);
-            let commands = [
-                (Item::big("delete", "Delete", "mail.delete", no()), 104.0),
-                (Item::big("archive", "Archive", "mail.archive", no()), 110.0),
-                (Item::big_menu("moveMessages", "move", "Move", "Move to Folder", Menu::MoveMessages), 99.0),
-                (flag, 112.0),
-                (
-                    Item::big(if read { "markUnread" } else { "markRead" }, if read { "Mark Unread" } else { "Mark Read" }, "mail.toggleRead", no()),
-                    146.0,
-                ),
-                (Item::big("sync", "Sync", "ui.sync", no()), 89.0),
-                (Item::big("blockSender", "Block", "junk.blockSender", no()), 99.0),
-            ];
+            let commands = customize::catalog(app, app.ui.outlook_toolbar.is_some());
+            let order = customize::order(&commands, app.ui.outlook_toolbar.as_deref());
             let labelled = area.width() >= 820.0;
-            for (item, preferred) in commands {
-                let b = Button { item: &item, drops: Vec::new() };
-                let natural = button_width(&b, labelled, label_width(ui, &t, &item), Sizes::of(&t));
-                let width = if labelled { natural.max(preferred) } else { natural };
+            for (item, preferred) in order {
+                let b = Button { item, drops: Vec::new() };
+                let natural = button_width(&b, labelled, label_width(ui, &t, item), Sizes::of(&t));
+                let width = if labelled { natural.max(*preferred) } else { natural };
                 if x + width + CONTROL <= right && overflow.is_empty() {
-                    draw(app, ui, &t, &item, labelled, button_rect(x, y, width));
+                    draw(app, ui, &t, item, labelled, button_rect(x, y, width));
                     x += width;
                 } else {
-                    overflow.push(item);
+                    overflow.push(item.clone());
                 }
             }
         } else if !app.ui.ribbon_collapsed {
@@ -123,7 +112,23 @@ pub(super) fn show(app: &mut MailApp, ui: &mut Ui) {
             ui.separator();
             submenu(ui, app, tl!("Ribbon Layout").to_string(), Menu::RibbonLayout);
             mi_check(ui, app, "Collapse the Ribbon", app.ui.ribbon_collapsed, "ui.collapseRibbon", no());
+            if home {
+                ui.separator();
+                let customize = ui.button(tl!("Customize Toolbar…"));
+                app.hit.add("customizeToolbar", 0, customize.rect);
+                if customize.clicked() {
+                    let choices = customize::catalog(app, true);
+                    app.toolbar_editor =
+                        Some(customize::order(&choices, app.ui.outlook_toolbar.as_deref()).iter().map(|(item, _)| item.key).collect());
+                    ui.close();
+                }
+            }
         });
+        if home {
+            customize::editor(app, ui, area);
+        } else {
+            app.toolbar_editor = None;
+        }
     });
 }
 

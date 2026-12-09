@@ -4614,6 +4614,11 @@ msgstr "Couleur personnalisée"
 msgid "Custom dictionary"
 msgstr "Dictionnaire personnel"
 
+#. interface
+#: crates/ui-egui/src/ribbon/outlook.rs
+msgid "Customize Toolbar…"
+msgstr ""
+
 #. command label, interface, name, ribbon
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -5325,7 +5330,7 @@ msgid "Don't send automatic replies"
 msgstr "Ne pas envoyer de réponses automatiques"
 
 #. interface
-#: crates/ui-egui/src/account_setup.rs
+#: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/ribbon/outlook/customize.rs
 #, fuzzy
 msgid "Done"
 msgstr "Terminé"
@@ -5607,6 +5612,11 @@ msgstr "Brouillons"
 msgid "Drafts you haven't sent go to your Drafts on the server. Folders and messages that are only on this computer stay on this computer, in a folder called \"Kept from {account}\". Your folders in Favorites stay there."
 msgstr "Les brouillons non envoyés vont dans vos Brouillons sur le serveur. Les dossiers et messages qui se trouvent uniquement sur cet ordinateur y restent, dans un dossier nommé « Conservé de {account} ». Vos dossiers dans les Favoris y restent."
 
+#. interface
+#: crates/ui-egui/src/ribbon/outlook/customize.rs
+msgid "Drag commands to or from the toolbar."
+msgstr ""
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 msgid "Drop Cap"
@@ -5841,6 +5851,11 @@ msgstr "Envoyer le calendrier par courriel"
 #: crates/ui-egui/src/ribbon.rs
 msgid "Email Message"
 msgstr "Message électronique"
+
+#. interface
+#: crates/ui-egui/src/ribbon/outlook/customize.rs
+msgid "Email Options"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -15415,6 +15430,11 @@ msgstr "Redémarrer pour mettre à jour"
 #, fuzzy
 msgid "Restart to update is the owner's click."
 msgstr "Seul le propriétaire peut cliquer sur Redémarrer pour mettre à jour."
+
+#. interface
+#: crates/ui-egui/src/ribbon/outlook/customize.rs
+msgid "Restore Defaults"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/attachment_preview.rs

@@ -38,6 +38,7 @@ def category_page($slug;$label):
  state("contact-editor";"Open a new contact";[open_module(2),dialog("contact")];".dialog == \"contact\""),
  state("tasks";"Open Tasks from the rail";[open_module(3)];".view.module == \"tasks\""),
  state("task-editor";"Open a new task";[open_module(3),dialog("task")];".dialog == \"task\""),
+ state("customize-toolbar";"Open the toolbar editor from More";[tap("outlookToolbarMenu";0),tap("customizeToolbar";0),landmark("Email Options")];"any(.items[]; .kind == \"toolbarDone\")"),
  state("settings";"Open Settings from the mail toolbar";settings;".ui.backstage and .ui.backstagePage == \"settings\""),
  ([
     ["general","General"],["accounts","Accounts"],["notifications","Notifications"],["categories","Categories"],["fonts","Fonts"],

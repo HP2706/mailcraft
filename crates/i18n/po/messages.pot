@@ -4132,6 +4132,11 @@ msgstr ""
 msgid "Custom dictionary"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/ribbon/outlook.rs
+msgid "Customize Toolbar…"
+msgstr ""
+
 #. command label, interface, name, ribbon
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs
 msgid "Cut"
@@ -4739,7 +4744,7 @@ msgid "Don't send automatic replies"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/account_setup.rs
+#: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/ribbon/outlook/customize.rs
 msgid "Done"
 msgstr ""
 
@@ -4975,6 +4980,11 @@ msgstr ""
 msgid "Drafts you haven't sent go to your Drafts on the server. Folders and messages that are only on this computer stay on this computer, in a folder called \"Kept from {account}\". Your folders in Favorites stay there."
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/ribbon/outlook/customize.rs
+msgid "Drag commands to or from the toolbar."
+msgstr ""
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 msgid "Drop Cap"
@@ -5174,6 +5184,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/ribbon.rs
 msgid "Email Message"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/ribbon/outlook/customize.rs
+msgid "Email Options"
 msgstr ""
 
 #. interface
@@ -13244,6 +13259,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/updates.rs
 msgid "Restart to update is the owner's click."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/ribbon/outlook/customize.rs
+msgid "Restore Defaults"
 msgstr ""
 
 #. interface

@@ -4966,6 +4966,11 @@ msgstr "Color personalizado"
 msgid "Custom dictionary"
 msgstr "Diccionario personalizado"
 
+#. interface
+#: crates/ui-egui/src/ribbon/outlook.rs
+msgid "Customize Toolbar…"
+msgstr ""
+
 #. command label, interface, name, ribbon
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -5697,7 +5702,7 @@ msgid "Don't send automatic replies"
 msgstr "No enviar respuestas automáticas"
 
 #. interface
-#: crates/ui-egui/src/account_setup.rs
+#: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/ribbon/outlook/customize.rs
 #, fuzzy
 msgid "Done"
 msgstr "Listo"
@@ -5980,6 +5985,11 @@ msgstr "Borradores"
 msgid "Drafts you haven't sent go to your Drafts on the server. Folders and messages that are only on this computer stay on this computer, in a folder called \"Kept from {account}\". Your folders in Favorites stay there."
 msgstr "Los borradores que no haya enviado van a sus Borradores del servidor. Las carpetas y los mensajes que solo están en este equipo se quedan en este equipo, en una carpeta llamada «Conservado de {account}». Sus carpetas de Favoritos se quedan allí."
 
+#. interface
+#: crates/ui-egui/src/ribbon/outlook/customize.rs
+msgid "Drag commands to or from the toolbar."
+msgstr ""
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -6225,6 +6235,11 @@ msgstr "Calendario de correo"
 #, fuzzy
 msgid "Email Message"
 msgstr "Mensaje de correo"
+
+#. interface
+#: crates/ui-egui/src/ribbon/outlook/customize.rs
+msgid "Email Options"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -15952,6 +15967,11 @@ msgstr "Reiniciar para actualizar"
 #, fuzzy
 msgid "Restart to update is the owner's click."
 msgstr "Solo el propietario puede hacer clic en Reiniciar para actualizar."
+
+#. interface
+#: crates/ui-egui/src/ribbon/outlook/customize.rs
+msgid "Restore Defaults"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/attachment_preview.rs

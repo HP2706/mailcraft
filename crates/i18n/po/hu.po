@@ -4966,6 +4966,11 @@ msgstr "Egyéni szín"
 msgid "Custom dictionary"
 msgstr "Egyéni szótár"
 
+#. interface
+#: crates/ui-egui/src/ribbon/outlook.rs
+msgid "Customize Toolbar…"
+msgstr ""
+
 #. command label, interface, name, ribbon
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -5693,7 +5698,7 @@ msgid "Don't send automatic replies"
 msgstr "Ne küldj automatikus válaszokat"
 
 #. interface
-#: crates/ui-egui/src/account_setup.rs
+#: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/ribbon/outlook/customize.rs
 #, fuzzy
 msgid "Done"
 msgstr "Kész"
@@ -5976,6 +5981,11 @@ msgstr "Piszkozatok"
 msgid "Drafts you haven't sent go to your Drafts on the server. Folders and messages that are only on this computer stay on this computer, in a folder called \"Kept from {account}\". Your folders in Favorites stay there."
 msgstr "A Drafts nem küldött a Drafts a szerver. Mappa és üzenetek, amelyek csak ezen a számítógépen marad ezen a számítógépen, a mappában nevű \"Kept from {account}.\" A mappák a kedvencek marad ott."
 
+#. interface
+#: crates/ui-egui/src/ribbon/outlook/customize.rs
+msgid "Drag commands to or from the toolbar."
+msgstr ""
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -6221,6 +6231,11 @@ msgstr "e-mail naptár"
 #, fuzzy
 msgid "Email Message"
 msgstr "E-mail"
+
+#. interface
+#: crates/ui-egui/src/ribbon/outlook/customize.rs
+msgid "Email Options"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -15941,6 +15956,11 @@ msgstr "Frissítés újraindítása"
 #, fuzzy
 msgid "Restart to update is the owner's click."
 msgstr "A frissítés újrakezdése a tulajdonos kattintása."
+
+#. interface
+#: crates/ui-egui/src/ribbon/outlook/customize.rs
+msgid "Restore Defaults"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/attachment_preview.rs
