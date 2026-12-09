@@ -1496,14 +1496,25 @@ fn show_embedded(app: &mut MailApp, ctx: &egui::Context, window: &mut Open, behi
     let id = window.id;
     let mut close = false;
     let response = inner.show(ctx, |ui| {
-        let closing = modern && chrome.title_bar(app, ui, id, &window.title);
-        if modern && chrome.collapsed() && !wish.close && !closing {
+        if !modern {
+            close = frame(app, ui, window, wish, false, false);
+            return;
+        }
+        ui.spacing_mut().item_spacing.y = 0.0;
+        let closing = chrome.title_bar(app, ui, id, &window.title);
+        if chrome.collapsed() && !wish.close && !closing {
             return;
         }
         if closing || wish.close {
             chrome.restore();
         }
-        close = frame(app, ui, window, wish, closing, false);
+        // The form fills the window. An overflowing row must not enlarge the
+        // resizer's measured content on every subsequent frame.
+        let bounds = ui.available_rect_before_wrap();
+        let mut content = ui.new_child(egui::UiBuilder::new().max_rect(bounds));
+        content.shrink_clip_rect(bounds);
+        close = frame(app, &mut content, window, wish, closing, false);
+        ui.advance_cursor_after_rect(bounds);
     });
     if let Some(response) = response {
         app.hit.add("window", id, response.response.rect);
@@ -2335,6 +2346,9 @@ mod tests {
         let mut h = window(app());
         run(&mut h, "ui.ribbonMode", json!({"value":"outlook"}));
         let w = open(&mut h, json!({"new":"appointment","title":"A modern appointment"}));
+        h.run_steps(20);
+        let width = h.state().hit.rect("window", w).unwrap().width();
+        assert!((width - 917.0).abs() <= 4.0, "editor grew to {width} points");
         let title = h.state().hit.rect("editorTitleBar", w).expect("a browser-owned event title bar");
         assert_eq!(title.height(), 52.0);
         assert!(h.state().hit.rect("editorClose", w).is_some());

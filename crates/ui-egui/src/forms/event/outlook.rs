@@ -167,7 +167,13 @@ fn notes(ui: &mut Ui, app: &MailApp, description: &mut String, height: f32) {
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, tl!("Description")));
     crate::text_menu::field(response);
 }
-fn switch(ui: &mut Ui, label: &str, on: bool, width: f32) -> bool {
+fn switch_width(ui: &Ui, label: &str) -> f32 {
+    let text = ui.painter().layout_no_wrap(label.to_string(), crate::theme::regular(13.0), ui.visuals().text_color());
+    text.size().x.ceil() + 52.0
+}
+
+fn switch(ui: &mut Ui, label: &str, on: bool) -> bool {
+    let width = switch_width(ui, label);
     ui.allocate_ui_with_layout(vec2(width, 28.0), Layout::left_to_right(Align::Center), |ui| {
         ui.set_width(width);
         crate::backstage::settings::switch(ui, label, on)
@@ -328,7 +334,7 @@ impl EventForm {
                                         self.end_moved();
                                     }
                                 }
-                                if switch(ui, tl!("All day"), self.all_day, 83.0) {
+                                if switch(ui, tl!("All day"), self.all_day) {
                                     self.set_all_day(!self.all_day, app.session.prefs.default_reminder, pass.twelve);
                                 }
                                 let (r, globe) = ui.allocate_exact_size(vec2(26.0, 26.0), Sense::click());
@@ -374,11 +380,11 @@ impl EventForm {
                             }
                         });
                         form_row(ui, "location", 43.0, |ui| {
-                            let room = (ui.available_width() - 128.0).max(70.0);
+                            let room = (ui.available_width() - switch_width(ui, tl!("Teams meeting")) - ui.spacing().item_spacing.x).max(70.0);
                             ui.allocate_ui_with_layout(vec2(room, 24.0), Layout::left_to_right(Align::Center), |ui| {
                                 text_line(ui, pass, "location", &mut self.location, tl!("Add a location"))
                             });
-                            if ui.add_enabled_ui(!self.guest, |ui| switch(ui, tl!("Teams meeting"), self.online, 124.0)).inner {
+                            if ui.add_enabled_ui(!self.guest, |ui| switch(ui, tl!("Teams meeting"), self.online)).inner {
                                 asked = Some("teams");
                             }
                         });
