@@ -71,6 +71,35 @@ fn reading_controls_rearrange_the_pane_and_restore_inbox_grouping_after_restart(
 }
 
 #[test]
+fn appearance_changes_the_window_and_the_same_accent_that_the_mailbox_uses() {
+    fn fills(shape: &egui::Shape, bounds: egui::Rect, color: egui::Color32) -> bool {
+        match shape {
+            egui::Shape::Vec(children) => children.iter().any(|child| fills(child, bounds, color)),
+            egui::Shape::Rect(r) => {
+                r.fill == color
+                    && r.rect.contains(bounds.center())
+                    && (r.rect.width() - bounds.width()).abs() <= 2.0
+                    && (r.rect.height() - bounds.height()).abs() <= 2.0
+            }
+            _ => false,
+        }
+    }
+    let mut w = open();
+    click(&mut w, "settingsCategory", crate::ribbon::hit_id("settings/appearance"));
+    for (name, background) in [("Dark", egui::Color32::from_gray(31)), ("Light", egui::Color32::WHITE)] {
+        w.get_by_role_and_label(Role::RadioButton, name).click();
+        w.run_steps(5);
+        let bounds = w.state().hit.rect("settingsWindow", 0).unwrap();
+        assert!(w.output().shapes.iter().any(|shape| fills(&shape.shape, bounds, background)), "Settings window in {name}");
+    }
+    w.get_by_role_and_label(Role::RadioButton, "Purple theme").click();
+    w.run_steps(4);
+    assert_eq!(w.state().ui.accent, crate::theme::Accent::Custom);
+    assert_eq!(w.state().ui.custom_accent, Some(egui::Color32::from_rgb(152, 1, 250)));
+    assert_eq!(w.get_by_role_and_label(Role::RadioButton, "Purple theme").accesskit_node().toggled(), Some(egui::accesskit::Toggled::True));
+}
+
+#[test]
 fn settings_outline_search_opens_a_result_and_restores_the_full_sidebar() {
     let mut w = open();
     click(&mut w, "settingsSearch", 0);

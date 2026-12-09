@@ -6,6 +6,8 @@
 use super::*;
 use egui::{Context, Id, RichText};
 
+mod appearance;
+
 #[derive(Clone, Copy)]
 struct Category {
     page: &'static str,
@@ -161,7 +163,8 @@ fn category_row(app: &mut MailApp, ui: &mut Ui, entry: &Category, current: &Cate
         ink,
         rtl,
     );
-    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::TreeItem, supported, selected, label));
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TreeItem, supported, label));
+    ui.ctx().accesskit_node_builder(resp.id, |node| node.set_selected(selected));
     if ui.is_rect_visible(r) {
         app.hit.add("settingsCategory", crate::ribbon::hit_id(entry.page), r);
     }
@@ -268,7 +271,7 @@ fn switch(ui: &mut Ui, label: &str, on: bool) -> bool {
     if resp.has_focus() {
         ui.painter().rect_stroke(r, 5, Stroke::new(1.0, egui::Color32::from_rgb(0, 107, 235)), egui::StrokeKind::Inside);
     }
-    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, true, on, label));
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, ui.is_enabled(), on, label));
     resp.clicked()
 }
 
@@ -421,19 +424,7 @@ fn details(app: &mut MailApp, ui: &mut Ui, entry: &Category, t: &Tokens) {
                 account_link(ui, tl!("Add Subscription Account"), false);
             });
         }
-        "settings/appearance" => {
-            card(ui, |ui| {
-                ui.label(tl!("Appearance"));
-                ui.horizontal_wrapped(|ui| {
-                    for theme in [crate::theme::Appearance::Light, crate::theme::Appearance::Dark, crate::theme::Appearance::System] {
-                        if ui.radio(app.ui.theme == theme, tl!(theme.label())).clicked() {
-                            let _ = app.run("ui.theme", json!({"value":theme.code()}));
-                        }
-                    }
-                });
-            });
-            light_message_option(app, ui);
-        }
+        "settings/appearance" => appearance::show(app, ui, t),
         "settings/system" => {
             card(ui, |ui| {
                 ui.label(tl!("Density preference"));
