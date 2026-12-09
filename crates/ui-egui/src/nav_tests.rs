@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The folder pane: what it lists, its counts and its chevrons.
 
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT as _, Queryable};
 use mailcraft_engine::Session;
 
 use super::*;
@@ -316,7 +316,7 @@ fn compact_saved_searches_reopens_the_saved_query_and_keeps_its_disclosure() {
     assert!(section.top() > w.state().hit.rect("folderHeading", account).unwrap().bottom());
     assert!(!w.state().ui.saved_searches_open);
     click(&mut w, section.center());
-    assert!(w.query_by_value(tl!("No saved searches")).is_some());
+    assert!(w.query_all_by_value(tl!("No saved searches")).any(|node| node.accesskit_node().role() == egui::accesskit::Role::Label));
 
     let saved = w.state_mut().execute("search.favorite", json!({"name":"From Ada","query":"from:ada","scope":"everywhere"})).unwrap();
     let id = saved["id"].as_u64().unwrap();

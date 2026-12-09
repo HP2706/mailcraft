@@ -380,8 +380,13 @@ pub fn doc_where(ctx: &egui::Context, message: &Arc<Message>, place: Place, can_
 /// page's theme (light on a light page, [`on_light_page`]). [`show`] then fits the blocks to the
 /// width it really lays out at.
 pub fn env_of(app: &MailApp, ui: &Ui, place: Place) -> Env {
-    let width = (ui.available_width() - BODY_MARGINS).min(super::MAX_TEXT_WIDTH);
+    let width = body_width(ui.available_width() - BODY_MARGINS);
     Env::for_pane(width, Tokens::get(ui.ctx()).dark && !on_light_page(app, place))
+}
+
+/// Snap the CSS viewport and its physical layout to the same usable body width.
+fn body_width(available: f32) -> f32 {
+    ((available.min(super::MAX_TEXT_WIDTH) / WIDTH_STEP).floor() * WIDTH_STEP).max(super::layout::MIN_WIDTH)
 }
 
 /// The left and right margins of the body, which the room it is laid out in is less than the pane.
@@ -465,7 +470,7 @@ pub fn show(app: &mut MailApp, ui: &mut Ui, message: &Arc<Message>, place: Place
     let t = if light { Tokens::light() } else { Tokens::get(&ctx) };
     // In steps of a few points, so that dragging the pane's edge does not lay a long message out
     // again for every pixel.
-    let width = ((ui.available_width().min(super::MAX_TEXT_WIDTH) / WIDTH_STEP).floor() * WIDTH_STEP).max(1.0);
+    let width = body_width(ui.available_width());
     // Links whose text names one place and which go to another wear a mark (#508); not in a
     // quote or a preview, which are the owner's own.
     let flagged = if matches!(place, Place::Pane | Place::Window(_)) { super::warnings::mismatched(app, message) } else { Vec::new() };

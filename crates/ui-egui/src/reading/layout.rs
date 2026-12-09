@@ -75,7 +75,7 @@ const ROW_GAP: f32 = 6.0;
 /// A layout table is stacked rather than given columns narrower than this.
 const MIN_LAYOUT_COLUMN: f32 = mailcraft_html::reading::MIN_LAYOUT_COLUMN as f32;
 /// Nothing is laid out narrower than this, however little room there is.
-const MIN_WIDTH: f32 = 40.0;
+pub(super) const MIN_WIDTH: f32 = 40.0;
 /// What is in a table cell is given at least this much room, and a column is at least this wide
 /// inside its padding: a column of single digits does not squeeze its neighbours' words apart.
 const MIN_CELL: f32 = 24.0;
