@@ -1164,6 +1164,16 @@ pub(crate) mod kit {
     mod tests;
 }
 
+pub(crate) fn event_surround(t: &crate::theme::Tokens) -> egui::Color32 {
+    if t.high_contrast {
+        t.surface
+    } else if t.dark {
+        egui::Color32::from_rgb(71, 70, 70)
+    } else {
+        egui::Color32::from_gray(241)
+    }
+}
+
 /// The appointment and meeting form.
 mod event {
     mod outlook;
@@ -1505,7 +1515,7 @@ mod event {
     /// (with Tab, say) is suggested nothing and stays exactly as it is. When it is left,
     /// the names on it that stand for one contact become that contact, and from then on it reads
     /// as the people it names.
-    fn attendee_line(ui: &mut Ui, pass: &mut Pass, s: &Session, key: &'static str, text: &mut String, hint: &str) {
+    fn attendee_line(ui: &mut Ui, pass: &mut Pass, s: &Session, key: &'static str, text: &mut String, hint: &str, borderless: bool) {
         let t = pass.t;
         let id = kit::field_id(key);
         let focused = ui.memory(|m| m.has_focus(id));
@@ -1534,6 +1544,9 @@ mod event {
         });
         let mut as_names = |ui: &Ui, _: &dyn egui::TextBuffer, _: f32| ui.painter().layout_job(names.clone().unwrap_or_default());
         let mut edit = egui::TextEdit::singleline(text).id(id).desired_width(f32::INFINITY).hint_text(hint.to_owned());
+        if borderless {
+            edit = edit.frame(egui::Frame::NONE).font(crate::theme::regular(14.5));
+        }
         if reading {
             edit = edit.layouter(&mut as_names);
         }
@@ -2970,6 +2983,10 @@ mod event {
             items
         }
 
+        pub(crate) fn calendar_name(&self, s: &Session) -> String {
+            s.mailbox.calendar(self.calendar).map(|c| crate::calendar_view::calendar_label(s, c)).unwrap_or_else(|| tl!("Calendar").into())
+        }
+
         /// The account whose categories the event takes: its calendar's.
         pub(crate) fn category_account(&self, s: &Session) -> Id {
             s.mailbox.calendar(self.calendar).map_or(0, |c| c.origin.account)
@@ -3052,11 +3069,7 @@ mod event {
                 }
                 _ => {}
             };
-            if modern {
-                outlook::toolbar(ui, &mut app.hit, &items, &mut menu)
-            } else {
-                bar::show(ui, &mut app.hit, kit::window(), &items, &mut menu)
-            }
+            if modern { outlook::toolbar(ui, &mut app.hit, &items, &mut menu) } else { bar::show(ui, &mut app.hit, kit::window(), &items, &mut menu) }
         }
 
         /// The fields of the Appointment page. What was asked for beyond them: `recurrence`
@@ -3071,8 +3084,8 @@ mod event {
                 // Who is invited to somebody else's meeting is the organizer's to say.
                 let hint = tl!("Names or addresses, separated by ;");
                 ui.add_enabled_ui(!self.guest, |ui| {
-                    row(ui, tl!("Required"), |ui| attendee_line(ui, pass, s, "required", &mut self.required, hint));
-                    row(ui, tl!("Optional"), |ui| attendee_line(ui, pass, s, "optional", &mut self.optional, hint));
+                    row(ui, tl!("Required"), |ui| attendee_line(ui, pass, s, "required", &mut self.required, hint, false));
+                    row(ui, tl!("Optional"), |ui| attendee_line(ui, pass, s, "optional", &mut self.optional, hint, false));
                 });
             }
             self.time_rows(ui, pass, s);
@@ -3307,12 +3320,17 @@ mod event {
                 Ask::Send => Act::Save { close: true },
             });
             let modern = app.ui.ribbon_mode == crate::ribbon::Mode::Outlook;
+            if modern {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                ui.painter().rect_filled(ui.available_rect_before_wrap().intersect(ui.clip_rect()), 0.0, super::event_surround(&pass.t));
+            }
             let mut asked = if windowed || modern { self.bar(app, ui) } else { None };
             // In a window of its own the fields go down to the window's foot, less the room for
             // what a command refused.
-            let margin = if modern { 8 } else if windowed { MARGIN } else { 0 };
+            let margin =
+                if modern { egui::Margin { left: 8, right: 8, top: 0, bottom: 8 } } else { egui::Margin::same(if windowed { MARGIN } else { 0 }) };
             let mut cancelled = false;
-            egui::Frame::NONE.inner_margin(egui::Margin::same(margin)).show(ui, |ui| {
+            egui::Frame::NONE.inner_margin(margin).show(ui, |ui| {
                 ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
                 let refused = error_room(ui, &self.error);
                 if windowed && self.page == Page::Scheduling {

@@ -4241,7 +4241,7 @@ msgid "Clock"
 msgstr "时钟"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs crates/ui-egui/src/windows/event_chrome.rs
 #, fuzzy
 msgid "Close"
 msgstr "关闭"
@@ -11465,7 +11465,7 @@ msgid "Middle name"
 msgstr "中间名"
 
 #. interface
-#: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/menubar.rs crates/ui-egui/src/windows/event_chrome.rs
 #, fuzzy
 msgid "Minimize"
 msgstr "最小化"
@@ -12165,7 +12165,7 @@ msgid "New Email"
 msgstr "新建邮件"
 
 #. interface
-#: crates/ui-egui/src/forms/event/outlook.rs
+#: crates/ui-egui/src/forms/event/outlook.rs crates/ui-egui/src/windows.rs
 msgid "New Event"
 msgstr ""
 
@@ -19199,7 +19199,7 @@ msgid "Start again from the details"
 msgstr "返回详细信息重新开始"
 
 #. interface
-#: crates/ui-egui/src/forms.rs
+#: crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/event/outlook.rs
 #, fuzzy
 msgid "Start date"
 msgstr "开始日期"
@@ -23691,7 +23691,7 @@ msgid "Time zone:"
 msgstr "时区："
 
 #. interface
-#: crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/forms.rs
+#: crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/event/outlook.rs
 #, fuzzy
 msgid "Time zones"
 msgstr "时区"
@@ -25672,7 +25672,7 @@ msgid "Zimbra · no usable server address"
 msgstr "Zimbra · 没有可用的服务器地址"
 
 #. command label, interface, ribbon, ribbon location
-#: crates/engine/src/cmd/view/display.rs crates/ui-egui/src/attachment_preview.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/view/display.rs crates/ui-egui/src/attachment_preview.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/windows/event_chrome.rs
 #, fuzzy
 msgid "Zoom"
 msgstr "缩放"

@@ -62,7 +62,8 @@ pub(super) fn toolbar(
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, item.on, &label));
         hit.add("windowBar", bar::hit_id(kit::window(), item.key), r);
         if item.primary || item.checked || resp.hovered() && item.on {
-            ui.painter().rect_filled(r, 15.0, if item.primary { t.nav } else { t.hover });
+            let primary = if t.dark && !t.high_contrast { Color32::from_gray(35) } else { t.input };
+            ui.painter().rect_filled(r, 15.0, if item.primary { primary } else { t.hover });
         }
         let ink = if item.on { t.text } else { t.text_disabled };
         let glyph = Rect::from_center_size(pos2(x + 18.0, r.center().y), vec2(17.0, 17.0));
@@ -166,9 +167,40 @@ fn notes(ui: &mut Ui, app: &MailApp, description: &mut String, height: f32) {
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, tl!("Description")));
     crate::text_menu::field(response);
 }
+fn switch(ui: &mut Ui, label: &str, on: bool, width: f32) -> bool {
+    ui.allocate_ui_with_layout(vec2(width, 28.0), Layout::left_to_right(Align::Center), |ui| {
+        ui.set_width(width);
+        crate::backstage::settings::switch(ui, label, on)
+    })
+    .inner
+}
+
+fn start_date(ui: &mut Ui, pass: &mut Pass, text: &mut String) -> bool {
+    let key = "start_date";
+    let id = kit::field_id(key);
+    let was = text.clone();
+    if ui.memory(|m| m.has_focus(id)) || Date::parse_iso(text).is_none() {
+        pass.date_text(ui, key, text, true);
+    } else {
+        let mut localized = Date::parse_iso(text).map(crate::dates::numeric).unwrap_or_default();
+        let resp =
+            ui.add(egui::TextEdit::singleline(&mut localized).id(id).frame(egui::Frame::NONE).font(crate::theme::regular(14.5)).desired_width(77.0));
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, tl!("Start date")));
+        pass.field(&resp);
+    }
+    pass.calendar(ui, key, text, true);
+    *text != was
+}
+
 fn text_line(ui: &mut Ui, pass: &mut Pass, key: &str, text: &mut String, hint: &str) {
-    let edit =
-        ui.add(egui::TextEdit::singleline(text).id(kit::field_id(key)).desired_width(ui.available_width()).frame(egui::Frame::NONE).hint_text(hint));
+    let edit = ui.add(
+        egui::TextEdit::singleline(text)
+            .id(kit::field_id(key))
+            .desired_width(ui.available_width())
+            .font(crate::theme::regular(15.0))
+            .frame(egui::Frame::NONE)
+            .hint_text(hint),
+    );
     let edit = crate::text_menu::field(edit);
     edit.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, hint));
     pass.field(&edit);
@@ -181,7 +213,8 @@ impl EventForm {
         let t = pass.t;
         let size = ui.available_size();
         let width = size.x.max(140.0);
-        let height = (size.y - below).min(ui.ctx().content_rect().height() - 110.0).max(200.0);
+        let room_on_screen = ui.ctx().content_rect().bottom() - ui.cursor().min.y - 12.0;
+        let height = (size.y - below).min(room_on_screen).max(160.0);
         let side = if width >= 760.0 { (width * 0.29).clamp(236.0, 300.0) } else { 0.0 };
         let left = width - if side > 0.0 { side + 8.0 } else { 0.0 };
         let mut asked = None;
@@ -210,9 +243,15 @@ impl EventForm {
                     ui.set_height((height - 24.0).max(180.0));
                     egui::ScrollArea::vertical().id_salt("modern-event-fields").auto_shrink([false, false]).show(ui, |ui| {
                         ui.spacing_mut().item_spacing = vec2(4.0, 0.0);
+                        ui.style_mut().text_styles.insert(egui::TextStyle::Body, crate::theme::regular(14.5));
+                        ui.style_mut().text_styles.insert(egui::TextStyle::Button, crate::theme::regular(13.5));
                         let calendar = app.session.mailbox.calendar(self.calendar);
                         let colour = calendar.map_or(t.orange, |c| c32(c.shown_color()));
-                        let account = app.session.mailbox.account_row(self.category_account(&app.session));
+                        let account = app
+                            .session
+                            .mailbox
+                            .account_row(self.category_account(&app.session))
+                            .or_else(|| app.session.mailbox.default_account_row());
                         let name = account
                             .as_ref()
                             .map(|a| a.address_or_name())
@@ -254,7 +293,7 @@ impl EventForm {
                             let w = (ui.available_width() - 68.0).max(72.0);
                             ui.add_enabled_ui(!self.guest, |ui| {
                                 ui.allocate_ui_with_layout(vec2(w, 26.0), Layout::top_down(Align::Min), |ui| {
-                                    attendee_line(ui, pass, &app.session, "required", &mut self.required, tl!("Add required people"))
+                                    attendee_line(ui, pass, &app.session, "required", &mut self.required, tl!("Add required people"), true)
                                 });
                                 if ui.small_button(tl!("Optional")).clicked() {
                                     optional = !optional;
@@ -265,16 +304,18 @@ impl EventForm {
                         if optional {
                             form_row(ui, "contact", 38.0, |ui| {
                                 ui.add_enabled_ui(!self.guest, |ui| {
-                                    attendee_line(ui, pass, &app.session, "optional", &mut self.optional, tl!("Add optional people"))
+                                    attendee_line(ui, pass, &app.session, "optional", &mut self.optional, tl!("Add optional people"), true)
                                 });
                             });
                         }
                         if !self.required.trim().is_empty() || !self.optional.trim().is_empty() {
                             self.meeting = true;
                         }
+                        let extra = ui.scope_id().with("end-date-controls");
+                        let expanded = ui.ctx().data(|d| d.get_temp::<bool>(extra)).unwrap_or(false);
                         form_row(ui, "time", 49.0, |ui| {
                             ui.horizontal_wrapped(|ui| {
-                                if pass.date(ui, "start_date", &mut self.start_date, true) {
+                                if start_date(ui, pass, &mut self.start_date) {
                                     self.start_moved(pass.twelve);
                                 }
                                 if !self.all_day {
@@ -287,14 +328,25 @@ impl EventForm {
                                         self.end_moved();
                                     }
                                 }
-                                let mut day = self.all_day;
-                                if ui.checkbox(&mut day, tl!("All day")).changed() {
-                                    self.set_all_day(day, app.session.prefs.default_reminder, pass.twelve);
+                                if switch(ui, tl!("All day"), self.all_day, 83.0) {
+                                    self.set_all_day(!self.all_day, app.session.prefs.default_reminder, pass.twelve);
                                 }
+                                let (r, globe) = ui.allocate_exact_size(vec2(26.0, 26.0), Sense::click());
+                                crate::icons::paint(ui.painter(), r.shrink(5.0), "timeZones", pass.t.icon, pass.t.icon);
+                                let globe = globe.on_hover_text(tl!("Time zones"));
+                                globe.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("Time zones")));
+                                egui::Popup::menu(&globe).show(|ui| {
+                                    let mut zones = self.zones;
+                                    if ui.checkbox(&mut zones, tl!("Time zones")).changed() {
+                                        self.set_zones(zones);
+                                    }
+                                    let mut more = expanded;
+                                    if ui.checkbox(&mut more, tl!("End date")).changed() {
+                                        ui.ctx().data_mut(|d| d.insert_temp(extra, more));
+                                    }
+                                });
                             });
                         });
-                        let extra = ui.scope_id().with("end-date-controls");
-                        let expanded = ui.ctx().data(|d| d.get_temp::<bool>(extra)).unwrap_or(false);
                         if expanded || self.end_date != self.start_date || self.zones {
                             form_row(ui, "calendar", 36.0, |ui| {
                                 ui.horizontal_wrapped(|ui| {
@@ -320,19 +372,13 @@ impl EventForm {
                             {
                                 asked = Some("recurrence");
                             }
-                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if ui.small_button(tl!("End date")).clicked() {
-                                    ui.ctx().data_mut(|d| d.insert_temp(extra, !expanded));
-                                }
-                            });
                         });
                         form_row(ui, "location", 43.0, |ui| {
                             let room = (ui.available_width() - 128.0).max(70.0);
                             ui.allocate_ui_with_layout(vec2(room, 24.0), Layout::left_to_right(Align::Center), |ui| {
                                 text_line(ui, pass, "location", &mut self.location, tl!("Add a location"))
                             });
-                            let mut on = self.online;
-                            if ui.add_enabled(!self.guest, egui::Checkbox::new(&mut on, tl!("Teams meeting"))).changed() {
+                            if ui.add_enabled_ui(!self.guest, |ui| switch(ui, tl!("Teams meeting"), self.online, 124.0)).inner {
                                 asked = Some("teams");
                             }
                         });

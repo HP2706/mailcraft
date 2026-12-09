@@ -252,7 +252,7 @@ fn account_link(ui: &mut Ui, label: &str, enabled: bool) -> egui::Response {
 
 // A settings row is one labeled switch, so mouse, keyboard and accessibility activation
 // all run the same command against the actual saved value.
-fn switch(ui: &mut Ui, label: &str, on: bool) -> bool {
+pub(crate) fn switch(ui: &mut Ui, label: &str, on: bool) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 31.0), Sense::click());
     let rtl = crate::rtl::is_rtl();
     let track = Rect::from_center_size(pos2(crate::rtl::x_at(r, r.width() - 18.0), r.center().y), vec2(36.0, 16.0));

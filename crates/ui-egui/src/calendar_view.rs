@@ -2555,9 +2555,27 @@ fn paint_marks(p: &Painter, item: &Item, look: &Look, right: f32, text_end: f32,
     x
 }
 
+/// Modern dark calendar cards use a shaded version of the event colour. Tentative
+/// appointments keep a much darker face, while out-of-office time has its own status colour.
+fn card_look(item: &Item, t: &Tokens, hovered: bool, outlook: bool) -> Look {
+    let mut style = look(&item.ev, item.color, item.edge, t, hovered, item.dim);
+    if outlook && t.dark && !t.high_contrast && !item.dim && !item.ev.cancelled {
+        let shade = match item.ev.show_as {
+            ShowAs::Tentative => 0.21,
+            ShowAs::Busy | ShowAs::OutOfOffice => 0.65,
+            _ => return style,
+        };
+        style.fill = mix(Color32::BLACK, item.color, shade + if hovered { 0.06 } else { 0.0 });
+        if item.ev.show_as == ShowAs::OutOfOffice {
+            style.edge = Color32::from_rgb(188, 0, 153);
+        }
+    }
+    style
+}
+
 /// An event block in the time grid: title, then the time and the place when there is room.
 fn paint_block(p: &Painter, rect: Rect, item: &Item, t: &Tokens, twelve: bool, selected: bool, hovered: bool, outlook: bool) {
-    let look = look(&item.ev, item.color, item.edge, t, hovered, item.dim);
+    let look = card_look(item, t, hovered, outlook);
     p.rect_filled(rect, 3.0, look.fill);
     if look.outline {
         p.rect_stroke(rect, 3.0, Stroke::new(1.0, mix(t.surface, look.edge, 0.7)), StrokeKind::Inside);
@@ -2619,8 +2637,8 @@ fn paint_block(p: &Painter, rect: Rect, item: &Item, t: &Tokens, twelve: bool, s
 
 /// A bar for a whole-day or multi-day event. `starts` and `ends` say whether this piece is where
 /// the event begins and finishes: a piece cut by the edge of the view is flat on that side.
-fn paint_bar(p: &Painter, rect: Rect, item: &Item, t: &Tokens, twelve: bool, starts: bool, ends: bool, selected: bool, hovered: bool) {
-    let look = look(&item.ev, item.color, item.edge, t, hovered, item.dim);
+fn paint_bar(p: &Painter, rect: Rect, item: &Item, t: &Tokens, twelve: bool, starts: bool, ends: bool, selected: bool, hovered: bool, outlook: bool) {
+    let look = card_look(item, t, hovered, outlook);
     let (west, east) = (if starts { 3 } else { 0 }, if ends { 3 } else { 0 });
     let radius = CornerRadius { nw: west, sw: west, ne: east, se: east };
     p.rect_filled(rect, radius, look.fill);
@@ -4812,7 +4830,7 @@ fn all_day_row(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, bars
             // the hours it becomes an appointment there.
             frame.track(ui, &resp, item, rect, Piece { bar: true, starts: bar.starts, ends: bar.ends }, &under);
             let dragging = frame.drag.is_some();
-            paint_bar(&p, rect, item, &t, g.twelve, bar.starts, bar.ends, is_selected(app, item), resp.hovered() && !dragging);
+            paint_bar(&p, rect, item, &t, g.twelve, bar.starts, bar.ends, is_selected(app, item), resp.hovered() && !dragging, g.outlook);
             if frame.fades(item) {
                 p.rect_filled(rect, 3.0, t.surface_sunken);
             }
@@ -5630,7 +5648,18 @@ fn month_grid(app: &mut MailApp, ui: &mut Ui, frame: &mut Frame, from: Date, to:
                     // Dragging moves it by days; its ends change its first and its last day.
                     frame.track(ui, &resp, item, rect, Piece { bar: true, starts, ends }, &under);
                     let dragging = frame.drag.is_some();
-                    paint_bar(&p, rect, item, &t, twelve, starts, ends, is_selected(app, item), resp.hovered() && !dragging);
+                    paint_bar(
+                        &p,
+                        rect,
+                        item,
+                        &t,
+                        twelve,
+                        starts,
+                        ends,
+                        is_selected(app, item),
+                        resp.hovered() && !dragging,
+                        app.ui.ribbon_mode == crate::ribbon::Mode::Outlook,
+                    );
                     if frame.fades(item) {
                         p.rect_filled(rect, 3.0, t.surface_sunken);
                     }

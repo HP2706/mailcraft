@@ -45,6 +45,8 @@ use crate::theme::{Tokens, semibold};
 use crate::window_places::{self, Kind};
 use crate::{MailApp, keys};
 
+mod event_chrome;
+
 /// Most windows open at a time.
 pub const MAX_WINDOWS: usize = 12;
 
@@ -1079,6 +1081,17 @@ fn title(app: &MailApp, what: &What) -> String {
         if text.trim().is_empty() { fallback.to_string() } else { text }
     };
     match what {
+        What::Event { form, .. } if app.ui.ribbon_mode == crate::ribbon::Mode::Outlook => {
+            let event = form.event().expect("event window");
+            let subject = named(event.subject(), tl!("New Event"));
+            let calendar = event.calendar_name(&app.session);
+            let account = app.session.mailbox.account_row(event.category_account(&app.session)).or_else(|| app.session.mailbox.default_account_row());
+            let address = account.as_ref().map(|a| a.address_or_name()).filter(|s| !s.is_empty());
+            match address {
+                Some(address) => format!("{subject} – {calendar} – {address}"),
+                None => format!("{subject} – {calendar}"),
+            }
+        }
         What::Message { seen, .. } => named(&seen.subject, tl!("(no subject)")),
         What::File { message, .. } => named(&message.subject, tl!("(no subject)")),
         What::Event { event: Some((event, _)), form } => {
@@ -1450,7 +1463,10 @@ fn show_embedded(app: &mut MailApp, ctx: &egui::Context, window: &mut Open, behi
     let screen = ctx.content_rect();
     let step = (window.id % 8) as f32 * 26.0;
     let mut shown = true;
-    let frame_of = egui::Frame::window(&ctx.global_style()).inner_margin(0.0).fill(t.surface);
+    let modern = window.what.form().is_some_and(|f| f.event().is_some()) && app.ui.ribbon_mode == crate::ribbon::Mode::Outlook;
+    let mut chrome = event_chrome::State::get(ctx, window.id);
+    let fill = if modern { crate::forms::event_surround(&t) } else { t.surface };
+    let frame_of = egui::Frame::window(&ctx.global_style()).inner_margin(0.0).fill(fill);
     let mut inner = egui::Window::new(egui::RichText::new(window.title.as_str()).font(semibold(13.0)))
         .id(area(window.id))
         .open(&mut shown)
@@ -1463,10 +1479,7 @@ fn show_embedded(app: &mut MailApp, ctx: &egui::Context, window: &mut Open, behi
             let size = vec2(wanted[0].min(screen.width() - 40.0), wanted[1].min(screen.height() - 60.0)).max(vec2(MIN_SIZE[0], MIN_SIZE[1]));
             inner.resizable(true).default_size(size).min_size(MIN_SIZE)
         }
-        Some(form) if form.event().is_some() && app.ui.ribbon_mode == crate::ribbon::Mode::Outlook => {
-            let size = vec2(917.0_f32.min(screen.width() - 32.0), 817.0_f32.min(screen.height() - 62.0));
-            inner.resizable(true).default_size(size).min_size(MIN_SIZE)
-        }
+        Some(form) if form.event().is_some() && app.ui.ribbon_mode == crate::ribbon::Mode::Outlook => chrome.place(inner, screen),
         Some(form) => {
             let width = form.window_width().min((screen.width() - 24.0).max(MIN_SIZE[0]));
             inner.resizable(false).default_width(width).min_width(width).max_width(width)
@@ -1483,10 +1496,20 @@ fn show_embedded(app: &mut MailApp, ctx: &egui::Context, window: &mut Open, behi
     let id = window.id;
     let mut close = false;
     let response = inner.show(ctx, |ui| {
-        close = frame(app, ui, window, wish, false, false);
+        let closing = modern && chrome.title_bar(app, ui, id, &window.title);
+        if modern && chrome.collapsed() && !wish.close && !closing {
+            return;
+        }
+        if closing || wish.close {
+            chrome.restore();
+        }
+        close = frame(app, ui, window, wish, closing, false);
     });
     if let Some(response) = response {
         app.hit.add("window", id, response.response.rect);
+        if modern {
+            chrome.keep(ctx, id, response.response.rect);
+        }
     }
     if !shown && !close {
         // Its close button.
@@ -2312,6 +2335,9 @@ mod tests {
         let mut h = window(app());
         run(&mut h, "ui.ribbonMode", json!({"value":"outlook"}));
         let w = open(&mut h, json!({"new":"appointment","title":"A modern appointment"}));
+        let title = h.state().hit.rect("editorTitleBar", w).expect("a browser-owned event title bar");
+        assert_eq!(title.height(), 52.0);
+        assert!(h.state().hit.rect("editorClose", w).is_some());
         let fields = h.state().hit.rect("eventEditor", w).unwrap();
         let schedule = h.state().hit.rect("eventSchedulePreview", w).unwrap();
         assert!(fields.right() <= schedule.left());

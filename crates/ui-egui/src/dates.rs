@@ -50,6 +50,11 @@ pub fn long(d: Date) -> String {
     date::long(&dated(), day(d))
 }
 
+/// The short numeric date in the active language and region.
+pub fn numeric(d: Date) -> String {
+    date::numeric(&dated(), day(d))
+}
+
 /// `Oct 11, 2026`.
 pub fn medium(d: Date) -> String {
     date::medium(&dated(), day(d))

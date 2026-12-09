@@ -17,16 +17,13 @@ pub(super) fn show(app: &mut MailApp, response: &Response, item: &Item) -> bool 
         return false;
     }
     let t = Tokens::get(&response.ctx);
-    let frame = egui::Frame::NONE
-        .fill(if t.dark { Color32::from_gray(30) } else { t.surface })
-        .stroke(Stroke::new(1.0, t.border_strong))
-        .corner_radius(18)
-        .inner_margin(15);
-    egui::Popup::from_response(response)
+    let face = if t.dark && !t.high_contrast { Color32::from_gray(30) } else { t.surface };
+    let frame = egui::Frame::NONE.fill(face).stroke(Stroke::new(1.0, t.border_strong)).corner_radius(18).inner_margin(15);
+    let popup = egui::Popup::from_response(response)
         .id(key)
         .align(egui::RectAlign::RIGHT)
         .open_memory(None)
-        .gap(6.0)
+        .gap(10.0)
         .frame(frame)
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .show(|ui| {
@@ -109,6 +106,29 @@ pub(super) fn show(app: &mut MailApp, response: &Response, item: &Item) -> bool 
             }
             app.hit.add("eventDetails", ev.id, ui.min_rect());
         });
+    if let Some(popup) = popup {
+        let card = popup.response.rect;
+        let anchor = response.interact_rect;
+        // The card can flip sides near the edge of the window. Point back at the
+        // visible part of the selected occurrence, keeping the arrow off the radius.
+        let side = if card.left() >= anchor.right() {
+            1.0
+        } else if card.right() <= anchor.left() {
+            -1.0
+        } else {
+            0.0
+        };
+        if side != 0.0 && card.height() > 48.0 {
+            let x = if side > 0.0 { card.left() } else { card.right() };
+            let y = anchor.center().y.clamp(card.top() + 24.0, card.bottom() - 24.0);
+            let top = pos2(x + side, y - 9.0);
+            let tip = pos2(x - 9.0 * side, y);
+            let bottom = pos2(x + side, y + 9.0);
+            let painter = response.ctx.layer_painter(popup.response.layer_id);
+            painter.add(Shape::convex_polygon(vec![top, tip, bottom], face, Stroke::NONE));
+            painter.add(Shape::line(vec![top, tip, bottom], Stroke::new(1.0, t.border_strong)));
+        }
+    }
     true
 }
 
