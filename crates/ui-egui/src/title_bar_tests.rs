@@ -36,7 +36,7 @@ fn the_title_row_is_compact_and_the_tabs_follow_it() {
 /// Geometry measured from the sanitized 1512×949 Outlook for Mac reference in logical points.
 #[test]
 fn outlook_title_and_command_bar_match_the_reference_geometry() {
-    let mut h = testing::window("view.mail");
+    let mut h = testing::full_window("view.mail");
     h.state_mut().execute("ui.dismissReminder", json!({"all": true})).unwrap();
     h.set_size(egui::vec2(1512.0, 949.0));
     h.run_steps(4);

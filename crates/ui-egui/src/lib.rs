@@ -6785,6 +6785,16 @@ impl MailApp {
         }
     }
 
+    /// Draw in the whole viewport when hosted inside the inset frame of an offscreen UI harness.
+    /// The desktop and web hosts already supply a window-sized root to `ui`.
+    #[doc(hidden)]
+    pub fn ui_in_test_viewport(&mut self, parent: &mut egui::Ui) {
+        let bounds = parent.ctx().content_rect();
+        let mut root = parent.new_child(egui::UiBuilder::new().max_rect(bounds));
+        root.set_clip_rect(bounds);
+        self.ui(&mut root);
+    }
+
     /// Lay out the window.
     pub fn ui(&mut self, ui: &mut egui::Ui) {
         let t0 = now_ms();

@@ -899,7 +899,7 @@ fn main() {
                 }
                 let ctx = ui.ctx().clone();
                 app.logic(&ctx);
-                app.ui(ui);
+                app.ui_in_test_viewport(ui);
             },
             app,
         );

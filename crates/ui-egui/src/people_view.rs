@@ -1155,6 +1155,14 @@ pub(crate) mod testing {
 
     /// The window on `mailbox`. Frames are 1/60 s apart, so a double click is one.
     pub fn window_on(mailbox: mailcraft_model::Mailbox, module: &str) -> Harness<'static, MailApp> {
+        build(mailbox, module, false)
+    }
+
+    pub fn full_window(module: &str) -> Window {
+        build(mailcraft_engine::sample::mailbox(now(), 0), module, true)
+    }
+
+    fn build(mailbox: mailcraft_model::Mailbox, module: &str, full: bool) -> Window {
         let mut app = MailApp::new(Session::at(mailbox, now(), 0), Services::default());
         app.autosave = false;
         app.execute(module, json!({})).unwrap();
@@ -1164,10 +1172,14 @@ pub(crate) mod testing {
             .with_size(egui::vec2(1280.0, 800.0))
             .with_step_dt(1.0 / 60.0)
             .build_ui_state(
-                |ui, app: &mut MailApp| {
+                move |ui, app: &mut MailApp| {
                     let ctx = ui.ctx().clone();
                     app.logic(&ctx);
-                    app.ui(ui);
+                    if full {
+                        app.ui_in_test_viewport(ui);
+                    } else {
+                        app.ui(ui);
+                    }
                 },
                 app,
             );

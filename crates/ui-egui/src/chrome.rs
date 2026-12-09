@@ -104,13 +104,7 @@ fn search_box(app: &mut MailApp, ui: &mut Ui, rect: Rect) {
     let query_empty =
         if app.session.view.module == Module::People { app.session.view.people_search.is_empty() } else { app.session.view.search.is_empty() };
     let rest = outlook && !focused && query_empty && app.advanced_search.is_none() && !ui.rect_contains_pointer(rect);
-    let fill = if focused {
-        t.input
-    } else if outlook {
-        t.pill_quiet
-    } else {
-        t.ribbon
-    };
+    let fill = if focused || outlook { t.input } else { t.ribbon };
     let stroke = if focused {
         Stroke::new(1.0, t.accent)
     } else if outlook {
