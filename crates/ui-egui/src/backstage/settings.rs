@@ -375,6 +375,10 @@ fn reading(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
                     }
                 }
             });
+            ui.ctx().accesskit_node_builder(combo.response.id, |node| {
+                node.set_label(tl!("Mark mail as read:"));
+                node.set_value(name(mark));
+            });
             app.hit.add("settingsMarkRead", 0, combo.response.rect);
         });
     });
@@ -389,7 +393,7 @@ fn reading(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
                 0
             };
             let policies = [tl!("Never"), tl!("From contacts"), tl!("Always")];
-            egui::ComboBox::from_id_salt("reading-external-images").selected_text(policies[current]).show_ui(ui, |ui| {
+            let combo = egui::ComboBox::from_id_salt("reading-external-images").selected_text(policies[current]).show_ui(ui, |ui| {
                 for (choice, label) in policies.iter().enumerate() {
                     if ui.selectable_label(choice == current, *label).clicked() {
                         let _ = app.run("ui.downloadPicturesAutomatically", json!({"value":choice==2}));
@@ -397,6 +401,11 @@ fn reading(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
                     }
                 }
             });
+            ui.ctx().accesskit_node_builder(combo.response.id, |node| {
+                node.set_label(tl!("Download external images"));
+                node.set_value(policies[current]);
+            });
+            app.hit.add("settingsExternalImages", 0, combo.response.rect);
         });
         ui.add_enabled_ui(false, |ui| {
             switch(ui, tl!("Open files in Microsoft 365 apps for Mac whenever possible"), false);
