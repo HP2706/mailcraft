@@ -1079,7 +1079,7 @@ msgid "Accessibility"
 msgstr "无障碍"
 
 #. command label, interface
-#: crates/engine/src/cmd/help.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/junk.rs crates/ui-egui/src/tasks_view.rs
+#: crates/engine/src/cmd/help.rs crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/junk.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Account"
 msgstr "账户"
@@ -1117,6 +1117,11 @@ msgstr "账户签名"
 #, fuzzy
 msgid "Accounts"
 msgstr "账户"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Accounts…"
+msgstr ""
 
 #. ribbon, ribbon location
 #: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/contacts_move.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs crates/ui-egui/src/ribbon.rs
@@ -1189,7 +1194,7 @@ msgid "Add Sender"
 msgstr "添加发件人"
 
 #. interface
-#: crates/ui-egui/src/mail_view.rs
+#: crates/ui-egui/src/mail_view.rs crates/ui-egui/src/menubar/outlook.rs
 #, fuzzy
 msgid "Add Sender to Contacts"
 msgstr "将发件人添加到联系人"
@@ -1493,6 +1498,11 @@ msgid "Advanced Search"
 msgstr "高级搜索"
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Advanced Search…"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Advanced options"
@@ -1551,6 +1561,11 @@ msgstr "右对齐"
 #, fuzzy
 msgid "Align Text"
 msgstr "对齐文本"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Alignment"
+msgstr ""
 
 #. android, interface, name
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt crates/engine/src/session.rs crates/model/src/offline.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/printing.rs
@@ -2034,8 +2049,8 @@ msgstr "任何其他邮件服务器"
 msgid "Anything still waiting to go to the server goes first: mail in the Outbox, and flags and moves made while you were offline. If MailCraft can't reach the server, the switch waits until it can."
 msgstr "等待发送到服务器的内容将先被处理：发件箱中的邮件，以及您离线时的标记和移动。如果 MailCraft 无法连接服务器，切换将等待连接恢复。"
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/ui-egui/src/backstage/settings.rs
 #, fuzzy
 msgid "Appearance"
 msgstr "外观"
@@ -2221,7 +2236,7 @@ msgid "Apply Uploaded Calendar and Contacts Changes"
 msgstr "应用已上传的日历和联系人更改"
 
 #. interface, ribbon, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Appointment"
 msgstr "约会"
@@ -2704,6 +2719,11 @@ msgid "Automatic Replies for {address}"
 msgstr "{address} 的自动回复"
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Automatic Replies…"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "Automatic bulleted and numbered lists"
@@ -2920,6 +2940,11 @@ msgid "Before anything changes, a copy of your whole mailbox is saved next to it
 msgstr "进行任何更改前，会先在原邮箱文件旁保存一份完整副本，并在文件名中注明今天的日期。"
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Below"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/credits.rs
 #, fuzzy
 msgid "Binary assets added"
@@ -2942,6 +2967,11 @@ msgstr "生日"
 #, fuzzy
 msgid "Black"
 msgstr "黑色"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Block"
+msgstr ""
 
 #. command label, interface
 #: crates/engine/src/cmd/junk.rs crates/ui-egui/src/ribbon.rs
@@ -3032,6 +3062,11 @@ msgstr "浏览…"
 #, fuzzy
 msgid "Building the index search answers from; until it is done, some older mail is searched more slowly"
 msgstr "正在建立用于搜索的索引；完成前，搜索部分较早的邮件会较慢"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Bulleted List"
+msgstr ""
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
@@ -3164,6 +3199,11 @@ msgstr "日历和联系人"
 #, fuzzy
 msgid "Calendar and contacts need your permission: File › Info › Connect calendar and contacts"
 msgstr "日历和联系人需要您的许可：文件 › 信息 › 连接日历和联系人"
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Calendar options"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
@@ -3482,7 +3522,7 @@ msgid "Categories…"
 msgstr "类别…"
 
 #. command label, interface, name, ribbon
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Categorize"
 msgstr "分类"
@@ -3534,6 +3574,11 @@ msgstr "庆祝"
 #, fuzzy
 msgid "Center"
 msgstr "居中"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Centered"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/address_book.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/security.rs
@@ -3897,6 +3942,11 @@ msgid "Choose Default Signature"
 msgstr "选择默认签名"
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Choose Folder…"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Choose Google sign-in, or select Use an app password instead."
@@ -4039,6 +4089,11 @@ msgstr "清理"
 msgid "Clear"
 msgstr "清除"
 
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Clear All"
+msgstr ""
+
 #. command label, interface
 #: crates/engine/src/cmd/mail.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -4063,8 +4118,8 @@ msgstr "清除下载的图片"
 msgid "Clear Flag"
 msgstr "清除标记"
 
-#. ribbon
-#: crates/ui-egui/src/ribbon.rs
+#. interface, ribbon
+#: crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Clear Formatting"
 msgstr "清除格式"
@@ -4289,8 +4344,8 @@ msgstr "提交"
 msgid "Communicate"
 msgstr "沟通"
 
-#. name
-#: crates/engine/src/cmd/view/display.rs
+#. interface, name
+#: crates/engine/src/cmd/view/display.rs crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/menubar/outlook.rs
 #, fuzzy
 msgid "Compact"
 msgstr "紧凑"
@@ -4348,6 +4403,11 @@ msgstr "于 {date} 完成"
 msgid "Completed."
 msgstr "已完成。"
 
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Composing"
+msgstr ""
+
 #. command label, interface
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/unconfirmed.rs
 #, fuzzy
@@ -4403,7 +4463,7 @@ msgid "Connecting to the mail server"
 msgstr "连接到邮件服务器"
 
 #. interface, ribbon location
-#: crates/engine/src/cmd/people.rs crates/ui-egui/src/address_book.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/people.rs crates/ui-egui/src/address_book.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Contact"
 msgstr "联系人"
@@ -4507,6 +4567,11 @@ msgstr "份数"
 #, fuzzy
 msgid "Copies a short message with the address of Microsoft's page where an administrator of your organisation approves MailCraft, once for everybody. Nothing is sent: paste it into mail or chat yourself."
 msgstr "复制一条短消息，其中包含 Microsoft 授权页面的地址。贵组织管理员可在该页面为整个组织批准 MailCraft。程序不会发送消息，请自行粘贴到邮件或聊天中。"
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Copilot is not supported for the account"
+msgstr ""
 
 #. command label, interface, name, ribbon
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/view_source.rs
@@ -4619,6 +4684,11 @@ msgstr "复制 MailCraft 的版本、平台及其日志末尾内容，以便粘�
 #, fuzzy
 msgid "Copy to Folder"
 msgstr "复制到文件夹"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Copy to Folder…"
+msgstr ""
 
 #. name
 #: crates/ui-egui/src/forms.rs
@@ -4909,6 +4979,11 @@ msgid "Courier New"
 msgstr "Courier New"
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Create"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs
 #, fuzzy
 msgid "Create Message"
@@ -4973,6 +5048,11 @@ msgstr "自定义颜色"
 #, fuzzy
 msgid "Custom dictionary"
 msgstr "自定义词典"
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Customize"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/ribbon/outlook.rs
@@ -5398,6 +5478,11 @@ msgid "Deleting it takes it out of your calendar only. The organizer is not told
 msgstr "删除只会将会议从您的日历中移除，不会告知组织者您不参加，其他受邀者仍保留此会议。组织者的更新可能将其重新加入。如果您选择拒绝，可以通知组织者。"
 
 #. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Density preference"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/forms.rs crates/ui-egui/src/merge_contacts.rs
 #, fuzzy
 msgid "Department"
@@ -5607,11 +5692,21 @@ msgstr "关闭警告"
 msgid "Dismiss this warning for this message. It comes back if a new kind of warning appears."
 msgstr "关闭此邮件的警告。如果出现新的警告类型，将再次显示。"
 
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Display Density"
+msgstr ""
+
 #. interface, name
 #: crates/ui-egui/src/credits.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/merge_contacts.rs
 #, fuzzy
 msgid "Display name"
 msgstr "显示名称"
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Display new message alert on desktop"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/address_book.rs crates/ui-egui/src/check_names.rs
@@ -6094,7 +6189,7 @@ msgid "Each sender gets one automatic reply, with the message below:"
 msgstr "每位发件人都会收到一次包含以下内容的自动回复："
 
 #. android, interface, name
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt crates/ui-egui/src/menubar.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt crates/ui-egui/src/menubar.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Edit"
 msgstr "编辑"
@@ -6148,6 +6243,11 @@ msgstr "编辑原邮件"
 #, fuzzy
 msgid "Edit Rule"
 msgstr "编辑规则"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Edit Rules…"
+msgstr ""
 
 #. command label
 #: crates/engine/src/cmd/signature.rs
@@ -6416,11 +6516,16 @@ msgstr "请输入日期和时间。"
 msgid "Equation"
 msgstr "公式"
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt crates/ui-egui/src/menubar/outlook.rs
 #, fuzzy
 msgid "Event"
 msgstr "事件"
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Events"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -6668,8 +6773,8 @@ msgstr "展开或折叠文件夹"
 msgid "Expired"
 msgstr "已过期"
 
-#. ribbon
-#: crates/ui-egui/src/ribbon.rs
+#. interface, ribbon
+#: crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Export"
 msgstr "导出"
@@ -6772,8 +6877,8 @@ msgstr "2月"
 msgid "February"
 msgstr "2月"
 
-#. command label, ribbon
-#: crates/engine/src/cmd/help.rs crates/ui-egui/src/ribbon.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/help.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Feedback"
 msgstr "反馈意见"
@@ -6785,7 +6890,7 @@ msgid "Fewer than two of these contacts are still here, so there is nothing to m
 msgstr "这些联系人中剩余的不足两人，无需合并。"
 
 #. command label, interface, name, ribbon location
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/auto_replies.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/dav_account.rs crates/engine/src/cmd/device_limits.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/graph_switch.rs crates/engine/src/cmd/help.rs crates/engine/src/cmd/keys.rs crates/engine/src/cmd/offline.rs crates/engine/src/cmd/senders.rs crates/engine/src/cmd/shared.rs crates/engine/src/cmd/signature.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/tasks_remote.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon/outlook.rs crates/ui-egui/src/signatures.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/auto_replies.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/dav_account.rs crates/engine/src/cmd/device_limits.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/graph_switch.rs crates/engine/src/cmd/help.rs crates/engine/src/cmd/keys.rs crates/engine/src/cmd/offline.rs crates/engine/src/cmd/senders.rs crates/engine/src/cmd/shared.rs crates/engine/src/cmd/signature.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/tasks_remote.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon/outlook.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "File"
 msgstr "文件"
@@ -6849,7 +6954,7 @@ msgid "Filter Tasks"
 msgstr "筛选任务"
 
 #. command label, interface, ribbon, ribbon location
-#: crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/dav_settings.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/dav_settings.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Find"
 msgstr "查找"
@@ -7034,7 +7139,7 @@ msgid "Folded"
 msgstr "已折叠"
 
 #. interface, name, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/imported_dupes.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/rules.rs crates/model/src/mailbox.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/menubar.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/imported_dupes.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/rules.rs crates/model/src/mailbox.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/menubar/outlook.rs
 #, fuzzy
 msgid "Folder"
 msgstr "文件夹"
@@ -7259,8 +7364,8 @@ msgstr "清除已保存的图片；您再次请求时会重新下载。"
 msgid "Forget these addresses and what was read from them. The calendars and contacts on the servers stay as they are."
 msgstr "忘记这些地址以及从中读取的内容。服务器上的日历和联系人保持原样。"
 
-#. ribbon, ribbon location
-#: crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
+#. interface, ribbon, ribbon location
+#: crates/engine/src/cmd/format.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Format"
 msgstr "格式"
@@ -7743,8 +7848,8 @@ msgstr "转到"
 msgid "Go Back to the Previous Version"
 msgstr "返回上一个版本"
 
-#. ribbon, ribbon location
-#: crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
+#. interface, ribbon, ribbon location
+#: crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Go To"
 msgstr "前往"
@@ -8068,10 +8173,15 @@ msgstr ""
 "谢谢"
 
 #. command label, interface, name, ribbon, ribbon location
-#: crates/engine/src/cmd/help.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/help.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Help"
 msgstr "帮助"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Hidden"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/reading/warnings.rs
@@ -9309,6 +9419,11 @@ msgid "Junk Email Options"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Junk Email Preferences"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "Just This One"
@@ -9699,6 +9814,11 @@ msgid "Leaving out {count} messages of \"{name}\" that failed to download in {tr
 msgstr "“{name}”中有 {count} 封邮件在 {tries} 次运行中都下载失败，已被跳过；“重试跳过的邮件”会再次尝试"
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Left"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Let me set up my account manually"
@@ -10029,7 +10149,7 @@ msgid "Made in another program or on the web, with parts MailCraft can't show"
 msgstr "在其他程序或网页中创建，其中部分内容 MailCraft 无法显示"
 
 #. android, command label, interface, name, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MainActivity.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/compose.rs crates/engine/src/cmd/graph_send.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/view.rs crates/engine/src/session.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/start_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MainActivity.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/compose.rs crates/engine/src/cmd/graph_send.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/view.rs crates/engine/src/session.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/start_view.rs
 #, fuzzy
 msgid "Mail"
 msgstr "邮件"
@@ -10044,6 +10164,11 @@ msgstr ""
 #, fuzzy
 msgid "Mail Kept on This Device"
 msgstr "保留在此设备上的邮件"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Mail Search"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/close_to_tray.rs
@@ -10599,7 +10724,7 @@ msgid "Manage Calendars"
 msgstr "管理日历"
 
 #. interface
-#: crates/ui-egui/src/backstage/settings.rs
+#: crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/menubar/outlook.rs
 msgid "Manage Categories"
 msgstr ""
 
@@ -10768,7 +10893,7 @@ msgid "May"
 msgstr "5月"
 
 #. command label, interface, ribbon, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/people.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/people.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Meeting"
 msgstr "会议"
@@ -10827,7 +10952,7 @@ msgid "Merged PRs"
 msgstr "已合并的 PR"
 
 #. android, interface, name, ribbon, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/compose.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/format.rs crates/engine/src/cmd/quote_edit.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/unsubscribe.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/compose.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/format.rs crates/engine/src/cmd/quote_edit.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/unsubscribe.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Message"
 msgstr "邮件"
@@ -10847,6 +10972,11 @@ msgstr ""
 #, fuzzy
 msgid "Message Details"
 msgstr "邮件详细信息"
+
+#. ribbon location
+#: crates/ui-egui/src/lib.rs
+msgid "Message List"
+msgstr ""
 
 #. command label, ribbon
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
@@ -10873,7 +11003,7 @@ msgid "Message sent."
 msgstr "邮件已发送。"
 
 #. interface, ribbon, ribbon location
-#: crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Messages"
 msgstr "邮件"
@@ -11299,7 +11429,7 @@ msgid "Most of the sender's name is characters that aren't shown, and the messag
 msgstr "发件人名称大部分由不可见字符组成，邮件实际来自 {real}。"
 
 #. interface, ribbon, ribbon location
-#: crates/engine/src/cmd/gmail_move.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/rules.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/move_contacts.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/gmail_move.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/rules.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/move_contacts.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Move"
 msgstr "移动"
@@ -11769,7 +11899,7 @@ msgid "Never play"
 msgstr "从不播放"
 
 #. interface, ribbon, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "New"
 msgstr "新建"
@@ -13187,6 +13317,11 @@ msgstr "11月"
 msgid "Number of Days"
 msgstr "天数"
 
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Numbered List"
+msgstr ""
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
 #, fuzzy
@@ -13264,6 +13399,11 @@ msgstr "最早邮件置顶"
 #, fuzzy
 msgid "On"
 msgstr "开"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "On My Mac…"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -13621,7 +13761,7 @@ msgid "Only you choose how this account signs, in the window"
 msgstr "只有您可以在窗口中选择此账户如何签名"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/reading/encrypted.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/reading/encrypted.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Open"
 msgstr "打开"
@@ -13767,6 +13907,11 @@ msgstr "在窗口中打开"
 #, fuzzy
 msgid "Open in a Window of Its Own"
 msgstr "在单独的窗口中打开"
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Open new messages and replies in a separate window"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -14807,7 +14952,7 @@ msgid_plural "Printing {n} pages on {printer}"
 msgstr[0] "正在 {printer} 上打印 {n} 页"
 
 #. interface
-#: crates/ui-egui/src/mail_view.rs
+#: crates/ui-egui/src/mail_view.rs crates/ui-egui/src/menubar/outlook.rs
 #, fuzzy
 msgid "Print…"
 msgstr "打印…"
@@ -14823,6 +14968,11 @@ msgstr "隐私"
 #, fuzzy
 msgid "Private"
 msgstr "私人"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Profiles"
+msgstr ""
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt crates/ui-egui/src/attachment_open.rs
@@ -14849,7 +14999,7 @@ msgid "Properties"
 msgstr "属性"
 
 #. interface
-#: crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/nav.rs
 #, fuzzy
 msgid "Properties…"
 msgstr "属性..."
@@ -15068,8 +15218,8 @@ msgstr ""
 "阅读\n"
 "窗格"
 
-#. command label, ribbon, ribbon location
-#: crates/engine/src/cmd/mail.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
+#. command label, interface, ribbon, ribbon location
+#: crates/engine/src/cmd/mail.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Reading Pane"
 msgstr "阅读窗格"
@@ -15782,7 +15932,7 @@ msgid "Replace with"
 msgstr "替换为"
 
 #. interface
-#: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/signatures.rs
+#: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Replies and forwards"
 msgstr "回复和转发"
@@ -16095,7 +16245,7 @@ msgid "Rich text"
 msgstr "富文本"
 
 #. interface
-#: crates/ui-egui/src/ribbon.rs
+#: crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Right"
 msgstr "右侧"
@@ -16106,6 +16256,11 @@ msgstr "右侧"
 msgid "Right before or after: {items}"
 msgstr "紧接在之前或之后：{items}"
 
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/menubar/outlook.rs
+msgid "Roomy"
+msgstr ""
+
 #. command label
 #: crates/engine/src/cmd/rules_remote.rs
 #, fuzzy
@@ -16113,7 +16268,7 @@ msgid "Rule Changes to Send"
 msgstr "要发送的规则更改"
 
 #. interface, ribbon
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/ribbon.rs
+#: crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Rules"
 msgstr "规则"
@@ -16183,6 +16338,11 @@ msgstr "规则：使用当前登录信息无法读取服务器上的规则"
 #, fuzzy
 msgid "Rules: waiting for your permission to keep them on the server"
 msgstr "规则：等待您的许可，以便将规则保存在服务器上"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Rules…"
+msgstr ""
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -16333,7 +16493,7 @@ msgid "Save As"
 msgstr "另存为"
 
 #. interface
-#: crates/ui-egui/src/opened_message.rs crates/ui-egui/src/reading.rs
+#: crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/opened_message.rs crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "Save As…"
 msgstr "另存为…"
@@ -17582,7 +17742,7 @@ msgid "Setting up the account stopped unexpectedly"
 msgstr "账户设置意外中断"
 
 #. android, interface, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AppDrawer.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsScreen.kt crates/engine/src/cmd/signing.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/ribbon/outlook.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AppDrawer.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsScreen.kt crates/engine/src/cmd/signing.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon/outlook.rs
 #, fuzzy
 msgid "Settings"
 msgstr "设置"
@@ -17655,6 +17815,11 @@ msgstr "共享日历"
 #, fuzzy
 msgid "Shared Mailboxes and Calendars"
 msgstr "共享邮箱和日历"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Shared Mailbox…"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -17744,11 +17909,21 @@ msgstr "显示↵培训内容"
 msgid "Show As"
 msgstr "显示为"
 
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Show BCC field by default"
+msgstr ""
+
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Show Bcc"
 msgstr "显示密送"
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Show CC field by default"
+msgstr ""
 
 #. command label
 #: crates/engine/src/cmd/calendar.rs
@@ -17910,7 +18085,7 @@ msgstr ""
 "对话"
 
 #. command label, interface
-#: crates/engine/src/cmd/view.rs crates/ui-egui/src/mail_view.rs
+#: crates/engine/src/cmd/view.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/menubar/outlook.rs
 #, fuzzy
 msgid "Show as Conversations"
 msgstr "显示为对话"
@@ -17926,6 +18101,11 @@ msgstr "显示已完成的任务"
 #, fuzzy
 msgid "Show details"
 msgstr "显示详细信息"
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Show group headers"
+msgstr ""
 
 #. command label
 #: crates/engine/src/cmd/calendar/invitation.rs
@@ -17950,6 +18130,11 @@ msgstr "在时间栏中显示"
 #, fuzzy
 msgid "Show less"
 msgstr "显示更少"
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Show message preview"
+msgstr ""
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsScreen.kt crates/ui-egui/src/backstage.rs
@@ -17986,6 +18171,16 @@ msgstr "显示密码"
 #, fuzzy
 msgid "Show picture attachments as pictures"
 msgstr "将图片附件显示为图片"
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Show reminders"
+msgstr ""
+
+#. command label, interface
+#: crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/lib.rs
+msgid "Show sender image"
+msgstr ""
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesSettings.kt crates/ui-egui/src/sender_images.rs
@@ -18150,6 +18345,11 @@ msgstr "并排"
 #, fuzzy
 msgid "Side-by-Side"
 msgstr "并排"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Sidebar"
+msgstr ""
 
 #. command label, ribbon
 #: crates/engine/src/cmd/signing.rs crates/ui-egui/src/ribbon.rs
@@ -19057,8 +19257,8 @@ msgstr "惊讶"
 msgid "Swipe Action"
 msgstr "滑动操作"
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/ui-egui/src/backstage/settings.rs
 #, fuzzy
 msgid "Swipe actions"
 msgstr "滑动操作"
@@ -19088,6 +19288,11 @@ msgid "Switch"
 msgstr "切换"
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Switch to Focused"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Switch to Google sign-in"
@@ -19104,6 +19309,11 @@ msgstr "切换到 HTML"
 #, fuzzy
 msgid "Switch to Microsoft Graph"
 msgstr "切换到 Microsoft Graph"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Switch to Other"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/reading.rs
@@ -19138,6 +19348,11 @@ msgstr "符号"
 #, fuzzy
 msgid "Symbols"
 msgstr "符号"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Sync"
+msgstr ""
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AboutPages.kt
@@ -19234,6 +19449,11 @@ msgstr "从卡中移除此密钥"
 #, fuzzy
 msgid "Task"
 msgstr "任务"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Task Pane"
+msgstr ""
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -23225,7 +23445,7 @@ msgid "Time zone:"
 msgstr "时区："
 
 #. interface
-#: crates/ui-egui/src/forms.rs
+#: crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Time zones"
 msgstr "时区"
@@ -23392,6 +23612,11 @@ msgstr "今天"
 msgid "Today could not be read."
 msgstr "无法读取今天。"
 
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Toggle Unread"
+msgstr ""
+
 #. android, interface, name, ribbon
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DueDates.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
@@ -23431,6 +23656,11 @@ msgstr "打开的窗口过多：请先关闭一个"
 #. interface
 #: crates/ui-egui/src/ribbon/outlook.rs
 msgid "Toolbar options"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Tools"
 msgstr ""
 
 #. interface
@@ -23637,8 +23867,8 @@ msgstr "下划线"
 msgid "Undo"
 msgstr "撤销"
 
-#. command label
-#: crates/engine/src/cmd/send_later.rs
+#. command label, interface
+#: crates/engine/src/cmd/send_later.rs crates/ui-egui/src/backstage/settings.rs
 #, fuzzy
 msgid "Undo Send"
 msgstr "撤销发送"
@@ -23928,6 +24158,11 @@ msgid "Use an app password instead"
 msgstr "改用应用密码"
 
 #. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Use automatic replies to let others know you are on vacation or aren't available to respond to email."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "Use https:// instead"
@@ -24054,7 +24289,7 @@ msgid "Version {version} is ready:"
 msgstr "版本 {version} 已准备就绪："
 
 #. android, interface, name, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/menubar/outlook.rs
 #, fuzzy
 msgid "View"
 msgstr "视图"
@@ -24555,8 +24790,8 @@ msgstr ""
 "工作\n"
 "周"
 
-#. command label
-#: crates/engine/src/cmd/send_receive.rs
+#. command label, interface
+#: crates/engine/src/cmd/send_receive.rs crates/ui-egui/src/menubar.rs
 #, fuzzy
 msgid "Work Offline"
 msgstr "离线工作"
@@ -25156,7 +25391,7 @@ msgid "Zimbra · no usable server address"
 msgstr "Zimbra · 没有可用的服务器地址"
 
 #. command label, interface, ribbon, ribbon location
-#: crates/engine/src/cmd/view/display.rs crates/ui-egui/src/attachment_preview.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/view/display.rs crates/ui-egui/src/attachment_preview.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Zoom"
 msgstr "缩放"

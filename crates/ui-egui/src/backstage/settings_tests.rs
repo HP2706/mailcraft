@@ -58,6 +58,9 @@ fn settings_outline_search_opens_a_result_and_restores_the_full_sidebar() {
     w.run_steps(5);
     assert!(w.query_by_role_and_label(Role::TreeItem, "Signatures").is_some());
     assert!(w.query_by_role_and_label(Role::TreeItem, "Appearance").is_none());
+    w.key_press(egui::Key::Escape);
+    w.run_steps(3);
+    assert!(w.state().ui.backstage && w.query_by_role_and_label(Role::TreeItem, "Appearance").is_some());
     w.get_by_role_and_label(Role::TreeItem, "Signatures").focus();
     w.run_steps(2);
     w.key_press(egui::Key::Enter);
@@ -77,4 +80,34 @@ fn a_narrow_settings_window_switches_between_its_outline_and_the_selected_detail
     click(&mut w, "settingsCategory", crate::ribbon::hit_id("settings/reading"));
     assert!(w.state().hit.rect("settingsDetail", 0).is_some());
     assert!(w.query_by_label("Mark a message as read when it is opened in the reading pane").is_some());
+}
+
+#[test]
+fn hiding_sender_images_reclaims_the_list_gutter_without_changing_remote_picture_privacy() {
+    let mut w = open();
+    let rows = w.state_mut().session.rows();
+    let id = rows.iter().map(|r| r.id).find(|id| w.state().hit.rect("messageAvatar", *id).is_some()).expect("visible avatar");
+    let sender_x = |w: &Window| w.state().hit.rect("messageSender", id).unwrap().left();
+    let pictured = sender_x(&w);
+    let remote = w.state().ui.sender_images;
+    click(&mut w, "settingsCategory", crate::ribbon::hit_id("settings/message-list"));
+    w.get_by_role_and_label(Role::CheckBox, "Show sender image").click();
+    w.run_steps(4);
+    assert!(w.state().hit.rect("messageAvatar", id).is_none());
+    assert!(sender_x(&w) + 35.0 < pictured);
+    assert_eq!(w.state().ui.sender_images, remote);
+
+    let prefs = serde_json::to_value(w.state().prefs()).unwrap();
+    assert_eq!(prefs["showSenderImage"], false);
+    let mut reopened = testing::window("view.mail");
+    reopened.state_mut().apply_prefs(serde_json::from_value(prefs.clone()).unwrap());
+    reopened.run_steps(3);
+    assert!(reopened.state().hit.rect("messageAvatar", id).is_none());
+    let mut legacy = prefs;
+    legacy.as_object_mut().unwrap().remove("showSenderImage");
+    reopened.state_mut().apply_prefs(serde_json::from_value(legacy).unwrap());
+    reopened.run_steps(3);
+    assert!(reopened.state().hit.rect("messageAvatar", id).is_some());
+    assert!((sender_x(&reopened) - pictured).abs() <= 1.0);
+    assert_eq!(reopened.state().ui.sender_images, remote);
 }

@@ -1083,7 +1083,7 @@ msgid "Accessibility"
 msgstr "Přístupnost"
 
 #. command label, interface
-#: crates/engine/src/cmd/help.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/junk.rs crates/ui-egui/src/tasks_view.rs
+#: crates/engine/src/cmd/help.rs crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/junk.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Account"
 msgstr "Účet"
@@ -1121,6 +1121,11 @@ msgstr "Podpis účtu"
 #, fuzzy
 msgid "Accounts"
 msgstr "Účty"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Accounts…"
+msgstr ""
 
 #. ribbon, ribbon location
 #: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/contacts_move.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs crates/ui-egui/src/ribbon.rs
@@ -1193,7 +1198,7 @@ msgid "Add Sender"
 msgstr "Přidat odesílatele"
 
 #. interface
-#: crates/ui-egui/src/mail_view.rs
+#: crates/ui-egui/src/mail_view.rs crates/ui-egui/src/menubar/outlook.rs
 #, fuzzy
 msgid "Add Sender to Contacts"
 msgstr "Přidat odesílatele do kontaktů"
@@ -1497,6 +1502,11 @@ msgid "Advanced Search"
 msgstr "Rozšířené hledání"
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Advanced Search…"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Advanced options"
@@ -1555,6 +1565,11 @@ msgstr "Zarovnat doprava"
 #, fuzzy
 msgid "Align Text"
 msgstr "Zarovnat text"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Alignment"
+msgstr ""
 
 #. android, interface, name
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt crates/engine/src/session.rs crates/model/src/offline.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/printing.rs
@@ -2042,8 +2057,8 @@ msgstr "Jakýkoli jiný poštovní server"
 msgid "Anything still waiting to go to the server goes first: mail in the Outbox, and flags and moves made while you were offline. If MailCraft can't reach the server, the switch waits until it can."
 msgstr "Vše, co ještě čeká na odeslání na server, jde první: pošta ve složce Pošta k odeslání a příznaky a přesuny provedené offline. Pokud se MailCraft k serveru nedostane, přepnutí počká, dokud to nepůjde."
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/ui-egui/src/backstage/settings.rs
 #, fuzzy
 msgid "Appearance"
 msgstr "Vzhled"
@@ -2229,7 +2244,7 @@ msgid "Apply Uploaded Calendar and Contacts Changes"
 msgstr "Použít nahrané změny kalendáře a kontaktů"
 
 #. interface, ribbon, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Appointment"
 msgstr "Událost"
@@ -2714,6 +2729,11 @@ msgid "Automatic Replies for {address}"
 msgstr "Automatické odpovědi pro {address}"
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Automatic Replies…"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "Automatic bulleted and numbered lists"
@@ -2930,6 +2950,11 @@ msgid "Before anything changes, a copy of your whole mailbox is saved next to it
 msgstr "Než se cokoli změní, uloží se vedle poštovní schránky kopie celé schránky s dnešním datem v názvu."
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Below"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/credits.rs
 #, fuzzy
 msgid "Binary assets added"
@@ -2952,6 +2977,11 @@ msgstr "Narozeniny"
 #, fuzzy
 msgid "Black"
 msgstr "Černá"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Block"
+msgstr ""
 
 #. command label, interface
 #: crates/engine/src/cmd/junk.rs crates/ui-egui/src/ribbon.rs
@@ -3042,6 +3072,11 @@ msgstr "Procházet…"
 #, fuzzy
 msgid "Building the index search answers from; until it is done, some older mail is searched more slowly"
 msgstr "Vytvářím index, ze kterého hledání odpovídá; dokud nebude hotový, starší pošta se prohledává pomaleji"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Bulleted List"
+msgstr ""
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
@@ -3174,6 +3209,11 @@ msgstr "Kalendář a kontakty"
 #, fuzzy
 msgid "Calendar and contacts need your permission: File › Info › Connect calendar and contacts"
 msgstr "Kalendář a kontakty potřebují vaše oprávnění: Soubor › Informace › Připojit kalendář a kontakty"
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Calendar options"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
@@ -3492,7 +3532,7 @@ msgid "Categories…"
 msgstr "Kategorie…"
 
 #. command label, interface, name, ribbon
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Categorize"
 msgstr "Zařadit do kategorie"
@@ -3544,6 +3584,11 @@ msgstr "Oslava"
 #, fuzzy
 msgid "Center"
 msgstr "Zarovnat na střed"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Centered"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/address_book.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/security.rs
@@ -3907,6 +3952,11 @@ msgid "Choose Default Signature"
 msgstr "Zvolit výchozí podpis"
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Choose Folder…"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Choose Google sign-in, or select Use an app password instead."
@@ -4049,6 +4099,11 @@ msgstr "Vyčistit"
 msgid "Clear"
 msgstr "Vymazat"
 
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Clear All"
+msgstr ""
+
 #. command label, interface
 #: crates/engine/src/cmd/mail.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -4073,8 +4128,8 @@ msgstr "Vymazat stažené obrázky"
 msgid "Clear Flag"
 msgstr "Zrušit příznak"
 
-#. ribbon
-#: crates/ui-egui/src/ribbon.rs
+#. interface, ribbon
+#: crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Clear Formatting"
 msgstr "Vymazat formátování"
@@ -4299,8 +4354,8 @@ msgstr "Commity"
 msgid "Communicate"
 msgstr "Komunikace"
 
-#. name
-#: crates/engine/src/cmd/view/display.rs
+#. interface, name
+#: crates/engine/src/cmd/view/display.rs crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/menubar/outlook.rs
 #, fuzzy
 msgid "Compact"
 msgstr "Kompaktní"
@@ -4358,6 +4413,11 @@ msgstr "Dokončeno {date}"
 msgid "Completed."
 msgstr "Dokončeno."
 
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Composing"
+msgstr ""
+
 #. command label, interface
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/unconfirmed.rs
 #, fuzzy
@@ -4413,7 +4473,7 @@ msgid "Connecting to the mail server"
 msgstr "Připojuji se k poštovnímu serveru"
 
 #. interface, ribbon location
-#: crates/engine/src/cmd/people.rs crates/ui-egui/src/address_book.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/people.rs crates/ui-egui/src/address_book.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Contact"
 msgstr "Kontakt"
@@ -4517,6 +4577,11 @@ msgstr "Kopie"
 #, fuzzy
 msgid "Copies a short message with the address of Microsoft's page where an administrator of your organisation approves MailCraft, once for everybody. Nothing is sent: paste it into mail or chat yourself."
 msgstr "Zkopíruje krátkou zprávu s adresou stránky Microsoftu, kde správce vaší organizace MailCraft schválí, jednou pro všechny. Nic se neodešle: vložte ji sami do e-mailu nebo chatu."
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Copilot is not supported for the account"
+msgstr ""
 
 #. command label, interface, name, ribbon
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/view_source.rs
@@ -4629,6 +4694,11 @@ msgstr "Zkopíruje verzi, platformu a konec vlastního záznamu MailCraftu pro v
 #, fuzzy
 msgid "Copy to Folder"
 msgstr "Kopírovat do složky"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Copy to Folder…"
+msgstr ""
 
 #. name
 #: crates/ui-egui/src/forms.rs
@@ -4919,6 +4989,11 @@ msgid "Courier New"
 msgstr "Courier New"
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Create"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs
 #, fuzzy
 msgid "Create Message"
@@ -4983,6 +5058,11 @@ msgstr "Vlastní barva"
 #, fuzzy
 msgid "Custom dictionary"
 msgstr "Vlastní slovník"
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Customize"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/ribbon/outlook.rs
@@ -5409,6 +5489,11 @@ msgid "Deleting it takes it out of your calendar only. The organizer is not told
 msgstr "Odstraněním ji odeberete jen ze svého kalendáře. Organizátor se nedozví, že nepřijdete, a ostatní pozvaní schůzku stále mají. Aktualizace od organizátora ji může vrátit. Odmítnutí organizátora informuje, pokud to zvolíte."
 
 #. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Density preference"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/forms.rs crates/ui-egui/src/merge_contacts.rs
 #, fuzzy
 msgid "Department"
@@ -5618,11 +5703,21 @@ msgstr "Zavřít varování"
 msgid "Dismiss this warning for this message. It comes back if a new kind of warning appears."
 msgstr "Skrýt toto varování u této zprávy. Vrátí se, pokud se objeví nový druh varování."
 
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Display Density"
+msgstr ""
+
 #. interface, name
 #: crates/ui-egui/src/credits.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/merge_contacts.rs
 #, fuzzy
 msgid "Display name"
 msgstr "Zobrazované jméno"
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Display new message alert on desktop"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/address_book.rs crates/ui-egui/src/check_names.rs
@@ -6107,7 +6202,7 @@ msgid "Each sender gets one automatic reply, with the message below:"
 msgstr "Každý odesílatel dostane jednu automatickou odpověď s touto zprávou:"
 
 #. android, interface, name
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt crates/ui-egui/src/menubar.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt crates/ui-egui/src/menubar.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Edit"
 msgstr "Upravit"
@@ -6161,6 +6256,11 @@ msgstr "Upravit originál"
 #, fuzzy
 msgid "Edit Rule"
 msgstr "Upravit pravidlo"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Edit Rules…"
+msgstr ""
 
 #. command label
 #: crates/engine/src/cmd/signature.rs
@@ -6433,11 +6533,16 @@ msgstr "Zadejte datum a čas."
 msgid "Equation"
 msgstr "Rovnice"
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt crates/ui-egui/src/menubar/outlook.rs
 #, fuzzy
 msgid "Event"
 msgstr "Událost"
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Events"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -6697,8 +6802,8 @@ msgstr "Rozbalit nebo sbalit složku"
 msgid "Expired"
 msgstr "Platnost vypršela"
 
-#. ribbon
-#: crates/ui-egui/src/ribbon.rs
+#. interface, ribbon
+#: crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Export"
 msgstr "Export"
@@ -6801,8 +6906,8 @@ msgstr "úno"
 msgid "February"
 msgstr "února"
 
-#. command label, ribbon
-#: crates/engine/src/cmd/help.rs crates/ui-egui/src/ribbon.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/help.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Feedback"
 msgstr "Zpětná vazba"
@@ -6814,7 +6919,7 @@ msgid "Fewer than two of these contacts are still here, so there is nothing to m
 msgstr "Zůstaly méně než dva z těchto kontaktů, takže není co sloučit."
 
 #. command label, interface, name, ribbon location
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/auto_replies.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/dav_account.rs crates/engine/src/cmd/device_limits.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/graph_switch.rs crates/engine/src/cmd/help.rs crates/engine/src/cmd/keys.rs crates/engine/src/cmd/offline.rs crates/engine/src/cmd/senders.rs crates/engine/src/cmd/shared.rs crates/engine/src/cmd/signature.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/tasks_remote.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon/outlook.rs crates/ui-egui/src/signatures.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/auto_replies.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/dav_account.rs crates/engine/src/cmd/device_limits.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/graph_switch.rs crates/engine/src/cmd/help.rs crates/engine/src/cmd/keys.rs crates/engine/src/cmd/offline.rs crates/engine/src/cmd/senders.rs crates/engine/src/cmd/shared.rs crates/engine/src/cmd/signature.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/tasks_remote.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon/outlook.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "File"
 msgstr "Soubor"
@@ -6878,7 +6983,7 @@ msgid "Filter Tasks"
 msgstr "Filtrovat úkoly"
 
 #. command label, interface, ribbon, ribbon location
-#: crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/dav_settings.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/dav_settings.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Find"
 msgstr "Najít"
@@ -7063,7 +7168,7 @@ msgid "Folded"
 msgstr "Sbaleno"
 
 #. interface, name, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/imported_dupes.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/rules.rs crates/model/src/mailbox.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/menubar.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/imported_dupes.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/rules.rs crates/model/src/mailbox.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/menubar/outlook.rs
 #, fuzzy
 msgid "Folder"
 msgstr "Složka"
@@ -7290,8 +7395,8 @@ msgstr "Zapomenout uchované obrázky; znovu se stáhnou, až o ně požádáte.
 msgid "Forget these addresses and what was read from them. The calendars and contacts on the servers stay as they are."
 msgstr "Zapomenout tyto adresy a vše, co z nich bylo načteno. Kalendáře a kontakty na serverech zůstanou beze změny."
 
-#. ribbon, ribbon location
-#: crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
+#. interface, ribbon, ribbon location
+#: crates/engine/src/cmd/format.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Format"
 msgstr "Formát"
@@ -7782,8 +7887,8 @@ msgstr "Přejít"
 msgid "Go Back to the Previous Version"
 msgstr "Vrátit se k předchozí verzi"
 
-#. ribbon, ribbon location
-#: crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
+#. interface, ribbon, ribbon location
+#: crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Go To"
 msgstr "Přejít na"
@@ -8107,10 +8212,15 @@ msgstr ""
 "Děkuji"
 
 #. command label, interface, name, ribbon, ribbon location
-#: crates/engine/src/cmd/help.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/help.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Help"
 msgstr "Nápověda"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Hidden"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/reading/warnings.rs
@@ -9352,6 +9462,11 @@ msgid "Junk Email Options"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Junk Email Preferences"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "Just This One"
@@ -9742,6 +9857,11 @@ msgid "Leaving out {count} messages of \"{name}\" that failed to download in {tr
 msgstr "{count} zpráv ve složce „{name}“, které se nepodařilo stáhnout při {tries} spuštěních, se vynechává; Zkusit znovu vynechané zprávy je zkusí znovu"
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Left"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Let me set up my account manually"
@@ -10072,7 +10192,7 @@ msgid "Made in another program or on the web, with parts MailCraft can't show"
 msgstr "Vytvořeno v jiném programu nebo na webu, s částmi, které MailCraft nemůže zobrazit"
 
 #. android, command label, interface, name, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MainActivity.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/compose.rs crates/engine/src/cmd/graph_send.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/view.rs crates/engine/src/session.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/start_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MainActivity.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/compose.rs crates/engine/src/cmd/graph_send.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/view.rs crates/engine/src/session.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/start_view.rs
 #, fuzzy
 msgid "Mail"
 msgstr "Pošta"
@@ -10087,6 +10207,11 @@ msgstr ""
 #, fuzzy
 msgid "Mail Kept on This Device"
 msgstr "Pošta uchovávaná v tomto zařízení"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Mail Search"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/close_to_tray.rs
@@ -10644,7 +10769,7 @@ msgid "Manage Calendars"
 msgstr "Spravovat kalendáře"
 
 #. interface
-#: crates/ui-egui/src/backstage/settings.rs
+#: crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/menubar/outlook.rs
 msgid "Manage Categories"
 msgstr ""
 
@@ -10813,7 +10938,7 @@ msgid "May"
 msgstr "května"
 
 #. command label, interface, ribbon, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/people.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/people.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Meeting"
 msgstr "Schůzka"
@@ -10874,7 +10999,7 @@ msgid "Merged PRs"
 msgstr "Sloučené PR"
 
 #. android, interface, name, ribbon, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/compose.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/format.rs crates/engine/src/cmd/quote_edit.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/unsubscribe.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/compose.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/format.rs crates/engine/src/cmd/quote_edit.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/unsubscribe.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Message"
 msgstr "Zpráva"
@@ -10894,6 +11019,11 @@ msgstr ""
 #, fuzzy
 msgid "Message Details"
 msgstr "Podrobnosti zprávy"
+
+#. ribbon location
+#: crates/ui-egui/src/lib.rs
+msgid "Message List"
+msgstr ""
 
 #. command label, ribbon
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
@@ -10920,7 +11050,7 @@ msgid "Message sent."
 msgstr "Zpráva odeslána."
 
 #. interface, ribbon, ribbon location
-#: crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Messages"
 msgstr "Zprávy"
@@ -11346,7 +11476,7 @@ msgid "Most of the sender's name is characters that aren't shown, and the messag
 msgstr "Většinu jména odesílatele tvoří nezobrazené znaky a zpráva přišla od {real}."
 
 #. interface, ribbon, ribbon location
-#: crates/engine/src/cmd/gmail_move.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/rules.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/move_contacts.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/gmail_move.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/rules.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/move_contacts.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Move"
 msgstr "Přesunout"
@@ -11818,7 +11948,7 @@ msgid "Never play"
 msgstr "Nikdy nepřehrávat"
 
 #. interface, ribbon, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "New"
 msgstr "Nový"
@@ -13238,6 +13368,11 @@ msgstr "listopadu"
 msgid "Number of Days"
 msgstr "Počet dní"
 
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Numbered List"
+msgstr ""
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
 #, fuzzy
@@ -13315,6 +13450,11 @@ msgstr "Nejstarší nahoře"
 #, fuzzy
 msgid "On"
 msgstr "Zapnuto"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "On My Mac…"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -13674,7 +13814,7 @@ msgid "Only you choose how this account signs, in the window"
 msgstr "Jak tento účet podepisuje, vybíráte jen vy, v okně"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/reading/encrypted.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/reading/encrypted.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Open"
 msgstr "Otevřít"
@@ -13820,6 +13960,11 @@ msgstr "Otevřít v okně"
 #, fuzzy
 msgid "Open in a Window of Its Own"
 msgstr "Otevřít ve vlastním okně"
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Open new messages and replies in a separate window"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -14864,7 +15009,7 @@ msgstr[1] "Tisknou se {n} strany na {printer}"
 msgstr[2] "Tiskne se {n} stran na {printer}"
 
 #. interface
-#: crates/ui-egui/src/mail_view.rs
+#: crates/ui-egui/src/mail_view.rs crates/ui-egui/src/menubar/outlook.rs
 #, fuzzy
 msgid "Print…"
 msgstr "Tisk…"
@@ -14880,6 +15025,11 @@ msgstr "Soukromí"
 #, fuzzy
 msgid "Private"
 msgstr "Soukromé"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Profiles"
+msgstr ""
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt crates/ui-egui/src/attachment_open.rs
@@ -14906,7 +15056,7 @@ msgid "Properties"
 msgstr "Vlastnosti"
 
 #. interface
-#: crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/nav.rs
 #, fuzzy
 msgid "Properties…"
 msgstr "Vlastnosti…"
@@ -15125,8 +15275,8 @@ msgstr ""
 "Podokno\n"
 "čtení"
 
-#. command label, ribbon, ribbon location
-#: crates/engine/src/cmd/mail.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
+#. command label, interface, ribbon, ribbon location
+#: crates/engine/src/cmd/mail.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Reading Pane"
 msgstr "Podokno čtení"
@@ -15839,7 +15989,7 @@ msgid "Replace with"
 msgstr "Nahradit čím"
 
 #. interface
-#: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/signatures.rs
+#: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Replies and forwards"
 msgstr "Odpovědi a přeposlání"
@@ -16152,7 +16302,7 @@ msgid "Rich text"
 msgstr "Formátovaný text"
 
 #. interface
-#: crates/ui-egui/src/ribbon.rs
+#: crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Right"
 msgstr "Vpravo"
@@ -16163,6 +16313,11 @@ msgstr "Vpravo"
 msgid "Right before or after: {items}"
 msgstr "Těsně před nebo po: {items}"
 
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/menubar/outlook.rs
+msgid "Roomy"
+msgstr ""
+
 #. command label
 #: crates/engine/src/cmd/rules_remote.rs
 #, fuzzy
@@ -16170,7 +16325,7 @@ msgid "Rule Changes to Send"
 msgstr "Změny pravidel k odeslání"
 
 #. interface, ribbon
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/ribbon.rs
+#: crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Rules"
 msgstr "Pravidla"
@@ -16240,6 +16395,11 @@ msgstr "Pravidla: pravidla serveru nelze s tímto přihlášením přečíst"
 #, fuzzy
 msgid "Rules: waiting for your permission to keep them on the server"
 msgstr "Pravidla: čeká se na vaše oprávnění uchovávat je na serveru"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Rules…"
+msgstr ""
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -16390,7 +16550,7 @@ msgid "Save As"
 msgstr "Uložit jako"
 
 #. interface
-#: crates/ui-egui/src/opened_message.rs crates/ui-egui/src/reading.rs
+#: crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/opened_message.rs crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "Save As…"
 msgstr "Uložit jako…"
@@ -17649,7 +17809,7 @@ msgid "Setting up the account stopped unexpectedly"
 msgstr "Nastavení účtu se nečekaně zastavilo"
 
 #. android, interface, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AppDrawer.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsScreen.kt crates/engine/src/cmd/signing.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/ribbon/outlook.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AppDrawer.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsScreen.kt crates/engine/src/cmd/signing.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon/outlook.rs
 #, fuzzy
 msgid "Settings"
 msgstr "Nastavení"
@@ -17722,6 +17882,11 @@ msgstr "Sdílené kalendáře"
 #, fuzzy
 msgid "Shared Mailboxes and Calendars"
 msgstr "Sdílené poštovní schránky a kalendáře"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Shared Mailbox…"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -17813,11 +17978,21 @@ msgstr ""
 msgid "Show As"
 msgstr "Zobrazit jako"
 
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Show BCC field by default"
+msgstr ""
+
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Show Bcc"
 msgstr "Zobrazit skrytou kopii"
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Show CC field by default"
+msgstr ""
 
 #. command label
 #: crates/engine/src/cmd/calendar.rs
@@ -17979,7 +18154,7 @@ msgstr ""
 "konverzace"
 
 #. command label, interface
-#: crates/engine/src/cmd/view.rs crates/ui-egui/src/mail_view.rs
+#: crates/engine/src/cmd/view.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/menubar/outlook.rs
 #, fuzzy
 msgid "Show as Conversations"
 msgstr "Zobrazit jako konverzace"
@@ -17995,6 +18170,11 @@ msgstr "Zobrazit dokončené úkoly"
 #, fuzzy
 msgid "Show details"
 msgstr "Zobrazit podrobnosti"
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Show group headers"
+msgstr ""
 
 #. command label
 #: crates/engine/src/cmd/calendar/invitation.rs
@@ -18019,6 +18199,11 @@ msgstr "Zobrazit na časové liště"
 #, fuzzy
 msgid "Show less"
 msgstr "Zobrazit méně"
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Show message preview"
+msgstr ""
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsScreen.kt crates/ui-egui/src/backstage.rs
@@ -18055,6 +18240,16 @@ msgstr "Zobrazit heslo"
 #, fuzzy
 msgid "Show picture attachments as pictures"
 msgstr "Zobrazit obrazové přílohy jako obrázky"
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Show reminders"
+msgstr ""
+
+#. command label, interface
+#: crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/lib.rs
+msgid "Show sender image"
+msgstr ""
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesSettings.kt crates/ui-egui/src/sender_images.rs
@@ -18221,6 +18416,11 @@ msgstr ""
 #, fuzzy
 msgid "Side-by-Side"
 msgstr "Vedle sebe"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Sidebar"
+msgstr ""
 
 #. command label, ribbon
 #: crates/engine/src/cmd/signing.rs crates/ui-egui/src/ribbon.rs
@@ -19128,8 +19328,8 @@ msgstr "Překvapení"
 msgid "Swipe Action"
 msgstr "Akce přejetí prstem"
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/ui-egui/src/backstage/settings.rs
 #, fuzzy
 msgid "Swipe actions"
 msgstr "Akce přejetí prstem"
@@ -19159,6 +19359,11 @@ msgid "Switch"
 msgstr "Přepnout"
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Switch to Focused"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Switch to Google sign-in"
@@ -19175,6 +19380,11 @@ msgstr "Přepnout na HTML"
 #, fuzzy
 msgid "Switch to Microsoft Graph"
 msgstr "Přepnout na Microsoft Graph"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Switch to Other"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/reading.rs
@@ -19209,6 +19419,11 @@ msgstr "Symbol"
 #, fuzzy
 msgid "Symbols"
 msgstr "Symboly"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Sync"
+msgstr ""
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AboutPages.kt
@@ -19305,6 +19520,11 @@ msgstr "Odebrat tento klíč z karty"
 #, fuzzy
 msgid "Task"
 msgstr "Úkol"
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Task Pane"
+msgstr ""
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -23338,7 +23558,7 @@ msgid "Time zone:"
 msgstr "Časové pásmo:"
 
 #. interface
-#: crates/ui-egui/src/forms.rs
+#: crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Time zones"
 msgstr "Časová pásma"
@@ -23505,6 +23725,11 @@ msgstr "Dnes"
 msgid "Today could not be read."
 msgstr "Dnešek se nepodařilo přečíst."
 
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Toggle Unread"
+msgstr ""
+
 #. android, interface, name, ribbon
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DueDates.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
@@ -23544,6 +23769,11 @@ msgstr "Je otevřeno příliš mnoho oken: nejprve jedno zavřete"
 #. interface
 #: crates/ui-egui/src/ribbon/outlook.rs
 msgid "Toolbar options"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Tools"
 msgstr ""
 
 #. interface
@@ -23750,8 +23980,8 @@ msgstr "Podtržené"
 msgid "Undo"
 msgstr "Zpět"
 
-#. command label
-#: crates/engine/src/cmd/send_later.rs
+#. command label, interface
+#: crates/engine/src/cmd/send_later.rs crates/ui-egui/src/backstage/settings.rs
 #, fuzzy
 msgid "Undo Send"
 msgstr "Vrátit odeslání"
@@ -24049,6 +24279,11 @@ msgid "Use an app password instead"
 msgstr "Místo toho použít heslo aplikace"
 
 #. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Use automatic replies to let others know you are on vacation or aren't available to respond to email."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "Use https:// instead"
@@ -24175,7 +24410,7 @@ msgid "Version {version} is ready:"
 msgstr "Verze {version} je připravena:"
 
 #. android, interface, name, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/menubar/outlook.rs
 #, fuzzy
 msgid "View"
 msgstr "Zobrazení"
@@ -24676,8 +24911,8 @@ msgstr ""
 "Pracovní\n"
 "týden"
 
-#. command label
-#: crates/engine/src/cmd/send_receive.rs
+#. command label, interface
+#: crates/engine/src/cmd/send_receive.rs crates/ui-egui/src/menubar.rs
 #, fuzzy
 msgid "Work Offline"
 msgstr "Pracovat offline"
@@ -25277,7 +25512,7 @@ msgid "Zimbra · no usable server address"
 msgstr "Zimbra · žádná použitelná adresa serveru"
 
 #. command label, interface, ribbon, ribbon location
-#: crates/engine/src/cmd/view/display.rs crates/ui-egui/src/attachment_preview.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/view/display.rs crates/ui-egui/src/attachment_preview.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Zoom"
 msgstr "Lupa"

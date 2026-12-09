@@ -161,19 +161,29 @@ fn build(app: &MailApp) -> Result<Built, Box<dyn std::error::Error + Send + Sync
             menu.append(&window)?;
             window.set_as_windows_menu_for_nsapp();
         }
-        let sub = Submenu::new(escape(&block.title), true);
-        for entry in &block.entries {
-            match entry {
-                Entry::Separator => sub.append(&PredefinedMenuItem::separator())?,
-                Entry::Item(it) => sub.append(&native(app, it, &mut items))?,
-            }
-        }
+        let sub = submenu(app, block, &mut items)?;
         menu.append(&sub)?;
         if n == help {
             sub.set_as_help_menu_for_nsapp();
         }
     }
     Ok((menu, items))
+}
+
+fn submenu(
+    app: &MailApp,
+    block: &menubar::MenuBlock,
+    items: &mut Vec<(MenuItem, Action, bool)>,
+) -> Result<Submenu, Box<dyn std::error::Error + Send + Sync>> {
+    let sub = Submenu::new(escape(&block.title), true);
+    for entry in &block.entries {
+        match entry {
+            Entry::Separator => sub.append(&PredefinedMenuItem::separator())?,
+            Entry::Item(it) => sub.append(&native(app, it, items))?,
+            Entry::Submenu(child) => sub.append(&submenu(app, child, items)?)?,
+        }
+    }
+    Ok(sub)
 }
 
 /// A native item for `it`, remembered in `items` under the id it carries.

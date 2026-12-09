@@ -900,7 +900,7 @@ msgid "Accessibility"
 msgstr ""
 
 #. command label, interface
-#: crates/engine/src/cmd/help.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/junk.rs crates/ui-egui/src/tasks_view.rs
+#: crates/engine/src/cmd/help.rs crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/junk.rs crates/ui-egui/src/tasks_view.rs
 msgid "Account"
 msgstr ""
 
@@ -929,6 +929,11 @@ msgstr ""
 #. android, interface, ribbon
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/ui-egui/src/backstage.rs crates/ui-egui/src/ribbon.rs
 msgid "Accounts"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Accounts…"
 msgstr ""
 
 #. ribbon, ribbon location
@@ -989,7 +994,7 @@ msgid "Add Sender"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/mail_view.rs
+#: crates/ui-egui/src/mail_view.rs crates/ui-egui/src/menubar/outlook.rs
 msgid "Add Sender to Contacts"
 msgstr ""
 
@@ -1243,6 +1248,11 @@ msgid "Advanced Search"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Advanced Search…"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs
 msgid "Advanced options"
 msgstr ""
@@ -1290,6 +1300,11 @@ msgstr ""
 #. command label
 #: crates/engine/src/cmd/format.rs
 msgid "Align Text"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Alignment"
 msgstr ""
 
 #. android, interface, name
@@ -1696,8 +1711,8 @@ msgstr ""
 msgid "Anything still waiting to go to the server goes first: mail in the Outbox, and flags and moves made while you were offline. If MailCraft can't reach the server, the switch waits until it can."
 msgstr ""
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/ui-egui/src/backstage/settings.rs
 msgid "Appearance"
 msgstr ""
 
@@ -1852,7 +1867,7 @@ msgid "Apply Uploaded Calendar and Contacts Changes"
 msgstr ""
 
 #. interface, ribbon, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 msgid "Appointment"
 msgstr ""
 
@@ -2253,6 +2268,11 @@ msgid "Automatic Replies for {address}"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Automatic Replies…"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 msgid "Automatic bulleted and numbered lists"
 msgstr ""
@@ -2433,6 +2453,11 @@ msgid "Before anything changes, a copy of your whole mailbox is saved next to it
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Below"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/credits.rs
 msgid "Binary assets added"
 msgstr ""
@@ -2450,6 +2475,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/ribbon.rs
 msgid "Black"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Block"
 msgstr ""
 
 #. command label, interface
@@ -2525,6 +2555,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/chrome.rs
 msgid "Building the index search answers from; until it is done, some older mail is searched more slowly"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Bulleted List"
 msgstr ""
 
 #. android
@@ -2635,6 +2670,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/calendar_sync.rs crates/ui-egui/src/lib.rs
 msgid "Calendar and contacts need your permission: File › Info › Connect calendar and contacts"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Calendar options"
 msgstr ""
 
 #. interface
@@ -2900,7 +2940,7 @@ msgid "Categories…"
 msgstr ""
 
 #. command label, interface, name, ribbon
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 msgid "Categorize"
 msgstr ""
 
@@ -2942,6 +2982,11 @@ msgstr ""
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 msgid "Center"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Centered"
 msgstr ""
 
 #. interface
@@ -3244,6 +3289,11 @@ msgid "Choose Default Signature"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Choose Folder…"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs
 msgid "Choose Google sign-in, or select Use an app password instead."
 msgstr ""
@@ -3363,6 +3413,11 @@ msgstr ""
 msgid "Clear"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Clear All"
+msgstr ""
+
 #. command label, interface
 #: crates/engine/src/cmd/mail.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
 msgid "Clear All Categories"
@@ -3383,8 +3438,8 @@ msgstr ""
 msgid "Clear Flag"
 msgstr ""
 
-#. ribbon
-#: crates/ui-egui/src/ribbon.rs
+#. interface, ribbon
+#: crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 msgid "Clear Formatting"
 msgstr ""
 
@@ -3573,8 +3628,8 @@ msgstr ""
 msgid "Communicate"
 msgstr ""
 
-#. name
-#: crates/engine/src/cmd/view/display.rs
+#. interface, name
+#: crates/engine/src/cmd/view/display.rs crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/menubar/outlook.rs
 msgid "Compact"
 msgstr ""
 
@@ -3623,6 +3678,11 @@ msgstr ""
 msgid "Completed."
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Composing"
+msgstr ""
+
 #. command label, interface
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/unconfirmed.rs
 msgid "Confirm Servers"
@@ -3669,7 +3729,7 @@ msgid "Connecting to the mail server"
 msgstr ""
 
 #. interface, ribbon location
-#: crates/engine/src/cmd/people.rs crates/ui-egui/src/address_book.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/people.rs crates/ui-egui/src/address_book.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/ribbon.rs
 msgid "Contact"
 msgstr ""
 
@@ -3753,6 +3813,11 @@ msgstr ""
 #. name
 #: crates/engine/src/sync_driver/favorites.rs
 msgid "Copies a short message with the address of Microsoft's page where an administrator of your organisation approves MailCraft, once for everybody. Nothing is sent: paste it into mail or chat yourself."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Copilot is not supported for the account"
 msgstr ""
 
 #. command label, interface, name, ribbon
@@ -3845,6 +3910,11 @@ msgstr ""
 #. command label, interface
 #: crates/engine/src/cmd/mail.rs crates/ui-egui/src/ribbon.rs
 msgid "Copy to Folder"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Copy to Folder…"
 msgstr ""
 
 #. name
@@ -4088,6 +4158,11 @@ msgid "Courier New"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Create"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs
 msgid "Create Message"
 msgstr ""
@@ -4140,6 +4215,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/backstage.rs
 msgid "Custom dictionary"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Customize"
 msgstr ""
 
 #. interface
@@ -4494,6 +4574,11 @@ msgid "Deleting it takes it out of your calendar only. The organizer is not told
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Density preference"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/forms.rs crates/ui-egui/src/merge_contacts.rs
 msgid "Department"
 msgstr ""
@@ -4668,9 +4753,19 @@ msgstr ""
 msgid "Dismiss this warning for this message. It comes back if a new kind of warning appears."
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Display Density"
+msgstr ""
+
 #. interface, name
 #: crates/ui-egui/src/credits.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/merge_contacts.rs
 msgid "Display name"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Display new message alert on desktop"
 msgstr ""
 
 #. interface
@@ -5076,7 +5171,7 @@ msgid "Each sender gets one automatic reply, with the message below:"
 msgstr ""
 
 #. android, interface, name
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt crates/ui-egui/src/menubar.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt crates/ui-egui/src/menubar.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/tasks_view.rs
 msgid "Edit"
 msgstr ""
 
@@ -5117,6 +5212,11 @@ msgstr ""
 #. command label, interface
 #: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
 msgid "Edit Rule"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Edit Rules…"
 msgstr ""
 
 #. command label
@@ -5342,9 +5442,14 @@ msgstr ""
 msgid "Equation"
 msgstr ""
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt crates/ui-egui/src/menubar/outlook.rs
 msgid "Event"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Events"
 msgstr ""
 
 #. interface
@@ -5559,8 +5664,8 @@ msgstr ""
 msgid "Expired"
 msgstr ""
 
-#. ribbon
-#: crates/ui-egui/src/ribbon.rs
+#. interface, ribbon
+#: crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 msgid "Export"
 msgstr ""
 
@@ -5643,8 +5748,8 @@ msgstr ""
 msgid "February"
 msgstr ""
 
-#. command label, ribbon
-#: crates/engine/src/cmd/help.rs crates/ui-egui/src/ribbon.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/help.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 msgid "Feedback"
 msgstr ""
 
@@ -5654,7 +5759,7 @@ msgid "Fewer than two of these contacts are still here, so there is nothing to m
 msgstr ""
 
 #. command label, interface, name, ribbon location
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/auto_replies.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/dav_account.rs crates/engine/src/cmd/device_limits.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/graph_switch.rs crates/engine/src/cmd/help.rs crates/engine/src/cmd/keys.rs crates/engine/src/cmd/offline.rs crates/engine/src/cmd/senders.rs crates/engine/src/cmd/shared.rs crates/engine/src/cmd/signature.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/tasks_remote.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon/outlook.rs crates/ui-egui/src/signatures.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/auto_replies.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/dav_account.rs crates/engine/src/cmd/device_limits.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/graph_switch.rs crates/engine/src/cmd/help.rs crates/engine/src/cmd/keys.rs crates/engine/src/cmd/offline.rs crates/engine/src/cmd/senders.rs crates/engine/src/cmd/shared.rs crates/engine/src/cmd/signature.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/tasks_remote.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon/outlook.rs crates/ui-egui/src/signatures.rs
 msgid "File"
 msgstr ""
 
@@ -5706,7 +5811,7 @@ msgid "Filter Tasks"
 msgstr ""
 
 #. command label, interface, ribbon, ribbon location
-#: crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/dav_settings.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/dav_settings.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 msgid "Find"
 msgstr ""
 
@@ -5861,7 +5966,7 @@ msgid "Folded"
 msgstr ""
 
 #. interface, name, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/imported_dupes.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/rules.rs crates/model/src/mailbox.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/menubar.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/imported_dupes.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/rules.rs crates/model/src/mailbox.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/menubar/outlook.rs
 msgid "Folder"
 msgstr ""
 
@@ -6046,8 +6151,8 @@ msgstr ""
 msgid "Forget these addresses and what was read from them. The calendars and contacts on the servers stay as they are."
 msgstr ""
 
-#. ribbon, ribbon location
-#: crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
+#. interface, ribbon, ribbon location
+#: crates/engine/src/cmd/format.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 msgid "Format"
 msgstr ""
 
@@ -6450,8 +6555,8 @@ msgstr ""
 msgid "Go Back to the Previous Version"
 msgstr ""
 
-#. ribbon, ribbon location
-#: crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
+#. interface, ribbon, ribbon location
+#: crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 msgid "Go To"
 msgstr ""
 
@@ -6709,8 +6814,13 @@ msgid ""
 msgstr ""
 
 #. command label, interface, name, ribbon, ribbon location
-#: crates/engine/src/cmd/help.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/help.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 msgid "Help"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Hidden"
 msgstr ""
 
 #. interface
@@ -7748,6 +7858,11 @@ msgid "Junk Email Options"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Junk Email Preferences"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 msgid "Just This One"
 msgstr ""
@@ -8073,6 +8188,11 @@ msgid "Leaving out {count} messages of \"{name}\" that failed to download in {tr
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Left"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs
 msgid "Let me set up my account manually"
 msgstr ""
@@ -8348,7 +8468,7 @@ msgid "Made in another program or on the web, with parts MailCraft can't show"
 msgstr ""
 
 #. android, command label, interface, name, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MainActivity.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/compose.rs crates/engine/src/cmd/graph_send.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/view.rs crates/engine/src/session.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/start_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MainActivity.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/compose.rs crates/engine/src/cmd/graph_send.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/view.rs crates/engine/src/session.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/start_view.rs
 msgid "Mail"
 msgstr ""
 
@@ -8360,6 +8480,11 @@ msgstr ""
 #. command label
 #: crates/engine/src/cmd/device_limits.rs
 msgid "Mail Kept on This Device"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Mail Search"
 msgstr ""
 
 #. interface
@@ -8825,7 +8950,7 @@ msgid "Manage Calendars"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/backstage/settings.rs
+#: crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/menubar/outlook.rs
 msgid "Manage Categories"
 msgstr ""
 
@@ -8964,7 +9089,7 @@ msgid "May"
 msgstr ""
 
 #. command label, interface, ribbon, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/people.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/people.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 msgid "Meeting"
 msgstr ""
 
@@ -9013,7 +9138,7 @@ msgid "Merged PRs"
 msgstr ""
 
 #. android, interface, name, ribbon, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/compose.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/format.rs crates/engine/src/cmd/quote_edit.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/unsubscribe.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/compose.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/format.rs crates/engine/src/cmd/quote_edit.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/unsubscribe.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 msgid "Message"
 msgstr ""
 
@@ -9027,6 +9152,11 @@ msgstr ""
 #. command label
 #: crates/engine/src/cmd/mail.rs
 msgid "Message Details"
+msgstr ""
+
+#. ribbon location
+#: crates/ui-egui/src/lib.rs
+msgid "Message List"
 msgstr ""
 
 #. command label, ribbon
@@ -9050,7 +9180,7 @@ msgid "Message sent."
 msgstr ""
 
 #. interface, ribbon, ribbon location
-#: crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/ribbon.rs
 msgid "Messages"
 msgstr ""
 
@@ -9405,7 +9535,7 @@ msgid "Most of the sender's name is characters that aren't shown, and the messag
 msgstr ""
 
 #. interface, ribbon, ribbon location
-#: crates/engine/src/cmd/gmail_move.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/rules.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/move_contacts.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/gmail_move.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/rules.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/move_contacts.rs crates/ui-egui/src/ribbon.rs
 msgid "Move"
 msgstr ""
 
@@ -9796,7 +9926,7 @@ msgid "Never play"
 msgstr ""
 
 #. interface, ribbon, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs
 msgid "New"
 msgstr ""
 
@@ -10971,6 +11101,11 @@ msgstr ""
 msgid "Number of Days"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Numbered List"
+msgstr ""
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
 msgid "Numbered list"
@@ -11034,6 +11169,11 @@ msgstr ""
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesSettings.kt crates/ui-egui/src/forms.rs
 msgid "On"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "On My Mac…"
 msgstr ""
 
 #. interface
@@ -11334,7 +11474,7 @@ msgid "Only you choose how this account signs, in the window"
 msgstr ""
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/reading/encrypted.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/reading/encrypted.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 msgid "Open"
 msgstr ""
 
@@ -11453,6 +11593,11 @@ msgstr ""
 #. command label
 #: crates/ui-egui/src/lib.rs
 msgid "Open in a Window of Its Own"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Open new messages and replies in a separate window"
 msgstr ""
 
 #. interface
@@ -12322,7 +12467,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. interface
-#: crates/ui-egui/src/mail_view.rs
+#: crates/ui-egui/src/mail_view.rs crates/ui-egui/src/menubar/outlook.rs
 msgid "Print…"
 msgstr ""
 
@@ -12334,6 +12479,11 @@ msgstr ""
 #. command label, interface, ribbon
 #: crates/engine/src/cmd/calendar.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
 msgid "Private"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Profiles"
 msgstr ""
 
 #. android, interface
@@ -12357,7 +12507,7 @@ msgid "Properties"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/nav.rs
 msgid "Properties…"
 msgstr ""
 
@@ -12538,8 +12688,8 @@ msgid ""
 "Pane"
 msgstr ""
 
-#. command label, ribbon, ribbon location
-#: crates/engine/src/cmd/mail.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
+#. command label, interface, ribbon, ribbon location
+#: crates/engine/src/cmd/mail.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 msgid "Reading Pane"
 msgstr ""
 
@@ -13126,7 +13276,7 @@ msgid "Replace with"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/signatures.rs
+#: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/signatures.rs
 msgid "Replies and forwards"
 msgstr ""
 
@@ -13381,7 +13531,7 @@ msgid "Rich text"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/ribbon.rs
+#: crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 msgid "Right"
 msgstr ""
 
@@ -13390,13 +13540,18 @@ msgstr ""
 msgid "Right before or after: {items}"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/menubar/outlook.rs
+msgid "Roomy"
+msgstr ""
+
 #. command label
 #: crates/engine/src/cmd/rules_remote.rs
 msgid "Rule Changes to Send"
 msgstr ""
 
 #. interface, ribbon
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/ribbon.rs
+#: crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 msgid "Rules"
 msgstr ""
 
@@ -13453,6 +13608,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/rule_sync.rs
 msgid "Rules: waiting for your permission to keep them on the server"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Rules…"
 msgstr ""
 
 #. ribbon
@@ -13574,7 +13734,7 @@ msgid "Save As"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/opened_message.rs crates/ui-egui/src/reading.rs
+#: crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/opened_message.rs crates/ui-egui/src/reading.rs
 msgid "Save As…"
 msgstr ""
 
@@ -14617,7 +14777,7 @@ msgid "Setting up the account stopped unexpectedly"
 msgstr ""
 
 #. android, interface, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AppDrawer.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsScreen.kt crates/engine/src/cmd/signing.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/ribbon/outlook.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AppDrawer.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsScreen.kt crates/engine/src/cmd/signing.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon/outlook.rs
 msgid "Settings"
 msgstr ""
 
@@ -14676,6 +14836,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/server_sync.rs
 msgid "Shared Mailboxes and Calendars"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Shared Mailbox…"
 msgstr ""
 
 #. interface
@@ -14749,9 +14914,19 @@ msgstr ""
 msgid "Show As"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Show BCC field by default"
+msgstr ""
+
 #. command label
 #: crates/ui-egui/src/lib.rs
 msgid "Show Bcc"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Show CC field by default"
 msgstr ""
 
 #. command label
@@ -14887,7 +15062,7 @@ msgid ""
 msgstr ""
 
 #. command label, interface
-#: crates/engine/src/cmd/view.rs crates/ui-egui/src/mail_view.rs
+#: crates/engine/src/cmd/view.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/menubar/outlook.rs
 msgid "Show as Conversations"
 msgstr ""
 
@@ -14899,6 +15074,11 @@ msgstr ""
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MessageHeader.kt
 msgid "Show details"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Show group headers"
 msgstr ""
 
 #. command label
@@ -14919,6 +15099,11 @@ msgstr ""
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
 msgid "Show less"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Show message preview"
 msgstr ""
 
 #. android, interface
@@ -14949,6 +15134,16 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/reading/attachment_pictures.rs
 msgid "Show picture attachments as pictures"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Show reminders"
+msgstr ""
+
+#. command label, interface
+#: crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/lib.rs
+msgid "Show sender image"
 msgstr ""
 
 #. android, interface
@@ -15086,6 +15281,11 @@ msgstr ""
 #. command label
 #: crates/engine/src/cmd/calendar_settings.rs
 msgid "Side-by-Side"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Sidebar"
 msgstr ""
 
 #. command label, ribbon
@@ -15843,8 +16043,8 @@ msgstr ""
 msgid "Swipe Action"
 msgstr ""
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/ui-egui/src/backstage/settings.rs
 msgid "Swipe actions"
 msgstr ""
 
@@ -15869,6 +16069,11 @@ msgid "Switch"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Switch to Focused"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs
 msgid "Switch to Google sign-in"
 msgstr ""
@@ -15881,6 +16086,11 @@ msgstr ""
 #. command label, interface
 #: crates/engine/src/cmd/graph_switch.rs crates/ui-egui/src/graph_switch.rs crates/ui-egui/src/lib.rs
 msgid "Switch to Microsoft Graph"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Switch to Other"
 msgstr ""
 
 #. interface
@@ -15911,6 +16121,11 @@ msgstr ""
 #. ribbon, ribbon location
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
 msgid "Symbols"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Sync"
 msgstr ""
 
 #. android
@@ -15991,6 +16206,11 @@ msgstr ""
 #. android, interface, ribbon location
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
 msgid "Task"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Task Pane"
 msgstr ""
 
 #. what a command says
@@ -19336,7 +19556,7 @@ msgid "Time zone:"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/forms.rs
+#: crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/forms.rs
 msgid "Time zones"
 msgstr ""
 
@@ -19463,6 +19683,11 @@ msgstr ""
 msgid "Today could not be read."
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Toggle Unread"
+msgstr ""
+
 #. android, interface, name, ribbon
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DueDates.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 msgid "Tomorrow"
@@ -19496,6 +19721,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/ribbon/outlook.rs
 msgid "Toolbar options"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/menubar/outlook.rs
+msgid "Tools"
 msgstr ""
 
 #. interface
@@ -19668,8 +19898,8 @@ msgstr ""
 msgid "Undo"
 msgstr ""
 
-#. command label
-#: crates/engine/src/cmd/send_later.rs
+#. command label, interface
+#: crates/engine/src/cmd/send_later.rs crates/ui-egui/src/backstage/settings.rs
 msgid "Undo Send"
 msgstr ""
 
@@ -19914,6 +20144,11 @@ msgid "Use an app password instead"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Use automatic replies to let others know you are on vacation or aren't available to respond to email."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 msgid "Use https:// instead"
 msgstr ""
@@ -20019,7 +20254,7 @@ msgid "Version {version} is ready:"
 msgstr ""
 
 #. android, interface, name, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/menubar/outlook.rs
 msgid "View"
 msgstr ""
 
@@ -20431,8 +20666,8 @@ msgid ""
 "Week"
 msgstr ""
 
-#. command label
-#: crates/engine/src/cmd/send_receive.rs
+#. command label, interface
+#: crates/engine/src/cmd/send_receive.rs crates/ui-egui/src/menubar.rs
 msgid "Work Offline"
 msgstr ""
 
@@ -20932,7 +21167,7 @@ msgid "Zimbra · no usable server address"
 msgstr ""
 
 #. command label, interface, ribbon, ribbon location
-#: crates/engine/src/cmd/view/display.rs crates/ui-egui/src/attachment_preview.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/view/display.rs crates/ui-egui/src/attachment_preview.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/ribbon.rs
 msgid "Zoom"
 msgstr ""
 

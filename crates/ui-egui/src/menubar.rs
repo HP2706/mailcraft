@@ -27,6 +27,8 @@ use serde_json::Value;
 
 use crate::{MailApp, keys};
 
+mod outlook;
+
 /// A key equivalent: ⌘ and the key, with ⇧ and ⌥ where named. `key` is one letter or digit
 /// (upper case), `Enter` or `,`.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -120,6 +122,8 @@ impl Own {
 enum Row {
     /// A command of the registry.
     Cmd(&'static str),
+    Named(&'static str, &'static str, &'static str),
+    Group(&'static str, &'static [Row]),
     Own(Own),
     Sep,
 }
@@ -279,6 +283,7 @@ pub struct Item {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Entry {
     Item(Item),
+    Submenu(MenuBlock),
     Separator,
 }
 
@@ -296,7 +301,7 @@ pub fn window_title() -> String {
 
 /// The items the app menu has besides the system's own (About, Hide, Quit).
 pub fn app_items() -> Vec<Item> {
-    vec![item(Own::Settings)]
+    vec![item(Own::Settings), Item { label: tl!("Work Offline").into(), chord: None, action: Action::Command { id: "sync.offline", params: "{}" } }]
 }
 
 /// The tray menu's labels, translated with the interface.
@@ -362,6 +367,9 @@ pub fn chord(shortcut: &str) -> Option<Chord> {
 /// doesn't have is left out.
 pub fn menus(app: &MailApp) -> Vec<MenuBlock> {
     let mut taken: HashSet<Chord> = HashSet::new();
+    if app.ui.ribbon_mode == crate::ribbon::Mode::Outlook {
+        return outlook::menus(app, &mut taken);
+    }
     let mut blocks: Vec<MenuBlock> = TABLES.iter().map(|(menu, rows)| block(app, tl!(menu.title()), rows, &mut taken)).collect();
     blocks.push(block(app, tl!("Help"), HELP, &mut taken));
     blocks
@@ -378,6 +386,18 @@ fn block(app: &MailApp, title: &str, rows: &[Row], taken: &mut HashSet<Chord>) -
                 }
                 continue;
             }
+            Row::Group(title, children) => {
+                let menu = block(app, tl!(*title), children, taken);
+                if !menu.entries.is_empty() {
+                    entries.push(Entry::Submenu(menu));
+                }
+                continue;
+            }
+            Row::Named(label, id, params) => Some(Item {
+                label: tl!(*label).to_owned(),
+                chord: app.session.registry.get(id).and_then(|spec| chord(spec.shortcut)),
+                action: Action::Command { id, params },
+            }),
             Row::Own(own) => Some(item(*own)),
             Row::Cmd(id) => app.session.registry.get(id).map(|spec| Item {
                 label: tl!(spec.label).to_string(),

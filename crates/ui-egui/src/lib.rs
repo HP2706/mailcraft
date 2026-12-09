@@ -1226,6 +1226,8 @@ pub struct UiState {
     /// in the message list, from Gravatar, favicon.im and Google. Off unless the owner turns it on:
     /// asking tells those services whose pictures are looked at.
     pub sender_images: bool,
+    /// Draw a picture or initials in a message-list row. Remote image retrieval has its own setting.
+    pub show_sender_image: bool,
     /// Keep the pictures downloaded from the web on this computer's disk (#1346). On unless the
     /// owner turns it off: then they live in memory only, are fetched again when next needed.
     pub keep_pictures: bool,
@@ -1336,6 +1338,7 @@ impl Default for UiState {
             picture_senders: Vec::new(),
             picture_domains: Vec::new(),
             sender_images: false,
+            show_sender_image: true,
             keep_pictures: true,
             attachment_previews: false,
             attachment_preview_without_warning: Default::default(),
@@ -1476,6 +1479,12 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "Show Bcc",
         "Message",
         r#"{"value"?: bool (default: toggle)} — whether a new message opens with its Bcc line shown (off unless turned on; a message with Bcc recipients shows it anyway)"#,
+    ),
+    (
+        "ui.showSenderImage",
+        "Show sender image",
+        "Settings › Message List",
+        r#"{"value"?: bool (default: toggle)} — show sender photos or initials beside messages in the list. Applies only to placement. Downloading remote photos is controlled separately by ui.senderImages."#,
     ),
     (
         "ui.showCc",
@@ -3502,6 +3511,13 @@ impl MailApp {
                 self.ui.replies_in_window = value;
                 Ok(json!({"value": value}))
             }
+            "ui.showSenderImage" => match switched(p, self.ui.show_sender_image) {
+                Ok(value) => {
+                    self.ui.show_sender_image = value;
+                    Ok(json!({"value": value}))
+                }
+                Err(error) => Err(error),
+            },
             "ui.showBcc" | "ui.showCc" => {
                 let field = if id == "ui.showBcc" { &mut self.ui.show_bcc } else { &mut self.ui.show_cc };
                 match switched(p, *field) {

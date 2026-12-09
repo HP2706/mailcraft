@@ -9,7 +9,9 @@ use super::*;
 use crate::Services;
 
 fn app() -> MailApp {
-    MailApp::new(Session::new(Mailbox::default()), Services::default())
+    let mut app = MailApp::new(Session::new(Mailbox::default()), Services::default());
+    app.ui.ribbon_mode = crate::ribbon::Mode::Classic;
+    app
 }
 
 fn items(block: &MenuBlock) -> impl Iterator<Item = &Item> {
@@ -283,4 +285,43 @@ fn nothing_runs_from_the_menu_while_file_or_a_dialog_is_open() {
     run(&mut app, &cmd("mail.new"), String::new);
     assert!(app.session.compose.is_none(), "a message was started under the New Folder dialog");
     assert!(app.dialog.is_some());
+}
+
+#[test]
+fn the_mac_outline_has_native_submenus_and_runs_the_requested_reading_pane_action() {
+    fn check(app: &MailApp, block: &MenuBlock) {
+        assert!(!block.entries.is_empty(), "{}", block.title);
+        for entry in &block.entries {
+            match entry {
+                Entry::Submenu(child) => check(app, child),
+                Entry::Item(Item { action: Action::Command { id, params }, .. }) => {
+                    assert!(app.session.registry.get(id).is_some() || crate::UI_COMMANDS.iter().any(|c| c.0 == *id), "{id}");
+                    assert!(serde_json::from_str::<Value>(params).unwrap().is_object(), "{params}");
+                }
+                _ => {}
+            }
+        }
+    }
+
+    let mut app = app();
+    app.ui.ribbon_mode = crate::ribbon::Mode::Outlook;
+    let menus = menus(&app);
+    let titles: Vec<_> = menus.iter().map(|m| m.title.as_str()).collect();
+    assert_eq!(titles, ["File", "Edit", "View", "Message", "Format", "Profiles", "Tools", "Help"]);
+    for block in &menus {
+        check(&app, block);
+    }
+    let view = menus.iter().find(|m| m.title == "View").unwrap();
+    let pane = view
+        .entries
+        .iter()
+        .find_map(|e| match e {
+            Entry::Submenu(m) if m.title == "Reading Pane" => Some(m),
+            _ => None,
+        })
+        .unwrap();
+    let hidden = items(pane).find(|i| i.label == "Hidden").unwrap();
+    assert!(enabled(&app, &hidden.action));
+    run(&mut app, &hidden.action, String::new);
+    assert_eq!(app.session.view.reading_pane, mailcraft_engine::Pane::Off);
 }

@@ -1349,6 +1349,13 @@ fn account_options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
 }
 
 fn calendar_options(app: &mut MailApp, ui: &mut Ui) {
+    work_schedule_options(app, ui);
+    calendar_viewing_options(app, ui);
+    let prefs = app.session.prefs.clone();
+    time_zones(app, ui, &prefs);
+}
+
+fn work_schedule_options(app: &mut MailApp, ui: &mut Ui) {
     let prefs = app.session.prefs.clone();
     row(ui, tl!("Week starts on"), |ui| {
         egui::ComboBox::from_id_salt("opt_week").selected_text(tl!(prefs.week_start.name())).show_ui(ui, |ui| {
@@ -1379,6 +1386,10 @@ fn calendar_options(app: &mut MailApp, ui: &mut Ui) {
     });
     // (The mailbox's own working hours are the ones in effect unless this says otherwise.)
     crate::calendar_view::work_hours_option(app, ui);
+}
+
+fn calendar_viewing_options(app: &mut MailApp, ui: &mut Ui) {
+    let prefs = app.session.prefs.clone();
     row(ui, tl!("Reminder for new appointments"), |ui| {
         let label = |m: Option<u32>| match m {
             None => tl!("None").to_string(),
@@ -1410,7 +1421,6 @@ fn calendar_options(app: &mut MailApp, ui: &mut Ui) {
         let _ = app.run("view.weekNumbers", json!({"value": numbers}));
     }
     crate::reading::invitation_options(app, ui);
-    time_zones(app, ui, &prefs);
 }
 
 /// The time zone the calendar is shown in, and a second one for its time bar, each with a label

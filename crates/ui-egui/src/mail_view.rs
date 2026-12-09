@@ -1429,13 +1429,14 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     let p = ui.painter();
     let who = who(&app.session, &m, row.under.is_some());
     // The picture (or the initials) of who wrote it, or of who it went to.
-    let pictured = !one;
+    let pictured = !one && app.ui.show_sender_image;
     // A message under its open conversation starts a step further in (#503).
     let gutter = if pictured && app.ui.ribbon_mode == crate::ribbon::Mode::Outlook { 34.0 } else { TEXT_LEFT };
     let text_left = gutter + if row.under.is_some() { UNDER_INDENT } else { 0.0 };
     if pictured {
         let pictured_who = if outgoing(&app.session, &m, row.under.is_some()) { m.to.first().unwrap_or(&m.from) } else { &m.from };
         let center = pos2(rect.min.x + text_left + AVATAR_RADIUS, rect.min.y + AVATAR_Y.min(rect.height() / 2.0));
+        app.hit.add("messageAvatar", row.id, Rect::from_center_size(center, egui::Vec2::splat(2.0 * AVATAR_RADIUS)));
         crate::sender_images::avatar(app, ui, center, AVATAR_RADIUS, &m, pictured_who);
     }
     let left = rect.min.x + text_left + if pictured { 2.0 * AVATAR_RADIUS + AVATAR_GAP } else { 0.0 };
