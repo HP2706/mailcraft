@@ -30,7 +30,9 @@ pub(super) fn show(app: &mut MailApp, response: &Response, item: &Item) -> bool 
             ui.set_width(width);
             let ev = &item.ev;
             ui.horizontal(|ui| {
-                ui.label(egui::RichText::new(calendar_label(&app.session, ev.calendar)).font(regular(12.0)).color(t.text_dim));
+                if let Some(calendar) = app.session.mailbox.calendar(ev.calendar) {
+                    ui.label(egui::RichText::new(calendar_label(&app.session, calendar)).font(regular(12.0)).color(t.text_dim));
+                }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let close = crate::widgets::icon_button(ui, "close", tl!("Close"), 16.0, true);
                     if close.clicked() {

@@ -54,7 +54,7 @@ pub(super) fn toolbar(
             continue;
         }
         let r = Rect::from_min_size(pos2(x, band.center().y - 15.0), vec2(w, 30.0));
-        let resp = ui.interact(r, ui.id().with(("eventAction", item.key)), if item.on { Sense::click() } else { Sense::hover() });
+        let resp = ui.interact(r, ui.scope_id().with(("eventAction", item.key)), if item.on { Sense::click() } else { Sense::hover() });
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, item.on, &label));
         hit.add("windowBar", bar::hit_id(kit::window(), item.key), r);
         if item.primary || item.checked || resp.hovered() && item.on {
@@ -81,7 +81,7 @@ pub(super) fn toolbar(
         items.iter().filter(|i| !visible.contains(&i.key) && i.key != "responseOptions" && !ordered.into_iter().flatten().any(|o| o.key == i.key)),
     );
     let more = Rect::from_min_size(pos2(x.min(band.right() - 36.0), band.center().y - 15.0), vec2(34.0, 30.0));
-    let resp = ui.interact(more, ui.id().with("editorMore"), Sense::click());
+    let resp = ui.interact(more, ui.scope_id().with("editorMore"), Sense::click());
     hit.add("windowBar", bar::hit_id(kit::window(), "more"), more);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("More options")));
     crate::icons::paint(ui.painter(), more.shrink(8.0), "more", t.icon, t.icon);
@@ -147,12 +147,12 @@ fn notes(ui: &mut Ui, app: &MailApp, description: &mut String, height: f32) {
         }
     });
     let height = height.clamp(100.0, 720.0);
-    let response = ui.add_sized(vec2(ui.available_width(), height), egui::TextEdit::multiline(description).id(id).frame(false));
+    let response = ui.add_sized(vec2(ui.available_width(), height), egui::TextEdit::multiline(description).id(id).frame(egui::Frame::NONE));
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, tl!("Description")));
     crate::text_menu::field(response);
 }
 fn text_line(ui: &mut Ui, pass: &mut Pass, key: &str, text: &mut String, hint: &str) {
-    let edit = ui.add(egui::TextEdit::singleline(text).id(kit::field_id(key)).desired_width(ui.available_width()).frame(false).hint_text(hint));
+    let edit = ui.add(egui::TextEdit::singleline(text).id(kit::field_id(key)).desired_width(ui.available_width()).frame(egui::Frame::NONE).hint_text(hint));
     let edit = crate::text_menu::field(edit);
     edit.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, hint));
     pass.field(&edit);
@@ -216,7 +216,7 @@ impl EventForm {
                             }
                         });
                         form_row(ui, "quotes", 41.0, |ui| text_line(ui, pass, "title", &mut self.title, tl!("New Event")));
-                        let opt_key = ui.id().with("optional-attendees");
+                        let opt_key = ui.scope_id().with("optional-attendees");
                         let mut optional = ui.ctx().data(|d| d.get_temp::<bool>(opt_key)).unwrap_or(!self.optional.is_empty());
                         form_row(ui, "contact", 45.0, |ui| {
                             let w = (ui.available_width() - 68.0).max(72.0);
@@ -261,7 +261,7 @@ impl EventForm {
                                 }
                             });
                         });
-                        let extra = ui.id().with("end-date-controls");
+                        let extra = ui.scope_id().with("end-date-controls");
                         let expanded = ui.ctx().data(|d| d.get_temp::<bool>(extra)).unwrap_or(false);
                         if expanded || self.end_date != self.start_date || self.zones {
                             form_row(ui, "calendar", 36.0, |ui| {
@@ -325,7 +325,7 @@ impl EventForm {
 impl EventForm {
     fn day_preview(&mut self, ui: &mut Ui, app: &MailApp, pass: &mut Pass, width: f32, height: f32) {
         let t = pass.t;
-        let key = ui.id().with("event-day-preview");
+        let key = ui.scope_id().with("event-day-preview");
         let draft = self.shown_day();
         let (last, mut day) = ui.ctx().data(|d| d.get_temp::<(Date, Date)>(key)).unwrap_or((draft, draft));
         if last != draft {
@@ -387,7 +387,7 @@ impl EventForm {
                 let x = grid.left() + gutter;
                 let visible = grid.intersect(ui.clip_rect());
                 let y = |m: u32| grid.top() + m as f32 * hour / 60.0;
-                let id = ui.id().with("preview-start-hour");
+                let id = ui.scope_id().with("preview-start-hour");
                 let seen = ui.ctx().data(|d| d.get_temp::<Date>(id));
                 if seen != Some(day) {
                     ui.scroll_to_rect_animation(

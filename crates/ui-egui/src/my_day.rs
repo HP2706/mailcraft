@@ -103,7 +103,7 @@ fn agenda(app: &mut MailApp, ui: &mut Ui) {
 /// Expanding recurring events is only needed again after the date, mailbox or its contents
 /// change. Opening the agenda or hovering over a button mustn't walk the calendar every frame.
 pub(crate) fn day_events(ui: &Ui, session: &Session, day: Date) -> Arc<[Occurrence]> {
-    let key = ui.id().with("day_occurrences");
+    let key = ui.scope_id().with("day_occurrences");
     let version =
         (day, session.openings(), session.rev(), session.prefs.time_zone.clone(), session.offset_at(DateTime::at_midnight(day).civil_seconds()));
     type Snapshot = ((Date, u64, u64, String, i32), Arc<[Occurrence]>);
