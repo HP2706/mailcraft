@@ -32,7 +32,13 @@ pub(super) fn show(app: &mut MailApp, response: &Response, item: &Item) -> bool 
             ui.spacing_mut().item_spacing.y = 5.0;
             ui.horizontal(|ui| {
                 let (dot, _) = ui.allocate_exact_size(vec2(29.0, 28.0), Sense::hover());
-                ui.painter().circle_filled(dot.left_center() + vec2(10.0, 0.0), 9.0, item.color);
+                let color = if item.ev.show_as == ShowAs::OutOfOffice && t.dark && !t.high_contrast {
+                    card_look(item, &t, false, true).edge
+                } else {
+                    item.color
+                };
+                let swatch = Rect::from_center_size(dot.left_center() + vec2(10.0, 0.0), vec2(19.0, 19.0));
+                ui.painter().rect_filled(swatch, 8, color);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let open = crate::widgets::icon_button(ui, "popOut", tl!("Open event"), 17.0, !item.free_busy);
                     open.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, !item.free_busy, tl!("Open event")));
@@ -42,16 +48,25 @@ pub(super) fn show(app: &mut MailApp, response: &Response, item: &Item) -> bool 
                     }
                     ui.vertical(|ui| {
                         ui.set_width(ui.available_width());
-                        ui.label(egui::RichText::new(item.title()).font(semibold(16.0)).color(t.text));
+                        ui.label(egui::RichText::new(item.title()).font(crate::theme::medium(19.0)).color(t.text));
                     });
                 });
             });
-            let when = if ev.all_day && item.last_day() == item.occ.start.date {
-                format!("{} · {}", crate::dates::long(item.occ.start.date), tl!("All day event"))
+            let (start, end) = (item.occ.start, item.occ.end);
+            let last = item.last_day();
+            let date = if last == start.date {
+                crate::dates::long(start.date)
             } else {
-                when_label(item, app.session.prefs.twelve_hour)
+                format!("{} – {}", crate::dates::long(start.date), crate::dates::long(last))
             };
-            detail(ui, "calendar", &when, &t);
+            let time = if ev.all_day {
+                tl!("All day event").to_owned()
+            } else {
+                let twelve = app.session.prefs.twelve_hour;
+                format!("{} – {}", crate::dates::clock(start, twelve), crate::dates::clock(end, twelve))
+            };
+            detail(ui, "", &date, &t);
+            detail(ui, "clock", &time, &t);
             if !item.free_busy {
                 egui::ScrollArea::vertical().max_height((ui.ctx().content_rect().height() - 160.0).max(110.0)).show(ui, |ui| {
                     if !ev.location.trim().is_empty() {
@@ -75,20 +90,20 @@ pub(super) fn show(app: &mut MailApp, response: &Response, item: &Item) -> bool 
                             if let Some(reply) = answered {
                                 ui.label(tl!(reply.label()));
                             }
-                            ui.menu_button(if answered.is_some() { tl!("Edit RSVP") } else { tl!("RSVP") }, |ui| {
-                                agenda::responses(app, ui, ev.id, answer)
-                            });
+                            let rsvp = pill(ui, &t, if answered.is_some() { tl!("Edit RSVP") } else { tl!("RSVP") }, true, false);
+                            egui::Popup::menu(&rsvp).show(|ui| agenda::responses(app, ui, ev.id, answer));
                         });
                     } else {
                         ui.horizontal(|ui| {
+                            ui.add_space(32.0);
                             let writable = !read_only(app, ev.calendar);
-                            let edit = crate::widgets::icon_text_button(ui, "edit", tl!("Edit Event"), writable);
+                            let edit = pill(ui, &t, tl!("Edit Event"), writable, true);
                             app.hit.add("eventDetailsOpen", ev.id, edit.rect);
                             if writable && edit.clicked() {
                                 open_event(app, item);
                                 ui.close();
                             }
-                            let delete = crate::widgets::icon_text_button(ui, "delete", tl!("Delete Event"), writable);
+                            let delete = pill(ui, &t, tl!("Delete Event"), writable, false);
                             if writable && delete.clicked() {
                                 let _ = app.run("calendar.delete", json!({"id":ev.id}));
                                 ui.close();
@@ -132,10 +147,23 @@ pub(super) fn show(app: &mut MailApp, response: &Response, item: &Item) -> bool 
     true
 }
 
+fn pill(ui: &mut Ui, t: &Tokens, label: &str, enabled: bool, primary: bool) -> Response {
+    let (fill, ink, stroke) = if primary { (t.accent, t.on_accent, Stroke::NONE) } else { (t.surface, t.accent_text, Stroke::new(1.0, t.border)) };
+    let width = text_w(ui, label, semibold(13.0)) + 24.0;
+    let button = egui::Button::new(egui::RichText::new(label).font(semibold(13.0)).color(ink))
+        .corner_radius(16)
+        .min_size(vec2(width, 31.0))
+        .fill(fill)
+        .stroke(stroke);
+    ui.add_enabled(enabled, button)
+}
+
 fn detail(ui: &mut Ui, icon: &str, label: &str, t: &Tokens) {
     ui.horizontal(|ui| {
-        let (r, _) = ui.allocate_exact_size(vec2(16.0, 22.0), Sense::hover());
-        icons::paint(ui.painter(), Rect::from_center_size(r.center(), vec2(15.0, 15.0)), icon, t.icon, t.icon);
+        let (r, _) = ui.allocate_exact_size(vec2(29.0, 19.0), Sense::hover());
+        if !icon.is_empty() {
+            icons::paint(ui.painter(), Rect::from_center_size(r.left_center() + vec2(10.0, 0.0), vec2(15.0, 15.0)), icon, t.icon, t.icon);
+        }
         ui.label(egui::RichText::new(label).font(regular(13.0)).color(t.text));
     });
 }
