@@ -3323,6 +3323,13 @@ mod event {
             if modern {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 ui.painter().rect_filled(ui.available_rect_before_wrap().intersect(ui.clip_rect()), 0.0, super::event_surround(&pass.t));
+                if let Some(id) = self.id {
+                    let Some(event) = app.session.mailbox.events.get(&id).cloned() else { return Verdict::Close };
+                    let (invited, answer) = crate::calendar_view::invitation(app, &event);
+                    if self.guest || invited {
+                        return self.attendee_window(app, ui, &mut pass, &event, answer);
+                    }
+                }
             }
             let mut asked = if windowed || modern { self.bar(app, ui) } else { None };
             // In a window of its own the fields go down to the window's foot, less the room for
@@ -3336,7 +3343,7 @@ mod event {
                 if windowed && self.page == Page::Scheduling {
                     self.scheduling_page(app, ui, &mut pass, refused);
                 } else if modern {
-                    asked = self.modern_fields(app, ui, &mut pass, refused).or(asked);
+                    asked = self.modern_fields(app, ui, &mut pass, refused, None).or(asked);
                 } else {
                     body_sized(ui, refused, !windowed, |ui| {
                         if let Some(more) = self.page_fields(ui, &mut pass, &app.session) {

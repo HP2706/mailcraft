@@ -215,13 +215,105 @@ fn text_line(ui: &mut Ui, pass: &mut Pass, key: &str, text: &mut String, hint: &
 }
 
 impl EventForm {
-    pub(super) fn modern_fields(&mut self, app: &mut MailApp, ui: &mut Ui, pass: &mut Pass, below: f32) -> Option<&'static str> {
+    pub(super) fn attendee_window(
+        &mut self,
+        app: &mut MailApp,
+        ui: &mut Ui,
+        pass: &mut Pass,
+        event: &mailcraft_model::Event,
+        answer: Option<mailcraft_model::Response>,
+    ) -> Verdict {
+        let answered = answer.filter(|reply| *reply != mailcraft_model::Response::None);
+        let mut close = false;
+        ui.horizontal(|ui| {
+            ui.set_min_height(52.0);
+            ui.add_space(8.0);
+            let rsvp = ui.add(egui::Button::new(if answered.is_some() { tl!("Edit RSVP") } else { tl!("RSVP") }).corner_radius(15.0));
+            app.hit.add("windowBar", bar::hit_id(kit::window(), "rsvp"), rsvp.rect);
+            egui::Popup::menu(&rsvp).show(|ui| {
+                crate::calendar_view::scoped_responses(app, ui, self.scoped(json!({"id":event.id})), answer);
+            });
+            if let Some(reply) = answered {
+                ui.label(tl!(reply.label()));
+            }
+            if event.join_link().is_some() && ui.button(tl!("Join")).clicked() {
+                let _ = app.run("ui.joinMeeting", json!({"event":event.id}));
+            }
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.add_space(8.0);
+                close = ui.button(tl!("Close")).clicked();
+            });
+        });
+        if close {
+            return Verdict::Close;
+        }
+        egui::Frame::NONE.inner_margin(egui::Margin { left: 8, right: 8, top: 0, bottom: 8 }).show(ui, |ui| {
+            self.modern_fields(app, ui, pass, 0.0, Some(event));
+        });
+        Verdict::Stay
+    }
+
+    fn invitation_details(&self, ui: &mut Ui, event: &mailcraft_model::Event, twelve: bool) {
+        form_row(ui, "quotes", 41.0, |ui| {
+            ui.label(RichText::new(&event.title).size(20.0).strong());
+        });
+        if let Some(who) = &event.organizer {
+            form_row(ui, "contact", 42.0, |ui| {
+                ui.label(format!("{} · {}", tl!("Organizer"), who.display()));
+            });
+        }
+        let mut when = crate::dates::weekday_month_day_long(self.shown_day());
+        if self.all_day {
+            when.push_str(&format!(" · {}", tl!("All day")));
+            if let Some(end) = self.end()
+                && end.date > self.shown_day()
+            {
+                when.push_str(&format!(" – {}", crate::dates::weekday_month_day_long(end.date)));
+            }
+        } else if let Some((start, end)) = self.span() {
+            let end_day = if start.date == end.date { String::new() } else { format!("{} ", crate::dates::weekday_month_day_long(end.date)) };
+            when.push_str(&format!(" · {} – {end_day}{}", crate::dates::clock(start, twelve), crate::dates::clock(end, twelve)));
+        }
+        form_row(ui, "calendar", 42.0, |ui| {
+            ui.label(&when);
+        });
+        if let Some(repeat) = self.recurrence_line(twelve) {
+            form_row(ui, "recurrence", 38.0, |ui| {
+                ui.label(&repeat);
+            });
+        }
+        if !event.location.is_empty() {
+            form_row(ui, "location", 42.0, |ui| {
+                ui.label(&event.location);
+            });
+        }
+        if !event.attendees.is_empty() {
+            let names = event.attendees.iter().map(|a| a.address.display()).collect::<Vec<_>>().join(", ");
+            form_row(ui, "people", 42.0, |ui| {
+                ui.label(&names);
+            });
+        }
+        if !self.description.is_empty() {
+            ui.separator();
+            ui.add_space(10.0);
+            ui.label(&self.description);
+        }
+    }
+
+    pub(super) fn modern_fields(
+        &mut self,
+        app: &mut MailApp,
+        ui: &mut Ui,
+        pass: &mut Pass,
+        below: f32,
+        attending: Option<&mailcraft_model::Event>,
+    ) -> Option<&'static str> {
         let t = pass.t;
         let size = ui.available_size();
         let width = size.x.max(140.0);
         let room_on_screen = ui.ctx().content_rect().bottom() - ui.cursor().min.y - 12.0;
         let height = (size.y - below).min(room_on_screen).max(160.0);
-        let side = if width >= 760.0 { (width * 0.29).clamp(236.0, 300.0) } else { 0.0 };
+        let side = if width >= 760.0 { (width * 0.30).clamp(236.0, 300.0) } else { 0.0 };
         let left = width - if side > 0.0 { side + 8.0 } else { 0.0 };
         let mut asked = None;
         let origin = ui.cursor().min;
@@ -292,6 +384,10 @@ impl EventForm {
                                 }
                             });
                         });
+                        if let Some(event) = attending {
+                            self.invitation_details(ui, event, pass.twelve);
+                            return;
+                        }
                         form_row(ui, "quotes", 41.0, |ui| text_line(ui, pass, "title", &mut self.title, tl!("New Event")));
                         let opt_key = ui.scope_id().with("optional-attendees");
                         let mut optional = ui.ctx().data(|d| d.get_temp::<bool>(opt_key)).unwrap_or(!self.optional.is_empty());
@@ -399,7 +495,7 @@ impl EventForm {
             pass.t = t;
             if side > 0.0 {
                 ui.allocate_ui_with_layout(vec2(side, height), Layout::top_down(Align::Min), |ui| {
-                    self.day_preview(ui, app, pass, side, height);
+                    self.day_preview(ui, app, pass, side, height, attending.is_none());
                 });
             }
         });
@@ -408,7 +504,7 @@ impl EventForm {
 }
 
 impl EventForm {
-    fn day_preview(&mut self, ui: &mut Ui, app: &MailApp, pass: &mut Pass, width: f32, height: f32) {
+    fn day_preview(&mut self, ui: &mut Ui, app: &MailApp, pass: &mut Pass, width: f32, height: f32, editable: bool) {
         let t = pass.t;
         let key = ui.scope_id().with("event-day-preview");
         let draft = self.shown_day();
@@ -525,7 +621,8 @@ impl EventForm {
                     );
                     ui.painter().rect(rect, 4.0, t.selection, Stroke::new(1.0, t.accent), egui::StrokeKind::Inside);
                 }
-                if resp.clicked()
+                if editable
+                    && resp.clicked()
                     && let Some(at) = resp.interact_pointer_pos()
                     && at.x >= x
                     && !self.all_day

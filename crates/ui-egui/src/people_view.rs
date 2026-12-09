@@ -1155,16 +1155,22 @@ pub(crate) mod testing {
 
     /// The window on `mailbox`. Frames are 1/60 s apart, so a double click is one.
     pub fn window_on(mailbox: mailcraft_model::Mailbox, module: &str) -> Harness<'static, MailApp> {
-        build(mailbox, module, false)
+        build(mailbox, module, false, crate::ribbon::Mode::default())
     }
 
     pub fn full_window(module: &str) -> Window {
-        build(mailcraft_engine::sample::mailbox(now(), 0), module, true)
+        build(mailcraft_engine::sample::mailbox(now(), 0), module, true, crate::ribbon::Mode::default())
     }
 
-    fn build(mailbox: mailcraft_model::Mailbox, module: &str, full: bool) -> Window {
+    /// These clipboard fixtures use click-to-select and 48-point hours from the simplified calendar.
+    pub fn selection_calendar() -> Window {
+        build(mailcraft_engine::sample::mailbox(now(), 0), "view.calendar", false, crate::ribbon::Mode::Simplified)
+    }
+
+    fn build(mailbox: mailcraft_model::Mailbox, module: &str, full: bool, mode: crate::ribbon::Mode) -> Window {
         let mut app = MailApp::new(Session::at(mailbox, now(), 0), Services::default());
         app.autosave = false;
+        app.ui.ribbon_mode = mode;
         app.execute(module, json!({})).unwrap();
         let mut window = Harness::builder()
             .with_accessibility_check(false)

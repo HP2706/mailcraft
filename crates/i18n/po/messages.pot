@@ -3549,7 +3549,7 @@ msgid "Clock"
 msgstr ""
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs crates/ui-egui/src/windows/event_chrome.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/event/outlook.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs crates/ui-egui/src/windows/event_chrome.rs
 msgid "Close"
 msgstr ""
 
@@ -5280,7 +5280,7 @@ msgid "Edit Original"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/calendar_view/event_details.rs
+#: crates/ui-egui/src/calendar_view/event_details.rs crates/ui-egui/src/forms/event/outlook.rs
 msgid "Edit RSVP"
 msgstr ""
 
@@ -7908,7 +7908,7 @@ msgid "Job title"
 msgstr ""
 
 #. interface, ribbon
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/ribbon.rs
+#: crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/event/outlook.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/ribbon.rs
 msgid "Join"
 msgstr ""
 
@@ -12016,7 +12016,7 @@ msgid "Organiser"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/reading/invitation.rs
+#: crates/ui-egui/src/forms/event/outlook.rs crates/ui-egui/src/reading/invitation.rs
 msgid "Organizer"
 msgstr ""
 
@@ -12837,7 +12837,7 @@ msgid "Quit MailCraft"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/calendar_view/agenda.rs crates/ui-egui/src/calendar_view/event_details.rs
+#: crates/ui-egui/src/calendar_view/agenda.rs crates/ui-egui/src/calendar_view/event_details.rs crates/ui-egui/src/forms/event/outlook.rs
 msgid "RSVP"
 msgstr ""
 

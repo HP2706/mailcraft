@@ -88,9 +88,19 @@ fn row(app: &mut MailApp, ui: &mut Ui, item: &Item, items: &[Item], t: &Tokens) 
 }
 
 pub(super) fn responses(app: &mut MailApp, ui: &mut Ui, id: Id, answer: Option<Reply>) {
+    scoped_responses(app, ui, json!({"id":id}), answer);
+}
+
+pub(crate) fn scoped_responses(app: &mut MailApp, ui: &mut Ui, mut params: serde_json::Value, answer: Option<Reply>) {
     for (name, value, reply) in
         [("Accept", "accepted", Reply::Accepted), ("Tentative", "tentative", Reply::Tentative), ("Decline", "declined", Reply::Declined)]
     {
-        crate::widgets::mi_check(ui, app, name, answer == Some(reply), "calendar.respond", json!({"id":id,"response":value}));
+        // The menu names its own event, including when a different window has the calendar selection.
+        if crate::widgets::checked_menu_button(ui, tl!(name), answer == Some(reply), true).clicked() {
+            params["response"] = json!(value);
+            let _ = app.run("calendar.respond", params);
+            ui.close();
+            break;
+        }
     }
 }

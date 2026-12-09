@@ -228,19 +228,21 @@ pub fn mi(ui: &mut Ui, app: &mut MailApp, label: &str, id: &str, params: Value) 
 
 /// A menu item with a check mark when `checked` (the current choice of several).
 pub fn mi_check(ui: &mut Ui, app: &mut MailApp, label: &str, checked: bool, id: &str, params: Value) {
+    if checked_menu_button(ui, tl!(label), checked, app.enabled(id)).clicked() {
+        let _ = app.run(id, params);
+        ui.close();
+    }
+}
+
+pub(crate) fn checked_menu_button(ui: &mut Ui, name: &str, checked: bool, enabled: bool) -> egui::Response {
     // An invisible mark keeps the unchecked labels aligned with the checked one.
     let mark = egui::RichText::new("✓");
     let mark = if checked { mark } else { mark.color(Color32::TRANSPARENT) };
-    let enabled = app.enabled(id);
-    let name = tl!(label);
     let resp = ui.add_enabled(enabled, egui::Button::new((mark, name)).selected(checked).min_size(vec2(190.0, 0.0)));
     // The paint-only tick also occupies space when transparent. A screen reader gets the
     // choice's actual name and selection separately, including for an unchecked choice.
     ui.ctx().accesskit_node_builder(resp.id, |node| node.set_label(name));
-    if resp.clicked() {
-        let _ = app.run(id, params);
-        ui.close();
-    }
+    resp
 }
 
 /// Where scroll bars float over what they scroll (a Mac's): the handle, a little wider while the

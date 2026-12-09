@@ -629,7 +629,12 @@ fn action_bar(app: &mut MailApp, ui: &mut Ui, c: &Shown, window: Option<u64>) {
                 ui.add(egui::Label::new(egui::RichText::new(&status).font(regular(11.5)).color(t.text_dim)).truncate()).on_hover_text(&status);
             });
         };
-        if stacked {
+        let has_send_toolbar = app.ui.ribbon_mode == crate::ribbon::Mode::Outlook
+            && app.ui.tab == "Message"
+            && app.hit.rect("ribbon", crate::ribbon::hit_id("compose.send")).is_some();
+        if has_send_toolbar {
+            ui.horizontal(|ui| details(app, ui));
+        } else if stacked {
             ui.horizontal_wrapped(|ui| actions(app, ui));
             ui.horizontal(|ui| details(app, ui));
         } else {

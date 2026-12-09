@@ -107,6 +107,7 @@ const MAX_FOLDED: usize = 200;
 const MAX_HEADING: usize = 200;
 
 mod agenda;
+pub(crate) use agenda::scoped_responses;
 
 fn list_shown(app: &MailApp) -> bool {
     app.ui.ribbon_mode == crate::ribbon::Mode::Outlook && app.session.view.calendar_list
@@ -5451,8 +5452,13 @@ fn month_grid(app: &mut MailApp, ui: &mut Ui, frame: &mut Frame, from: Date, to:
         for i in 0..7usize {
             let weekday = Weekday::from_index(i64::from(from.weekday().index()) + i64::try_from(i).unwrap_or(0));
             let name = if cols.width >= 96.0 { weekday.name() } else { weekday.short() };
-            let inset = if cols.width >= 44.0 { 10.0 } else { 3.0 };
-            paint_clipped(&p, pos2(cols.x(i) + inset, head.center().y), cols.width - inset - 4.0, tl!(name), regular(11.5), t.text_dim);
+            if outlook {
+                let cell = Rect::from_min_size(pos2(cols.x(i), head.top()), vec2(cols.width, head.height()));
+                p.with_clip_rect(cell).text(cell.center(), Align2::CENTER_CENTER, tl!(name), regular(11.5), t.text_dim);
+            } else {
+                let inset = if cols.width >= 44.0 { 10.0 } else { 3.0 };
+                paint_clipped(&p, pos2(cols.x(i) + inset, head.center().y), cols.width - inset - 4.0, tl!(name), regular(11.5), t.text_dim);
+            }
         }
     }
     p.hline(head.x_range(), head.max.y - 0.5, Stroke::new(1.0, t.border));
@@ -8144,7 +8150,13 @@ mod tests {
         rig.frames(30);
         let block = rig.at("Design review");
         assert!((block.height() - (4.0 * row_h - 2.0)).abs() < 1.0, "{block:?}");
+        // An unmodified modern click creates a draft. Hold Shift to select the
+        // same grid cell for the following keyboard range and inline-entry checks.
+        if mode == crate::ribbon::Mode::Outlook {
+            rig.mods = SHIFT;
+        }
         rig.click(pos2(block.center().x, block.min.y - 2.0 * row_h + 8.0), 1);
+        rig.mods = egui::Modifiers::NONE;
         assert_eq!(rig.pick(), Some((at(wednesday, 10, 30), at(wednesday, 10, 45), false)));
         assert!(rig.day("slot", wednesday).is_some_and(|mark| (mark.height() - row_h).abs() < 3.0));
         // The keys go by that row, and what is typed is that long.

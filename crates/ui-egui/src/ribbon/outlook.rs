@@ -61,6 +61,13 @@ pub(super) fn show(app: &mut MailApp, ui: &mut Ui) {
                     }
                     x = toolbar_action(app, ui, &t, item, area.width() >= 760.0, x, y, right, 0.0, &mut overflow);
                 }
+                if compose {
+                    for key in ["signature", "compose.saveDraft"] {
+                        if let Some(item) = tab.groups.iter().flat_map(|group| &group.items).find(|item| item.key == key) {
+                            overflow.push(item.clone());
+                        }
+                    }
+                }
             } else {
                 let commands = customize::catalog(app, app.ui.outlook_toolbar.is_some());
                 for (item, preferred) in customize::order(&commands, app.ui.outlook_toolbar.as_deref()) {
@@ -166,9 +173,22 @@ fn toolbar_action(
     let b = Button { item: &item, drops: Vec::new() };
     let natural = button_width(&b, labelled, label_width(ui, t, &item), Sizes::of(t));
     let width = if labelled { natural.max(preferred) } else { natural };
-    if x + width + CONTROL <= right && overflow.is_empty() {
-        draw(app, ui, t, &item, labelled, button_rect(x, y, width));
-        x + width
+    let send = item.key == "compose.send";
+    let arrow_width = if send { 26.0 } else { 0.0 };
+    if x + width + arrow_width + CONTROL <= right && overflow.is_empty() {
+        let button = button_rect(x, y, width);
+        if send {
+            let capsule = button_rect(x, y, width + arrow_width).shrink2(vec2(0.0, 4.0));
+            ui.painter().rect_filled(capsule, 16, t.nav);
+        }
+        draw(app, ui, t, &item, labelled, button);
+        if send {
+            app.hit.add("composeSend", 0, button);
+            let arrow = button_rect(button.right(), y, arrow_width);
+            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(arrow).layout(egui::Layout::left_to_right(egui::Align::Center)));
+            crate::send_later::arrow(&mut child, app);
+        }
+        x + width + arrow_width
     } else {
         overflow.push(item);
         x
@@ -194,11 +214,12 @@ fn calendar_toolbar(app: &mut MailApp, ui: &mut Ui, t: &Tokens, area: Rect, righ
     let filter = Item::big_menu("calendarFilterMenu", "macFilter", "Filter", "Filter", Menu::CalendarFilter)
         .checked(!app.session.view.calendar_list && app.ui.calendar_filter != crate::calendar_view::CalendarFilter::All);
     let mut end = right;
+    let label_pickers = area.width() >= 1140.0;
     for (item, hit, reserved) in [(picker, "calendarViewMenu", 0.0), (filter, "calendarFilterMenu", 120.0)] {
-        let w = if wide { label_width(ui, t, &item) + 60.0 } else { 48.0 };
+        let w = if label_pickers { label_width(ui, t, &item) + 60.0 } else { 48.0 };
         if end - w - CONTROL >= x + reserved {
             let rect = button_rect(end - w, y, w);
-            draw(app, ui, t, &item, wide, rect);
+            draw(app, ui, t, &item, label_pickers, rect);
             app.hit.add(hit, 0, rect);
             end = rect.left();
         } else {
@@ -228,7 +249,7 @@ fn calendar_toolbar(app: &mut MailApp, ui: &mut Ui, t: &Tokens, area: Rect, righ
         format!("{} - {}", crate::dates::month_day_long(from), crate::dates::long_without_weekday(to))
     };
     // A real mailbox has no weather provider. Only the ephemeral sample has this forecast.
-    if app.services.outlook_calendar_sample && end - x > 500.0 {
+    if app.services.outlook_calendar_sample && end - x > 385.0 {
         let city = "New York, NY  8°C";
         let font = semibold(13.0);
         let width = crate::theme::text_width(ui.painter(), city, &font, 0.0, t.text) + 32.0;

@@ -9,7 +9,7 @@ use mailcraft_engine::Session;
 use serde_json::json;
 
 use crate::dialogs::{all_commands, score};
-use crate::people_view::testing::{Window, click, now, window};
+use crate::people_view::testing::{Window, click, now, selection_calendar};
 use crate::ribbon::{describe_tab, usable};
 use crate::{MailApp, Services};
 
@@ -25,7 +25,7 @@ fn app(module: &str) -> MailApp {
 /// The window a click can be made in: the sample's today (Wednesday 14 October 2026), the
 /// reminders that would lie over the grid put away, and the Calendar's week in front.
 fn calendar() -> Window {
-    let mut w = window("view.calendar");
+    let mut w = selection_calendar();
     w.state_mut().session.driver.set_auto_sync(false);
     let _ = w.state_mut().execute("ui.dismissReminder", json!({ "all": true }));
     let _ = w.state_mut().execute("view.week", json!({}));

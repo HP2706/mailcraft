@@ -1739,6 +1739,9 @@ mod tests {
 
     fn app() -> MailApp {
         let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+        // These window fixtures exercise the traditional appointment ribbon. Modern
+        // appointment and invitation tests opt into the Outlook layout explicitly.
+        app.ui.ribbon_mode = crate::ribbon::Mode::Simplified;
         app.autosave = false;
         app.session.driver.set_auto_sync(false);
         app
@@ -2361,6 +2364,28 @@ mod tests {
         bar(&mut h, w, "save");
         assert!(event_named(&h, "A modern appointment").unwrap().private);
         assert!(h.state().windows.is_empty());
+    }
+
+    #[test]
+    fn the_modern_invitation_window_responds_without_editing_as_organizer() {
+        let mut h = window(app());
+        run(&mut h, "ui.ribbonMode", json!({"value":"outlook"}));
+        let before = event_named(&h, "Q4 roadmap review").unwrap();
+        let w = open(&mut h, json!({"event":before.id}));
+        h.run_steps(12);
+        assert!(bar_rect(&h, w, "rsvp").is_some());
+        for command in ["send", "save", "discard", "delete", "invite"] {
+            assert!(bar_rect(&h, w, command).is_none(), "{command} on an invitation");
+        }
+        run(&mut h, "ui.eventWindow", json!({"window":w,"do":"send"}));
+        h.run_steps(4);
+        assert_eq!(event_named(&h, &before.title).unwrap(), before);
+        bar(&mut h, w, "rsvp");
+        click_label(&mut h, "Tentative");
+        let after = event_named(&h, &before.title).unwrap();
+        assert_eq!(crate::calendar_view::invitation(h.state(), &after), (true, Some(mailcraft_model::Response::Tentative)));
+        assert_eq!(after.show_as, mailcraft_model::ShowAs::Tentative);
+        assert_eq!((after.start, after.end), (before.start, before.end));
     }
 
     /// The bar of an appointment's window: each of its buttons acts on the appointment of that

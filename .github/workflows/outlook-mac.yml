@@ -97,6 +97,13 @@ jobs:
           name: native-mac-smoke
           path: native-mac-evidence/
           if-no-files-found: warn
+      - name: Check calendar and compose interactions
+        if: inputs.platform == 'linux-replay'
+        run: >-
+          cargo test --locked -p mailcraft-ui-egui --lib --
+          modern_grid_tests windows::tests::the_modern_
+          outlook_toolbar_can_collapse_folders_and_compose_at_a_narrow_width
+          the_time_scale_sets_the_rows_and_what_a_click_picks
       - name: Run workspace tests
         if: "!cancelled() && inputs.platform != 'linux-replay' && steps.build.outcome == 'success'"
         run: cargo test --workspace --locked --no-fail-fast
