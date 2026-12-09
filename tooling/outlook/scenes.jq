@@ -38,7 +38,7 @@ def category_page($slug;$label):
  state("calendar-day";"Show the day grid";[open_module(1),tap("calendarViewMenu";0),{click:"Day"}];".view.module == \"calendar\" and .view.calendar == \"day\""),
  state("calendar-week";"Show the week grid";[open_module(1),tap("calendarViewMenu";0),{click:"Week"}];".view.module == \"calendar\" and .view.calendar == \"week\""),
  state("calendar-month";"Show the month grid";[open_module(1),tap("calendarViewMenu";0),{click:"Month"}];".view.module == \"calendar\" and .view.calendar == \"month\""),
- state("event-editor";"Open the event editor";[open_module(1),button("ribbon";"calendar.new")];"any(.windows[];.kind==\"event\")"),
+ state("event-editor";"Open the event editor";[open_module(1),button("ribbon";"calendar.new")];"any(.windows[];.kind==\"newEvent\" and .form==\"event\")"),
  state("people";"Open People from the rail";[open_module(2)];".view.module == \"people\""),
  state("contact-editor";"Open a new contact";[open_module(2),button("ribbon";"people.new")];".dialog == \"contact\""),
  state("tasks";"Open Tasks from the rail";[open_module(3)];".view.module == \"tasks\""),

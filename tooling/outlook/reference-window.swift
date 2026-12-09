@@ -49,16 +49,33 @@ func descendants(_ roots: [AXUIElement]) -> [AXUIElement] {
 func appElement() -> AXUIElement? { app().map { AXUIElementCreateApplication($0.processIdentifier) } }
 func windowsAX() -> [AXUIElement] { appElement().map { elements($0, kAXWindowsAttribute as CFString) } ?? [] }
 
-func windowsCG() -> [[String: Any]] {
-    guard let pid = app()?.processIdentifier,
-          let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return [] }
-    return info.compactMap { row in
-        guard row[kCGWindowOwnerPID as String] as? Int32 == pid, row[kCGWindowLayer as String] as? Int == 0,
-              let id = row[kCGWindowNumber as String] as? Int,
-              let bounds = row[kCGWindowBounds as String] as? [String: NSNumber],
-              (bounds["Width"]?.doubleValue ?? 0) > 160, (bounds["Height"]?.doubleValue ?? 0) > 90 else { return nil }
-        return ["id": id, "bounds": bounds, "title": row[kCGWindowName as String] as? String ?? ""]
+// WindowServer returns front-to-back, in global points measured from the top left.
+struct ObservedWindow {
+    let id: CGWindowID
+    let bounds: CGRect
+    let title: String
+
+    var geometry: [String: CGFloat] {
+        ["X": bounds.minX, "Y": bounds.minY, "Width": bounds.width, "Height": bounds.height]
     }
+}
+
+func visibleWindows(pid: pid_t) -> [ObservedWindow] {
+    guard let rows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return [] }
+    return rows.compactMap { row in
+        guard row[kCGWindowOwnerPID as String] as? Int32 == pid, row[kCGWindowLayer as String] as? Int == 0,
+              let id = row[kCGWindowNumber as String] as? UInt32, id != kCGNullWindowID,
+              (row[kCGWindowAlpha as String] as? CGFloat ?? 1) > 0,
+              let geometry = row[kCGWindowBounds as String] as? [String: NSNumber],
+              let bounds = CGRect(dictionaryRepresentation: geometry as CFDictionary),
+              bounds.width > 160, bounds.height > 90 else { return nil }
+        return ObservedWindow(id: id, bounds: bounds, title: row[kCGWindowName as String] as? String ?? "")
+    }
+}
+
+func windowsCG() -> [[String: Any]] {
+    guard let pid = app()?.processIdentifier else { return [] }
+    return visibleWindows(pid: pid).map { ["id": $0.id, "bounds": $0.geometry, "title": $0.title] }
 }
 
 func press(_ choices: Set<String>, in nodes: [AXUIElement], roles: Set<String>) -> Bool {
@@ -76,6 +93,137 @@ func writeJSON(_ object: [String: Any]) throws {
     let data = try JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys])
     FileHandle.standardOutput.write(data)
     FileHandle.standardOutput.write(Data("\n".utf8))
+}
+
+struct CaptureFailure: Error {
+    let reason: String
+    let details: [String: Any]
+    let code: Int32
+
+    init(_ reason: String, _ details: [String: Any] = [:], code: Int32 = 1) {
+        self.reason = reason
+        self.details = details
+        self.code = code
+    }
+}
+
+struct SampledPixels {
+    let width: Int, height: Int, colors: Int
+    var json: [String: Int] { ["width": width, "height": height, "sampledColors": colors] }
+}
+
+// Inspect decoded PNG pixels before publishing the frame. Transparent shadow and rounded corners
+// cannot make an empty window count as a useful screenshot.
+func sampledPixels(_ url: URL) throws -> SampledPixels {
+    guard let source = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetType(source) as String? == "public.png",
+          let image = CGImageSourceCreateImageAtIndex(source, 0, nil), image.width > 160, image.height > 90 else {
+        throw CaptureFailure("invalid-window-png")
+    }
+    let rep = NSBitmapImageRep(cgImage: image)
+    var colors = Set<Int>()
+    for y in stride(from: 0, to: image.height, by: max(1, image.height / 100)) {
+        for x in stride(from: 0, to: image.width, by: max(1, image.width / 100)) {
+            guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB), c.alphaComponent > 0.9 else { continue }
+            colors.insert((Int(c.redComponent * 255) << 16) | (Int(c.greenComponent * 255) << 8) | Int(c.blueComponent * 255))
+        }
+    }
+    let pixels = SampledPixels(width: image.width, height: image.height, colors: colors.count)
+    guard colors.count >= 4 else { throw CaptureFailure("blank-window-png", ["pixels": pixels.json]) }
+    return pixels
+}
+
+// AX main-window bounds disambiguate normal windows belonging to one PID. A runner without
+// accessibility permission can still capture a unique window or supply its observed ID.
+func mainWindowBounds(pid: pid_t) -> CGRect? {
+    guard AXIsProcessTrusted(), let window = attribute(AXUIElementCreateApplication(pid), kAXMainWindowAttribute as CFString),
+          CFGetTypeID(window) == AXUIElementGetTypeID() else { return nil }
+    let element = window as! AXUIElement
+    guard let rawPosition = attribute(element, kAXPositionAttribute as CFString),
+          let rawSize = attribute(element, kAXSizeAttribute as CFString),
+          CFGetTypeID(rawPosition) == AXValueGetTypeID(), CFGetTypeID(rawSize) == AXValueGetTypeID() else { return nil }
+    var position = CGPoint.zero, size = CGSize.zero
+    guard AXValueGetValue(rawPosition as! AXValue, .cgPoint, &position),
+          AXValueGetValue(rawSize as! AXValue, .cgSize, &size) else { return nil }
+    return CGRect(origin: position, size: size)
+}
+
+func captureWindow(_ arguments: [String]) throws -> [String: Any] {
+    let usage = "capture --pid PID --output NEW.png [--width POINTS --height POINTS] [--window-id ID]"
+    var options: [String: String] = [:]
+    var args = arguments.makeIterator()
+    while let name = args.next() {
+        guard ["--pid", "--output", "--width", "--height", "--window-id"].contains(name),
+              options[name] == nil, let value = args.next() else { throw CaptureFailure(usage, code: 2) }
+        options[name] = value
+    }
+    guard let pid = Int32(options["--pid"] ?? ""), pid > 0, let path = options["--output"], !path.isEmpty else {
+        throw CaptureFailure(usage, code: 2)
+    }
+    func positive(_ key: String) throws -> Int? {
+        guard let value = options[key] else { return nil }
+        guard let number = Int(value), number > 0 else { throw CaptureFailure(usage, code: 2) }
+        return number
+    }
+    let width = try positive("--width"), height = try positive("--height"), requestedID = try positive("--window-id")
+    let out = URL(fileURLWithPath: path)
+    guard (width == nil) == (height == nil), out.pathExtension.lowercased() == "png" else { throw CaptureFailure(usage, code: 2) }
+    let files = FileManager.default
+    guard !files.fileExists(atPath: out.path) else { throw CaptureFailure("output-already-exists", code: 2) }
+    var evidence: [String: Any] = ["pid": pid, "capture": "macos-window", "decorations": true, "shadow": false]
+    if let width, let height { evidence["requestedPoints"] = ["width": width, "height": height] }
+    if let requestedID { evidence["requestedWindowID"] = requestedID }
+    guard CGPreflightScreenCaptureAccess() else { throw CaptureFailure("screen-recording-not-authorized", evidence, code: 3) }
+    let windows = visibleWindows(pid: pid)
+    evidence["visibleWindows"] = windows.map { ["id": $0.id, "bounds": $0.geometry] as [String: Any] }
+    var candidates = windows.filter { row in
+        (requestedID == nil || requestedID == Int(row.id)) &&
+        (width == nil || (row.bounds.width == CGFloat(width ?? 0) && row.bounds.height == CGFloat(height ?? 0)))
+    }
+    if candidates.count > 1, requestedID == nil, let main = mainWindowBounds(pid: pid) {
+        candidates = candidates.filter { $0.bounds == main }
+        evidence["selection"] = "accessibility-main-window"
+    } else {
+        evidence["selection"] = requestedID == nil ? "unique-visible-window" : "requested-window-id"
+    }
+    guard candidates.count == 1, let window = candidates.first else {
+        throw CaptureFailure(candidates.isEmpty ? "no-matching-visible-window" : "multiple-matching-windows-specify-window-id", evidence)
+    }
+    evidence["windowID"] = window.id
+    evidence["bounds"] = window.geometry
+    // NSScreen uses bottom-left points, WindowServer uses top-left points. CGDisplayBounds gives
+    // the latter for the exact display associated with each backing scale.
+    let displays = NSScreen.screens.compactMap { screen -> (CGFloat, CGFloat)? in
+        guard let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { return nil }
+        let visible = CGDisplayBounds(CGDirectDisplayID(number.uint32Value)).intersection(window.bounds)
+        guard !visible.isNull && !visible.isEmpty else { return nil }
+        return (visible.width * visible.height, screen.backingScaleFactor)
+    }
+    guard let display = displays.max(by: { $0.0 < $1.0 }) else { throw CaptureFailure("window-outside-displays", evidence) }
+    let scale = display.1
+    evidence["backingScale"] = scale
+    let tmp = out.deletingLastPathComponent().appendingPathComponent(".capture-" + UUID().uuidString + ".png")
+    defer { try? files.removeItem(at: tmp) }
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+    process.arguments = ["-x", "-o", "-t", "png", "-l" + String(window.id), tmp.path]
+    try process.run()
+    process.waitUntilExit()
+    guard process.terminationStatus == 0 else { throw CaptureFailure("screencapture-failed", evidence) }
+    guard visibleWindows(pid: pid).contains(where: { $0.id == window.id && $0.bounds == window.bounds }) else {
+        throw CaptureFailure("window-changed-during-capture", evidence)
+    }
+    let pixels: SampledPixels
+    do { pixels = try sampledPixels(tmp) } catch let failure as CaptureFailure {
+        throw CaptureFailure(failure.reason, evidence.merging(failure.details) { _, value in value })
+    }
+    evidence["pixels"] = pixels.json
+    guard pixels.width == Int((window.bounds.width * scale).rounded()), pixels.height == Int((window.bounds.height * scale).rounded()) else {
+        throw CaptureFailure("pixels-disagree-with-window-bounds-and-scale", evidence)
+    }
+    try files.moveItem(at: tmp, to: out)
+    evidence["status"] = "captured"
+    evidence["file"] = out.lastPathComponent
+    return evidence
 }
 
 let args = Array(CommandLine.arguments.dropFirst())
@@ -105,7 +253,7 @@ case "inspect":
     if let menus {
         menuNames = elements(menus as! AXUIElement, kAXChildrenAttribute as CFString).compactMap { describe($0)["title"] }
     } else { menuNames = [] }
-    try writeJSON(["accessibilityTrusted": AXIsProcessTrusted(), "screenCaptureAuthorized": CGPreflightScreenCaptureAccess(),
+    try writeJSON(["pid": app()?.processIdentifier ?? 0, "accessibilityTrusted": AXIsProcessTrusted(), "screenCaptureAuthorized": CGPreflightScreenCaptureAccess(),
                    "requestedAppearance": UserDefaults.standard.string(forKey: "AppleInterfaceStyle") ?? "Light",
                    "windows": windowsCG(), "controls": descendants(windowsAX()).map(describe), "menus": menuNames])
 case "skip":
@@ -130,17 +278,17 @@ case "reading":
         print("Reading category unavailable."); exit(1)
     }
 case "pixels":
-    guard let file = args.last, let img = NSImage(contentsOfFile: file),
-          let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
-          rep.pixelsWide > 160 && rep.pixelsHigh > 90 else { exit(1) }
-    var colors = Set<Int>()
-    for y in stride(from: 0, to: rep.pixelsHigh, by: max(1, rep.pixelsHigh/100)) {
-        for x in stride(from: 0, to: rep.pixelsWide, by: max(1, rep.pixelsWide/100)) {
-            guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { continue }
-            colors.insert((Int(c.redComponent*255)<<16) | (Int(c.greenComponent*255)<<8) | Int(c.blueComponent*255))
-        }
+    guard args.count == 2, let pixels = try? sampledPixels(URL(fileURLWithPath: args[1])) else { exit(1) }
+    try writeJSON(pixels.json)
+case "capture":
+    do {
+        try writeJSON(captureWindow(Array(args.dropFirst())))
+    } catch let problem as CaptureFailure {
+        try writeJSON(problem.details.merging(["status": "unavailable", "reason": problem.reason]) { _, new in new })
+        exit(problem.code)
+    } catch {
+        try writeJSON(["status": "unavailable", "reason": error.localizedDescription])
+        exit(1)
     }
-    print("\(URL(fileURLWithPath: file).lastPathComponent): \(rep.pixelsWide)×\(rep.pixelsHigh), \(colors.count) sampled colors")
-    if colors.count < 4 { exit(1) }
 default: exit(2)
 }

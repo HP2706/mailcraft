@@ -17,7 +17,8 @@ sw_vers > "$out/os.txt"
 curl --fail --location --silent --show-error --retry 2 --max-time 300 --proto '=https' --proto-redir '=https' --output "$pkg" "$source_url"
 pkgutil --check-signature "$pkg" > "$out/package-signature.txt"
 grep -Eq '^[[:space:]]*1\. Developer ID Installer: Microsoft Corporation \(UBF8T346G9\)' "$out/package-signature.txt"
-grep -Eq 'Status: signed by a( certificate)? trusted by (Mac OS X|macOS)' "$out/package-signature.txt"
+grep -Fq 'Status: signed by a developer certificate issued by Apple for distribution' "$out/package-signature.txt"
+grep -Fq 'Notarization: trusted by the Apple notary service' "$out/package-signature.txt"
 sudo installer -pkg "$pkg" -target / > "$out/install.txt"
 codesign --verify --strict -R='anchor apple generic and certificate leaf[subject.OU] = "UBF8T346G9" and identifier "com.microsoft.Outlook"' "$app"
 codesign -dv --verbose=2 "$app" 2> "$out/app-signature.txt"
@@ -30,11 +31,11 @@ swiftc tooling/outlook/reference-window.swift -o "$helper"
 trap '"$helper" quit >/dev/null 2>&1 || true' EXIT
 
 capture() {
-    local state=$1 wid
+    local state=$1 wid pid
     "$helper" inspect > "$out/$state.json"
     wid=$(jq -er '.windows[0].id' "$out/$state.json") || { echo "$state: no visible Outlook window" >> "$out/probe.txt"; return 1; }
-    /usr/sbin/screencapture -x -o -l"$wid" "$out/$state.png" 2>> "$out/probe.txt" || return 1
-    "$helper" pixels "$out/$state.png" >> "$out/probe.txt"
+    pid=$(jq -er '.pid' "$out/$state.json") || return 1
+    "$helper" capture --pid "$pid" --window-id "$wid" --output "$out/$state.png" > "$out/$state-capture.json"
 }
 
 launch() {
