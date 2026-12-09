@@ -16,7 +16,8 @@
 //! window is 1440×900 pt at 2× (override with `{"width": w, "height": h}` and `{"scale": s}` on
 //! any line; `{"scale": 1}` is a screen at 100 %, where the fonts' hinting shows) and opens the
 //! sample mailbox, as of a fixed Wednesday afternoon so shots compare, unless the first line is
-//! `{"empty": true}`. `{"overlayScrollBars": true}` (or `false`) on any line selects the Mac overlay style
+//! `{"empty": true}`. A script with `{"mailboxFixture":"outlook-inbox"}` uses the sanitized
+//! inbox comparison mailbox. `{"overlayScrollBars": true}` (or `false`) on any line selects the Mac overlay style
 //! (or the usual style elsewhere) for the Mail, People and Tasks lists, whatever the computer
 //! the shot is taken on. The computer is in UTC unless a line says where it is (`{"zone":
 //! "America/Chicago"}`: the calendar is then shown in that zone, and `view.timeZone` can show it
@@ -118,6 +119,9 @@
 //! other word: none) has the system refuse them for that reason from that line on, as File ›
 //! Options then says, and `{"host": {"unfocused": true}}` has the window be one that isn't in
 //! front, so that new mail is told of.
+
+#[path = "ui_shot/outlook_inbox.rs"]
+mod outlook_inbox;
 
 use std::collections::VecDeque;
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -730,6 +734,8 @@ fn main() {
     let offset = zone.map_or(0, |zone| zone.offset_at(NOW));
     let mailbox = if lines.first().is_some_and(|l| l.get("empty").is_some()) {
         mailcraft_model::Mailbox::with_local_account("", "")
+    } else if lines.iter().any(|line| line["mailboxFixture"] == "outlook-inbox") {
+        outlook_inbox::mailbox(NOW)
     } else {
         mailcraft_engine::sample::mailbox(NOW, offset)
     };
