@@ -66,7 +66,7 @@ crates/engine/src/cmd/react.rs 1  # a reaction made here
 crates/engine/src/cmd/rules_remote.rs 1  # a server rule's change as sent (not a message's)
 crates/engine/src/cmd/unsubscribe.rs 1  # an unsubscribe message made here
 crates/engine/src/sample.rs 1  # the sample mailbox
-crates/ui-egui/examples/ui_shot/outlook_inbox.rs 3  # construct three synthetic message bodies for the sanitized Outlook comparison
+crates/ui-egui/examples/ui_shot/outlook_inbox.rs 2  # construct two synthetic message bodies for the sanitized Outlook comparison
 crates/engine/src/undo.rs 1  # undo puts a body back whole
 crates/html/src/text.rs 1  # a quote piece's own text (not a message's)
 crates/mime/src/message.rs 2  # the type itself; the field's type

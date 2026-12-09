@@ -10,18 +10,23 @@ const ORIGINAL: &str = "project-review@studio.example.test";
 // The inbox comparison can select this message without relying on folder allocation order.
 const REPLY_ID: u64 = 101;
 
-const REVIEW: &str = r#"<p>Hi Taylor,</p>
-<p>Here are the notes from our review.</p>
-<p>The team reviewed the latest designs and agreed on the next steps.</p>
-<p>Please bring the updated draft to our next meeting.</p>
-<br><p>We can review the new layout together tomorrow.</p>
-<br><p>Studio design brief</p>
-<p>Thanks, Morgan</p>
-<hr>
-<p>From: Taylor<br>Subject: Project review</p>
-<br><p>Hi Morgan,</p>
-<p>The new draft is ready for review.</p>
-<br><p>Sent from Outlook for Mac</p>"#;
+// The reference shows one HTML message with the previous email quoted in its body.
+// Paragraph spacing belongs to the message, just as in an imported rich-text email.
+const REVIEW: &str = r#"<div style="font-size:14px">
+<p>Hi Taylor,</p>
+<p style="margin-top:19px">Here are the notes from our review.</p>
+<p style="margin-top:20px">The team reviewed the latest designs and agreed on the next steps.</p>
+<p style="margin-top:22px">Please bring the updated draft to our next meeting.</p>
+<p style="margin-top:65px">We can review the new layout together tomorrow.</p>
+<p style="margin-top:58px">Studio design brief</p>
+<p style="margin-top:19px">Thanks, Morgan</p>
+<hr width="98%">
+<p>From: Taylor</p>
+<p style="margin-top:10px">Subject: Project review</p>
+<p style="margin-top:38px">Hi Morgan,</p>
+<p style="margin-top:25px">The new draft is ready for review.</p>
+<p style="margin-top:46px">Sent from Outlook for Mac</p>
+</div>"#;
 
 pub(super) fn mailbox(now: i64) -> Mailbox {
     let mut mailbox = Mailbox::with_local_account("Taylor", STUDIO);
@@ -67,20 +72,6 @@ pub(super) fn mailbox(now: i64) -> Mailbox {
             .unwrap();
     }
 
-    mailbox
-        .add_message(Message {
-            folder: sent,
-            message_id: ORIGINAL.into(),
-            from: taylor.clone(),
-            to: vec![morgan.clone()],
-            subject: "Project review".into(),
-            date: now - 7_200,
-            received: now - 7_200,
-            read: true,
-            body: Body { text: "Hi Morgan,\n\nThe new draft is ready for review.\n\nSent from Outlook for Mac".into(), html: None },
-            ..Default::default()
-        })
-        .unwrap();
     mailbox
         .add_message(Message {
             id: REPLY_ID,
