@@ -81,7 +81,7 @@ fn the_flag_stays_on_the_senders_line_in_a_tighter_row() {
     harness.run_steps(3);
     let flag = harness.state().hit.rect("messageFlag", row.id).unwrap_or_else(|| panic!("no flag on row {}", row.id));
     let lift = tightening(true, false) / 2.0;
-    assert!((flag.center().y - (rect.min.y + SENDER_Y - lift)).abs() < 0.01, "{flag:?} {rect:?}");
+    assert!((flag.center().y - (rect.min.y + (SENDER_Y - lift).max(QUICK_TARGET.y / 2.0))).abs() < 0.01, "{flag:?} {rect:?}");
     assert!(flag.min.y >= rect.min.y && flag.max.y <= rect.max.y, "inside its row: {flag:?} {rect:?}");
 }
 
@@ -122,7 +122,7 @@ fn the_flag_stays_on_the_senders_line_in_a_classic_light_row() {
         harness.run_steps(3);
         let flag = harness.state().hit.rect("messageFlag", row.id).unwrap_or_else(|| panic!("no flag on row {}", row.id));
         let lift = row_tightening(tight, true, false) / 2.0;
-        assert!((flag.center().y - (rect.min.y + SENDER_Y - lift)).abs() < 0.01, "{flag:?} {rect:?}");
+        assert!((flag.center().y - (rect.min.y + (SENDER_Y - lift).max(QUICK_TARGET.y / 2.0))).abs() < 0.01, "{flag:?} {rect:?}");
         assert!(flag.min.y >= rect.min.y && flag.max.y <= rect.max.y, "inside its row: {flag:?} {rect:?}");
     }
 }

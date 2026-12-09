@@ -77,7 +77,7 @@ fn rendered_cells_align_with_headers_and_the_scrollbar_stays_on_screen() {
             assert!((body.max.x - head.max.x - 4.0).abs() < 0.1);
         }
         let scrollbar = w.state().hit.rect("listScroll", 0).unwrap();
-        let sort = w.state().hit.rect("listSort", 1).unwrap();
+        let sort = w.state().hit.rect("listSort", 0).unwrap();
         assert!(scrollbar.max.x <= sort.max.x + 50.0, "{scrollbar:?} outside {sort:?}");
     };
     check(&w);

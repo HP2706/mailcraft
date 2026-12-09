@@ -2755,7 +2755,7 @@ fn classic_big(app: &mut MailApp, ui: &mut Ui, item: &Item) {
 }
 
 /// A small button of the classic layout. The icon keeps its tooltip even without a visible label.
-pub(crate) fn classic_small(app: &mut MailApp, ui: &mut Ui, item: &Item, labelled: bool, width: Option<f32>) {
+pub(crate) fn classic_small(app: &mut MailApp, ui: &mut Ui, item: &Item, labelled: bool, width: Option<f32>, hit_kind: &'static str) {
     let name = item.name();
     let label = labelled.then_some(name.as_str());
     let on = usable(app, ui.ctx(), item) && !item.pending;
@@ -2765,7 +2765,7 @@ pub(crate) fn classic_small(app: &mut MailApp, ui: &mut Ui, item: &Item, labelle
         None => small_frame(ui, item.icon, label, on, item.checked, menu),
     };
     resp.widget_info(|| item.widget_info(on));
-    app.hit.add("ribbon", hit_id(item.key), resp.rect);
+    app.hit.add(hit_kind, hit_id(item.key), resp.rect);
     match (&item.command, item.menu) {
         (_, Some(Menu::RecentAttachments)) => {
             let resp = menu_tooltip(app, resp, item, on);
@@ -2798,7 +2798,7 @@ fn show_classic_menu(app: &mut MailApp, resp: egui::Response, menu: Menu, on: bo
 }
 
 /// The values of an Outlook-style font or size picker, using the selection or the typing style.
-pub(crate) fn classic_picker(app: &mut MailApp, ui: &mut Ui, item: &Item, menu: Menu, width: f32) {
+pub(crate) fn classic_picker(app: &mut MailApp, ui: &mut Ui, item: &Item, menu: Menu, width: f32, hit_kind: &'static str) {
     let look = look_now(app);
     let value = match menu {
         Menu::Font => match look.font {
@@ -2824,7 +2824,7 @@ pub(crate) fn classic_picker(app: &mut MailApp, ui: &mut Ui, item: &Item, menu: 
     paint_clipped(ui.painter(), pos2(field.min.x + 6.0, field.center().y), width - 20.0, &value, regular(11.5), color);
     drop_mark(ui, pos2(field.max.x - 9.0, field.center().y), color);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, on, item.name()));
-    app.hit.add("ribbon", hit_id(item.key), rect);
+    app.hit.add(hit_kind, hit_id(item.key), rect);
     let resp = menu_tooltip(app, resp, item, on);
     show_classic_menu(app, resp, menu, on);
 }
@@ -2838,9 +2838,9 @@ fn classic_cells(app: &mut MailApp, ui: &mut Ui, group: &Group, items: &[&Item],
                 ui.horizontal(|ui| {
                     for item in row {
                         if let Some((menu, width)) = fit::picker(item, stage) {
-                            classic_picker(app, ui, item, menu, width);
+                            classic_picker(app, ui, item, menu, width, "ribbon");
                         } else {
-                            classic_small(app, ui, item, false, Some(fit::packed_icon_width(item, stage)));
+                            classic_small(app, ui, item, false, Some(fit::packed_icon_width(item, stage)), "ribbon");
                         }
                     }
                 });
@@ -2854,7 +2854,7 @@ fn classic_cells(app: &mut MailApp, ui: &mut Ui, group: &Group, items: &[&Item],
             Cell::Column(column) => stack(ui, |ui| {
                 for item in column {
                     let labelled = fit::show_label(stage);
-                    classic_small(app, ui, item, labelled, None);
+                    classic_small(app, ui, item, labelled, None, "ribbon");
                 }
             }),
         }

@@ -115,6 +115,9 @@ fn compact_inline_controls_change_the_draft_in_place() {
     let mut h = writing();
     let bar = h.state().hit.rect("composeFormatBar", 0).expect("inline format controls");
     let bold = h.get_all_by_label("Bold").map(|node| node.rect()).find(|rect| bar.contains(rect.center())).expect("inline Bold");
+    let key = crate::ribbon::hit_id("format.bold");
+    assert_eq!(h.state().hit.rect("composeFormat", key), Some(bold));
+    assert!(h.state().hit.rect("ribbon", key).is_none_or(|r| !bar.contains(r.center())));
     crate::people_view::testing::click(&mut h, bold.center(), egui::PointerButton::Primary, 1);
     assert!(crate::ribbon::look_now(h.state()).bold);
     for (name, field) in [("Cc", "cc"), ("Bcc", "bcc")] {

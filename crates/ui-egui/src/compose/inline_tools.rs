@@ -65,9 +65,9 @@ pub(super) fn format_bar(app: &mut MailApp, ui: &mut Ui) {
             for key in keys {
                 let Some(item) = tab.items().find(|item| item.key == key) else { continue };
                 match item.menu {
-                    Some(Menu::Font) => ribbon::classic_picker(app, ui, item, Menu::Font, if wide { 100.0 } else { 72.0 }),
-                    Some(Menu::FontSize) => ribbon::classic_picker(app, ui, item, Menu::FontSize, 44.0),
-                    _ => ribbon::classic_small(app, ui, item, false, Some(24.0)),
+                    Some(Menu::Font) => ribbon::classic_picker(app, ui, item, Menu::Font, if wide { 100.0 } else { 72.0 }, "composeFormat"),
+                    Some(Menu::FontSize) => ribbon::classic_picker(app, ui, item, Menu::FontSize, 44.0, "composeFormat"),
+                    _ => ribbon::classic_small(app, ui, item, false, Some(24.0), "composeFormat"),
                 }
             }
         });

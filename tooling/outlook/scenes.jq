@@ -21,7 +21,7 @@ def reader: tap("message";13);
 def settings: [tap("outlookToolbarMenu";0),{click:"Settings"}];
 def category_page($slug;$label):
   state("settings-"+$slug; "Open "+$label+" from Settings";
-        settings+[{click:$label}]; ".ui.backstage and .ui.backstagePage == "+("settings/"+$slug|tojson));
+        settings+[{method:"ui.click",params:{kind:"settingsCategory"},hitKey:("settings/"+$slug)}]; ".ui.backstage and .ui.backstagePage == "+("settings/"+$slug|tojson));
 [
  state("inbox";"Select a conversation and read it";[reader,{method:"ui.move",params:{x:100,y:12}},{steps:30}];".view.module == \"mail\" and (.selection.messages | index(13) != null)"),
  state("new-mail";"Create a message with the keyboard";[shortcut("N")];".composing == true"),

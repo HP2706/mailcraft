@@ -21,7 +21,7 @@ const RAIL_W: f32 = 48.0;
 const RAIL_PITCH: f32 = 48.0;
 
 /// A folder's row.
-const ROW_H: f32 = 28.0;
+pub(crate) const ROW_H: f32 = 28.0;
 /// Folder names and counts are 9 pt, the Favorites and account headings 11 pt.
 const NAME_SIZE: f32 = 13.0;
 const HEADING_SIZE: f32 = 14.667;

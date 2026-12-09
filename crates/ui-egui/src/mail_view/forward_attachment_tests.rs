@@ -19,9 +19,12 @@ const MOCKUPS: &str = "Homepage mockups, round three";
 
 type Window = egui_kittest::Harness<'static, MailApp>;
 
-fn window() -> Window {
+fn window(simplified: bool) -> Window {
     let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
+    if simplified {
+        app.execute("ui.ribbonMode", json!({"value":"simplified"})).unwrap();
+    }
     app.session.driver.set_auto_sync(false);
     let mut harness = egui_kittest::Harness::builder()
         .with_accessibility_check(false)
@@ -85,7 +88,7 @@ fn forwards_as_attachment(harness: &Window, id: Id) -> bool {
 
 #[test]
 fn the_right_click_menu_has_it_after_forward() {
-    let mut harness = window();
+    let mut harness = window(false);
     let id = mockups(&harness);
     let row = harness.state().hit.rect("message", id).unwrap_or_else(|| panic!("no row for {id}")).center();
     press(&mut harness, row, egui::PointerButton::Secondary);
@@ -101,7 +104,7 @@ fn the_right_click_menu_has_it_after_forward() {
 
 #[test]
 fn forwards_drop_down_and_its_key_have_it() {
-    let mut harness = window();
+    let mut harness = window(true);
     let id = mockups(&harness);
     harness.state_mut().execute("mail.select", json!({"id": id})).unwrap();
     harness.run_steps(3);
@@ -125,7 +128,7 @@ fn forwards_drop_down_and_its_key_have_it() {
 /// window had without them is left as it was).
 #[test]
 fn what_forward_as_attachment_adds_has_names() {
-    let mut harness = window();
+    let mut harness = window(true);
     let id = mockups(&harness);
     let before = harness.unnamed_widgets();
     let added = |h: &Window| h.unnamed_widgets().into_iter().filter(|w| !before.contains(w)).collect::<Vec<_>>();
@@ -171,7 +174,7 @@ fn a_message_that_will_never_download_is_refused_not_waited_for() {
 /// `▾` and Ctrl+Alt+F each open one new message with every one of them attached.
 #[test]
 fn with_several_selected_each_way_attaches_them_all() {
-    let mut harness = window();
+    let mut harness = window(true);
     let subject = |h: &Window, s: &str| h.state().session.mailbox.messages.values().find(|m| m.subject == s).unwrap().id;
     let ids = [MOCKUPS, "Q4 roadmap review moved to Thursday", "Your October invoice is ready"].map(|s| subject(&harness, s));
     let all_attached = |h: &Window| {

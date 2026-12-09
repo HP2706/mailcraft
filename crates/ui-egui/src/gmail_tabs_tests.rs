@@ -86,22 +86,33 @@ fn the_categories_are_folders_until_tabs_are_chosen() {
 /// Tab reaches a tab, the arrow keys go to the next, and Enter chooses it.
 #[test]
 fn a_tab_is_reached_and_chosen_with_the_keyboard() {
-    let (mut harness, inbox) = gmail_window();
-    harness.state_mut().execute("view.gmailCategories", json!({"value": "tabs"})).unwrap();
-    harness.run_steps(3);
-    harness.get_by_role_and_label(Role::Tab, "Social, 1 unread").focus();
-    harness.run_steps(2);
-    harness.key_press(egui::Key::ArrowRight);
-    harness.run_steps(2);
-    harness.key_press(egui::Key::Enter);
-    harness.run_steps(3);
-    assert_eq!(harness.state().session.view.gmail, Some((inbox, GmailCategory::Promotions)));
-    assert_eq!(mailcraft_engine::gmail::in_view(&harness.state().session), Some(GmailCategory::Promotions));
-    harness.key_press(egui::Key::ArrowLeft);
-    harness.run_steps(2);
-    harness.key_press(egui::Key::Space);
-    harness.run_steps(3);
-    assert_eq!(harness.state().session.view.gmail, Some((inbox, GmailCategory::Social)));
+    for mode in [crate::ribbon::Mode::Outlook, crate::ribbon::Mode::Classic] {
+        let (mut harness, inbox) = gmail_window();
+        harness.state_mut().execute("ui.ribbonMode", json!({"value": mode.code()})).unwrap();
+        harness.set_size(egui::vec2(740.0, 800.0));
+        harness.state_mut().execute("view.gmailCategories", json!({"value": "tabs"})).unwrap();
+        harness.run_steps(3);
+        let social = harness.get_by_role_and_label(Role::Tab, "Social, 1 unread");
+        let promotions = harness.get_by_role_and_label(Role::Tab, "Promotions, 1 unread");
+        assert!(promotions.rect().top() > social.rect().top(), "Promotions wraps below Social in {mode:?}");
+        harness.get_by_role_and_label(Role::Tab, "Primary, 1 unread").focus();
+        harness.run_steps(2);
+        harness.key_press(egui::Key::Tab);
+        harness.run_steps(2);
+        assert!(harness.get_by_role_and_label(Role::Tab, "Social, 1 unread").is_focused());
+        harness.key_press(egui::Key::ArrowRight);
+        harness.run_steps(2);
+        assert!(harness.get_by_role_and_label(Role::Tab, "Promotions, 1 unread").is_focused());
+        harness.key_press(egui::Key::Enter);
+        harness.run_steps(3);
+        assert_eq!(harness.state().session.view.gmail, Some((inbox, GmailCategory::Promotions)));
+        assert_eq!(mailcraft_engine::gmail::in_view(&harness.state().session), Some(GmailCategory::Promotions));
+        harness.key_press(egui::Key::ArrowLeft);
+        harness.run_steps(2);
+        harness.key_press(egui::Key::Space);
+        harness.run_steps(3);
+        assert_eq!(harness.state().session.view.gmail, Some((inbox, GmailCategory::Social)));
+    }
 }
 
 /// Only over the list of a Gmail Inbox with categories: not over another folder's, nor another

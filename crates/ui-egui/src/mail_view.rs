@@ -764,6 +764,7 @@ fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
     // What is drawn selected (#503).
     let drawn = drawn_selection(app, &rows);
     let outer = ui.available_rect_before_wrap();
+    app.hit.add("messageListViewport", 0, outer);
     // Page Up and Page Down move by the rows that fit (#426).
     app.list_page_rows = ((outer.height() / row_h).floor() as usize).max(1);
     let lane = scroll_lane(outer);
@@ -1149,7 +1150,7 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
         ui.ctx().animate_value_with_time(ui.scope_id().with(("messageEmptyDrop", key, lines)), drop, ease)
     };
     let lift = row_tightening(app.session.prefs.tight_spacing, t.dense, one) / 2.0 - drop;
-    let (line1, line2) = if one { (line1, line2) } else { (line1 - lift, line2 - lift) };
+    let (line1, line2) = if one { (line1, line2) } else { ((line1 - lift).max(rect.min.y + QUICK_TARGET.y / 2.0), line2 - lift) };
     // The unread dot (8.5..15.5 from the row's edge) extends a few points past `strip` (0..12), so
     // clicking or hovering its right half works as the read switch too while staying clear of a
     // conversation's arrow (17..29, #2475).
@@ -2147,9 +2148,11 @@ mod tests {
         assert!((up.min.x - rows[0].1.max.x - SCROLL_GAP).abs() < 0.01 && (up.width() - SCROLL_TRACK).abs() < 0.01 && up.max.y < down.min.y);
         let (row, was) = rows[5].clone();
         click_at(&mut harness, down.center());
-        assert_eq!(at(&harness, "message", row.id).min.y, was.min.y - ROW_H);
+        // The list scrolls by a half-point row. Layout rounds the viewport origin to a physical pixel.
+        let half_pixel = 0.5 / harness.ctx.pixels_per_point();
+        assert!((at(&harness, "message", row.id).min.y - (was.min.y - ROW_H)).abs() <= half_pixel);
         click_at(&mut harness, down.center());
-        assert_eq!(at(&harness, "message", row.id).min.y, was.min.y - 2.0 * ROW_H);
+        assert!((at(&harness, "message", row.id).min.y - (was.min.y - 2.0 * ROW_H)).abs() <= half_pixel);
         for _ in 0..4 {
             click_at(&mut harness, up.center());
         }
@@ -2339,6 +2342,8 @@ mod tests {
     #[test]
     fn arranged_by_size_each_row_says_its_size() {
         let mut a = app();
+        // This case exercises every size label; the narrow-list case below checks when it gives way.
+        a.ui.list_width = 400.0;
         // Of a Microsoft account's message only the start is here; another has the mark of a
         // message too large to download, which any sender could have written.
         let ids: Vec<Id> = a.session.rows().iter().map(|row| row.id).collect();

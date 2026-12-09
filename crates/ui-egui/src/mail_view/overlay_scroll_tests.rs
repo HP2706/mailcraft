@@ -73,7 +73,7 @@ fn rows_reach_the_lists_right_edge_and_there_are_no_arrows() {
     assert_eq!(kept.min.x, full.min.x);
     assert!((full.max.x - kept.max.x - SCROLL_LANE).abs() < 0.01, "{kept:?} {full:?}");
     // The header's arrangement moves out with them.
-    let sort = |h: &Window| h.state().hit.rect("listSort", 1).unwrap();
+    let sort = |h: &Window| h.state().hit.rect("listSort", 0).unwrap();
     assert!((sort(&overlay).max.x - sort(&lane).max.x - SCROLL_LANE).abs() < 0.01);
     // The list scrolls, with the lane's arrows in one window and none in the other.
     assert!(lane.state().hit.rect("listScroll", 0).is_some() && lane.state().hit.rect("listScroll", 1).is_some());

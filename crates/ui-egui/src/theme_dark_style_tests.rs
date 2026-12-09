@@ -58,7 +58,10 @@ fn the_window_shows_the_style_in_dark_only_with_the_accent_and_high_contrast() {
     let ctx = egui::Context::default();
     a.execute("ui.theme", json!({"value": "dark"})).unwrap();
     let neutral = shown(&mut a, &ctx);
-    assert_eq!(neutral.canvas, Tokens::dark().canvas);
+    assert_eq!(neutral.canvas, egui::Color32::from_rgb(0x30, 0x29, 0x20));
+    a.execute("ui.ribbonMode", json!({"value": "simplified"})).unwrap();
+    assert_eq!(shown(&mut a, &ctx).canvas, Tokens::dark().canvas);
+    a.execute("ui.ribbonMode", json!({"value": "outlook"})).unwrap();
 
     a.execute("ui.darkStyle", json!({"value": "blue"})).unwrap();
     let blue = shown(&mut a, &ctx);

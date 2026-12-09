@@ -1027,8 +1027,19 @@ fn main() {
         // A click on what has this label, the last one (in front): `{"click": "Find"}`.
         if let Some(label) = l.get("click").and_then(|v| v.as_str()) {
             use egui_kittest::kittest::Queryable;
-            harness.query_all_by_label(label).last().expect("something with that label").click();
-            step_n(&mut harness, 2);
+            // Menus can open a second layer. The modal's layout and accessibility
+            // tree are published after the frame that handles the activating click.
+            let mut clicked = false;
+            for _ in 0..24 {
+                if let Some(node) = harness.query_all_by_label(label).last() {
+                    node.click();
+                    clicked = true;
+                    break;
+                }
+                step(&mut harness);
+            }
+            assert!(clicked, "no visible control labeled {label:?}");
+            step_n(&mut harness, 4);
         }
         // A visible accessibility landmark distinguishes an open popup from a click that missed.
         if let Some(label) = l.get("expectLabel").and_then(|v| v.as_str()) {
@@ -1080,7 +1091,13 @@ fn main() {
                 std::thread::sleep(std::time::Duration::from_millis(16));
             }
         } else if let Some(m) = l.get("method").and_then(|v| v.as_str()) {
-            let (req, reply) = ControlRequest::new(m, l.get("params").cloned().unwrap_or_default());
+            let mut params = l.get("params").cloned().unwrap_or_default();
+            if let Some(key) = l.get("hitKey").and_then(|v| v.as_str()) {
+                // jq may round numeric IDs above 2^53. Resolve the same stable key the
+                // real widget registers, then use the normal pointer-input pipeline.
+                params["id"] = mailcraft_ui_egui::ribbon::hit_id(key).into();
+            }
+            let (req, reply) = ControlRequest::new(m, params);
             let req = match l.get("agent") {
                 Some(a) => req.from_agent(mailcraft_ui_egui::control::agent_allow(a)),
                 None => req,

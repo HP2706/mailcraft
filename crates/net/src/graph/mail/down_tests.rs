@@ -53,7 +53,8 @@ fn the_folders_come_first_then_the_newest_page_of_every_folder_then_the_rest() {
     let projects = server.state().add_folder("Projects", None);
     {
         let mut state = server.state();
-        state.mailbox.generate(&inbox, 250, NOW);
+        let ids = state.mailbox.generate(&inbox, 250, NOW);
+        state.mailbox.update(&ids[0], |message| message.inference_classification = mailcraft_model::InboxClass::Other);
         state.mailbox.generate(&archive, 150, NOW);
         state.mailbox.generate(&projects, 5, NOW);
     }
@@ -74,6 +75,8 @@ fn the_folders_come_first_then_the_newest_page_of_every_folder_then_the_rest() {
     assert_eq!(inbox_messages.len(), 250);
     assert!(inbox_messages.windows(2).all(|w| w[0].received >= w[1].received));
     assert_eq!(inbox_messages[0].subject, "Message 0");
+    assert_eq!(inbox_messages[0].inference_classification, Some(mailcraft_model::InboxClass::Other));
+    assert!(inbox_messages[1..].iter().all(|message| message.inference_classification == Some(mailcraft_model::InboxClass::Focused)));
     assert_eq!(inbox_messages[0].server.folder, inbox);
     let progress = pieces.iter().filter_map(|p| p.progress.as_ref()).find(|p| p.folder == inbox).unwrap();
     assert_eq!(progress.total, 250);

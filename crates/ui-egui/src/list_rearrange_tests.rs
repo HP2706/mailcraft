@@ -76,10 +76,10 @@ fn press_end(h: &mut Harness<'static, MailApp>) {
     h.run_steps(3);
 }
 
-/// The message list's own top and bottom edge: under its header, above the status bar.
+/// The drawable viewport between the list header and the bottom of its pane.
 fn list_edges(h: &Harness<'static, MailApp>) -> (f32, f32) {
-    let top = h.state().hit.rect("listSort", 0).map_or(0.0, |r| r.max.y);
-    (top, HEIGHT - crate::chrome::STATUS_BAR_H)
+    let viewport = h.state().hit.rect("messageListViewport", 0).expect("message list viewport");
+    (viewport.top(), viewport.bottom())
 }
 
 /// The row of `id` is drawn whole inside the list.

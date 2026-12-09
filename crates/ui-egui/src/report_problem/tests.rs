@@ -133,7 +133,9 @@ fn window(a: MailApp) -> egui_kittest::Harness<'static, MailApp> {
 }
 
 /// [`window`], `height` high.
-fn window_of(a: MailApp, height: f32) -> egui_kittest::Harness<'static, MailApp> {
+fn window_of(mut a: MailApp, height: f32) -> egui_kittest::Harness<'static, MailApp> {
+    // The Mac Help menu opens this tab. The report itself still requires a user click.
+    a.execute("ui.tab", json!({"tab":"Help"})).unwrap();
     let mut h =
         egui_kittest::Harness::builder().with_accessibility_check(false).allow_missing_glyphs().with_size(egui::vec2(1280.0, height)).build_ui_state(
             |ui, app: &mut MailApp| {

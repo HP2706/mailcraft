@@ -2195,7 +2195,7 @@ fn header(app: &mut MailApp, ui: &mut Ui) {
     let mut end = r.right() - 16.0;
     if app.ui.ribbon_mode == crate::ribbon::Mode::Outlook && r.width() > 270.0 {
         let rect = Rect::from_min_size(pos2(end - 70.0, r.center().y - 14.0), vec2(70.0, 28.0));
-        let button = ui.put(rect, egui::Button::new(tl!("View")));
+        let button = ui.place(rect, egui::Button::new(tl!("View")));
         app.hit.add("calendarViewMenu", 0, rect);
         egui::Popup::menu(&button).show(|ui| {
             let mode = app.session.view.calendar;
@@ -4557,10 +4557,7 @@ fn hour_grid(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, segs: 
     let memory = egui::Id::unique(GRID_VIEW_ID);
     let shown: Option<(CalView, i64)> = ui.ctx().data(|d| d.get_temp(memory));
     ui.ctx().data_mut(|d| d.insert_temp(memory, view));
-    let mut area = egui::ScrollArea::vertical().id_salt("calendar_hours").auto_shrink([false, false]);
-    if shown != Some(view) {
-        area = area.vertical_scroll_offset(scale.y((work_start - 60).max(0)));
-    }
+    let area = egui::ScrollArea::vertical().id_salt("calendar_hours").auto_shrink([false, false]);
     let reveal = frame.reveal.take();
     area.show(ui, |ui| {
         let (rect, background) = ui.allocate_exact_size(vec2(ui.available_width(), scale.height()), Sense::click_and_drag());
@@ -4730,6 +4727,11 @@ fn hour_grid(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, segs: 
             let rows = Rect::from_min_max(pos2(rect.min.x, top + scale.y(from) - 2.0), pos2(rect.max.x, top + scale.y(to) + 2.0));
             // At once: a key that is held down goes row by row, and the hours with it.
             ui.scroll_to_rect_animation(rows, None, egui::style::ScrollAnimation::none());
+        } else if shown != Some(view) {
+            // Anchor against the new day's bounds. An explicit offset applied before layout
+            // goes through the previous scale's overscroll physics and drifts after a zoom.
+            let start = pos2(rect.min.x, top + scale.y((work_start - 60).max(0)));
+            ui.scroll_to_rect_animation(Rect::from_min_size(start, egui::Vec2::ZERO), Some(egui::Align::Min), egui::style::ScrollAnimation::none());
         }
         // While an event is dragged against their upper or lower edge the hours scroll along,
         // at about five hours a second. (Above them is the row of whole days, which is
@@ -7719,8 +7721,15 @@ mod tests {
 
     #[test]
     fn the_time_scale_sets_the_rows_and_what_a_click_picks() {
+        for mode in [crate::ribbon::Mode::Outlook, crate::ribbon::Mode::Classic] {
+            check_time_scale(mode);
+        }
+    }
+
+    fn check_time_scale(mode: crate::ribbon::Mode) {
         use egui::Key;
         let mut rig = Rig::sample();
+        rig.run("ui.ribbonMode", json!({"value": mode.code()}));
         rig.run("view.week", json!({}));
         let wednesday = d(2026, 10, 14);
         let tall = |rig: &Rig| rig.at("Design review").height();
@@ -7819,10 +7828,18 @@ mod tests {
 
     #[test]
     fn somebody_elses_meeting_is_answered_from_its_menu() {
+        for mode in [crate::ribbon::Mode::Outlook, crate::ribbon::Mode::Classic] {
+            answer_from_event_menu(mode);
+        }
+    }
+
+    fn answer_from_event_menu(mode: crate::ribbon::Mode) {
+        use egui::accesskit::Role;
         use egui_kittest::kittest::Queryable as _;
         let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), crate::Services::default());
         app.autosave = false;
         app.session.driver.set_auto_sync(false);
+        app.execute("ui.ribbonMode", json!({"value": mode.code()})).unwrap();
         app.execute("view.calendar", json!({})).unwrap();
         app.execute("view.week", json!({})).unwrap();
         // Whose meeting it is, and what was answered so far.
@@ -7858,7 +7875,7 @@ mod tests {
             }
             harness.run_steps(3);
         };
-        let says = |harness: &Window, text: &str| harness.query_all_by_label_contains(text).next().is_some();
+        let says = |harness: &Window, text: &str| harness.get_by_role(Role::Menu).query_all_by_label(text).next().is_some();
         // The owner's own appointment has no answers to give.
         menu_of(&mut harness, "Lunch with Dev");
         assert!(says(&harness, "Open") && says(&harness, "Show As") && !says(&harness, "Decline") && !says(&harness, "Tentative"));
@@ -7867,13 +7884,13 @@ mod tests {
         // Somebody else's meeting has the three of them; Decline declines, and frees the time.
         menu_of(&mut harness, "Q4 roadmap");
         assert!(says(&harness, "Accept") && says(&harness, "Tentative") && says(&harness, "Decline") && says(&harness, "Open"));
-        harness.get_by_label_contains("Decline").click();
+        harness.get_by_role(Role::Menu).get_by_label("Decline").click();
         harness.run_steps(3);
         let roadmap = event(harness.state(), "Q4 roadmap");
         assert_eq!((invitation(harness.state(), &roadmap), roadmap.show_as), ((true, Some(Reply::Declined)), ShowAs::Free));
         assert_eq!(harness.state().session.undo_label(), Some("Respond"));
         menu_of(&mut harness, "Q4 roadmap");
-        harness.get_by_label_contains("Tentative").click();
+        harness.get_by_role(Role::Menu).get_by_label("Tentative").click();
         harness.run_steps(3);
         assert_eq!(invitation(harness.state(), &event(harness.state(), "Q4 roadmap")).1, Some(Reply::Tentative));
     }

@@ -82,11 +82,13 @@ pub(crate) fn row(app: &mut MailApp, ui: &mut Ui) {
     let (r, _) = ui.allocate_exact_size(vec2(width, ROW_H * lines as f32), Sense::hover());
     ui.painter().hline(r.x_range(), r.max.y - 0.5, Stroke::new(1.0, t.border));
 
-    for ((category, unread, name_w, pill_w), (x, line, w)) in tabs.into_iter().zip(placed) {
+    let scope = ui.scope_id();
+    let tab_id = |category: GmailCategory| scope.with(("gmail_tab", inbox, category.code()));
+    for (index, ((category, unread, name_w, pill_w), (x, line, w))) in tabs.into_iter().zip(placed).enumerate() {
         let name_w = (w - pill_w - 2.0 * PAD).clamp(0.0, name_w);
         let top = r.min.y + ROW_H * line as f32;
         let tab = Rect::from_min_max(pos2(r.min.x + x, top + 2.0), pos2(r.min.x + x + w, top + ROW_H));
-        let resp = ui.interact(tab, ui.scope_id().with(("gmail_tab", inbox, category.code())), Sense::click());
+        let resp = ui.interact(tab, tab_id(category), Sense::click());
         app.hit.add("gmailTab", hit_id(category), tab);
         let on = now == Some(category);
         let under = Rect::from_min_max(pos2(tab.min.x + 2.0, tab.max.y - 2.5), pos2(tab.max.x - 2.0, tab.max.y));
@@ -98,6 +100,23 @@ pub(crate) fn row(app: &mut MailApp, ui: &mut Ui) {
         }
         // Reached with Tab or the arrow keys: where the keyboard is.
         if resp.has_focus() {
+            // The neighboring category can be on the next line. Let Tab leave the group
+            // normally, but keep horizontal navigation in category order as the list wraps.
+            let arrows = egui::EventFilter { horizontal_arrows: true, ..Default::default() };
+            ui.memory_mut(|m| m.set_focus_lock_filter(resp.id, arrows));
+            let count = GmailCategory::ALL.len();
+            let next = ui.input_mut(|input| {
+                if input.consume_key(egui::Modifiers::NONE, egui::Key::ArrowRight) {
+                    Some((index + 1) % count)
+                } else if input.consume_key(egui::Modifiers::NONE, egui::Key::ArrowLeft) {
+                    Some((index + count - 1) % count)
+                } else {
+                    None
+                }
+            });
+            if let Some(next) = next {
+                ui.memory_mut(|m| m.request_focus(tab_id(GmailCategory::ALL[next])));
+            }
             ui.painter().rect_stroke(tab.shrink2(vec2(1.0, 3.0)), 4.0, Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
         }
         let mid = tab.center().y - 1.0;

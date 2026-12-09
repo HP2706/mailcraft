@@ -3533,12 +3533,15 @@ fn a_selection_copies_tables_lists_quotes_and_links_as_text() {
     let words: String = start.chars().skip(range.start).take(range.len()).collect();
     assert!(!words.is_empty() && !words.contains("://"), "{words}");
     assert_eq!(copy_key(&mut harness), Some(words));
-    harness.event(egui::Event::PointerMoved(from + egui::vec2(3.0, 0.0)));
+    // A caret at the start of a wrapped link may still sit on the preceding line. Target
+    // an interior character in the current layout, including after the drag has scrolled it.
+    let inside = gap(&harness, gmail, &start, range.start + range.len() / 2);
+    harness.event(egui::Event::PointerMoved(inside));
     harness.run_steps(2);
     assert_eq!(harness.output().platform_output.cursor_icon, egui::CursorIcon::PointingHand);
     let mut asked = Vec::new();
     for pressed in [true, false] {
-        harness.event(button(from + egui::vec2(3.0, 0.0), egui::PointerButton::Primary, pressed, egui::Modifiers::NONE));
+        harness.event(button(inside, egui::PointerButton::Primary, pressed, egui::Modifiers::NONE));
         harness.step();
         asked.extend(harness.output().platform_output.commands.iter().cloned());
     }

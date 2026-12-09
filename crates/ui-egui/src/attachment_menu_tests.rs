@@ -292,6 +292,7 @@ fn long_and_reversed_names_keep_the_chip_bounded() {
         let (body, drop) = (chip(&h, A, index), arrow(&h, A, index));
         assert!(body.width() + drop.width() <= 220.0 + 44.0 + crate::ribbon::DROP_W + 0.5, "{index}: {}", body.width());
         assert!((drop.min.x - body.max.x).abs() < 0.5, "{index}: the ▾ is at the chip's right end");
+        assert!(h.ctx.content_rect().contains_rect(drop), "{index}: the menu target is visible at {drop:?}");
     }
     let at = arrow(&h, A, 1).center();
     click(&mut h, at, PointerButton::Primary, 1);

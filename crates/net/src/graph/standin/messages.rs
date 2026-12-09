@@ -51,6 +51,7 @@ pub(super) const PROPERTIES: &[&str] = &[
     "ccRecipients",
     "bodyPreview",
     "isRead",
+    "inferenceClassification",
     "flag",
     "categories",
     "importance",
@@ -83,6 +84,8 @@ pub struct Message {
     pub to: Vec<String>,
     pub preview: String,
     pub read: bool,
+    /// Which tab of a split Outlook inbox this message belongs to.
+    pub inference_classification: mailcraft_model::InboxClass,
     /// `notFlagged`, `flagged` or `complete`.
     pub flag: String,
     /// The flag's start, due and completed dates and times (instants), when it has them.
@@ -144,6 +147,7 @@ impl Message {
             "ccRecipients": [],
             "bodyPreview": self.preview,
             "isRead": self.read,
+            "inferenceClassification": self.inference_classification,
             "flag": self.flag_json(),
             "categories": self.categories,
             "importance": self.importance,

@@ -472,6 +472,7 @@ const SAFE: &[&str] = &[
     "ui.tab",
     "ui.showAttachmentMessage",
     "ui.backstage",
+    "ui.myDay",
     "ui.collapseRibbon",
     "ui.ribbonMode",
     // Marks drawn over a message or a signature while it is edited. They are not part of it (#1278).

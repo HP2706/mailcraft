@@ -45,11 +45,11 @@ fn refused(h: &mut Window) {
     h.run_steps(3);
 }
 
-/// Opens the New menu on the Home tab.
+/// Opens the toolbar menu on the Home tab.
 fn open_a_menu(h: &mut Window) {
     h.state_mut().ui.tab = "Home".into();
     h.run_steps(3);
-    let at = h.state().hit.rect("ribbonMenu", crate::ribbon::hit_id("mail.new")).unwrap().center();
+    let at = h.state().hit.rect("outlookToolbarMenu", 0).unwrap().center();
     testing::click(h, at, PointerButton::Primary, 1);
     assert!(egui::Popup::is_any_open(&h.ctx));
 }
