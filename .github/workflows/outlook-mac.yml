@@ -11,6 +11,7 @@ on:
           - full
           - macos-26-intel
           - linux-replay
+          - apple-silicon
         default: full
 permissions:
   contents: read
@@ -19,6 +20,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
+    if: inputs.platform != 'apple-silicon'
     name: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -95,8 +97,28 @@ jobs:
           name: native-mac-smoke
           path: native-mac-evidence/
           if-no-files-found: warn
+      - name: Run workspace tests
+        if: "!cancelled() && inputs.platform != 'linux-replay' && steps.build.outcome == 'success'"
+        run: cargo test --workspace --locked --no-fail-fast
+  apple-silicon:
+    name: Package Apple silicon on Intel
+    if: inputs.platform == 'apple-silicon' || inputs.platform == 'macos-26-intel'
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: 1.98.1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          cache-on-failure: true
       - name: Build Apple silicon binaries on the Intel fallback
-        if: "!cancelled() && runner.arch == 'X64' && inputs.platform == 'macos-26-intel' && steps.build.outcome == 'success'"
         env:
           MACOSX_DEPLOYMENT_TARGET: "11.0"
         run: |
@@ -113,7 +135,6 @@ jobs:
           bash packaging/macos/package.sh --arch aarch64 --skip-build --no-run
           tar -czf ui-shot-arm64.tgz -C "$bin/examples" ui_shot
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: "!cancelled() && runner.arch == 'X64' && inputs.platform == 'macos-26-intel'"
         with:
           name: apple-silicon-client
           path: |
@@ -121,6 +142,3 @@ jobs:
             dist/release/*aarch64.zip
             ui-shot-arm64.tgz
           if-no-files-found: error
-      - name: Run workspace tests
-        if: "!cancelled() && inputs.platform != 'linux-replay' && steps.build.outcome == 'success'"
-        run: cargo test --workspace --locked --no-fail-fast
