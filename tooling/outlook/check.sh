@@ -122,6 +122,8 @@ report() {
     jq -s '{inventoried:length,scripted:map(select(.exercise!="none"))|length,state_verified:map(select(.state_check=="passed"))|length,
            paired:map(select(.visual=="compared"))|length,identical_rgb:map(select(.pixels.identical_rgb==true))|length,states:.}' \
            "$output/states.jsonl" > "$output/report.json"
+    jq -r --arg captures "$(cd "$captures" && pwd -P)" --arg references "$(cd "$refs" 2>/dev/null && pwd -P || true)" \
+        --arg report "$(cd "$output" && pwd -P)" -f "$here/report.jq" "$output/report.json" > "$output/index.html"
     jq 'del(.states)' "$output/report.json"
     return "$failed"
 }
