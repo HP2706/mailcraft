@@ -172,7 +172,7 @@ fn sidebar(app: &mut MailApp, ui: &mut Ui, current: &Category, browser: &mut Bro
                     egui::TextEdit::singleline(&mut browser.query)
                         .id(Id::unique("settings-search-field"))
                         .hint_text(tl!("Search"))
-                        .frame(false)
+                        .frame(egui::Frame::NONE)
                         .desired_width(ui.available_width())
                         .char_limit(180),
                 )
