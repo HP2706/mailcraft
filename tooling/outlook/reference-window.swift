@@ -5,6 +5,7 @@ import AppKit
 import ApplicationServices
 import ImageIO
 import ScreenCaptureKit
+import Vision
 import Carbon.HIToolbox
 
 let bundle = "com.microsoft.Outlook"
@@ -274,31 +275,46 @@ func captureWindow(_ arguments: [String]) async throws -> [String: Any] {
     return evidence
 }
 
-// A native drop-down is a transient WindowServer layer. Capture only the active AXMenu's
-// on-screen rectangle once AppKit has opened it for the current Outlook process.
-@available(macOS 14.0, *)
+// AXPress can expose a populated submenu without putting it on the display. For visual
+// evidence, use the actual menu-bar item's screen position and open it as a user would.
+func clickMenuBarItem(_ item: AXUIElement, pid: pid_t) -> Bool {
+    guard NSRunningApplication(processIdentifier: pid)?.isActive == true, let box = boundsAX(item),
+          box.width > 0 && box.height > 0, CGPreflightPostEventAccess() else { return false }
+    let center = CGPoint(x: box.midX, y: box.midY)
+    for type in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+        guard let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: center, mouseButton: .left) else { return false }
+        event.post(tap: .cghidEventTap)
+    }
+    return true
+}
+
+@available(macOS 15.2, *)
 func captureMenu(_ menu: AXUIElement, _ file: URL, pid: pid_t) async throws -> [String: Any] {
     guard NSRunningApplication(processIdentifier: pid)?.isActive == true, CGPreflightScreenCaptureAccess(), let box = boundsAX(menu),
           box.width > 25 && box.height > 15 else { throw CaptureFailure("no-active-menu-bounds") }
-    let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
-    guard let display = content.displays.first(where: { $0.frame.contains(box) }),
-          let screen = NSScreen.screens.first(where: {
-              ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == display.displayID
-          }) else { throw CaptureFailure("menu-outside-display") }
-    let config = SCStreamConfiguration()
-    config.sourceRect = box.offsetBy(dx: -display.frame.minX, dy: -display.frame.minY)
-    config.width = Int((box.width * screen.backingScaleFactor).rounded())
-    config.height = Int((box.height * screen.backingScaleFactor).rounded())
-    config.showsCursor = false
-    let filter = SCContentFilter(display: display, excludingWindows: [])
-    let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+    // A display-content filter can omit transient WindowServer layers. Capture the user's
+    // composited screen only inside this open menu's accessibility bounds.
+    let image = try await SCScreenshotManager.captureImage(in: box)
+    let request = VNRecognizeTextRequest()
+    request.recognitionLevel = .accurate
+    request.recognitionLanguages = ["en-US"]
+    try VNImageRequestHandler(cgImage: image).perform([request])
+    func normalized(_ text: String) -> String {
+        text.lowercased().filter { $0.isLetter || $0.isNumber }
+    }
+    let words = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.map(normalized)
+    let labels = elements(menu, kAXChildrenAttribute as CFString).compactMap { describe($0)["title"] }.filter { normalized($0).count >= 3 }
+    let confirmed = labels.filter { label in words.contains { $0.contains(normalized(label)) } }
+    // Never label a crop of the underlying app or desktop as a menu image.
+    guard Set(confirmed).count >= 2 else { throw CaptureFailure("image-does-not-show-the-open-menu", ["matched": confirmed]) }
     guard !FileManager.default.fileExists(atPath: file.path),
           let dest = CGImageDestinationCreateWithURL(file as CFURL, "public.png" as CFString, 1, nil) else {
         throw CaptureFailure("no-menu-png-destination")
     }
     CGImageDestinationAddImage(dest, image, nil)
     guard CGImageDestinationFinalize(dest) else { throw CaptureFailure("could-not-encode-menu") }
-    return ["file": file.lastPathComponent, "width": image.width, "height": image.height, "backingScale": screen.backingScaleFactor]
+    return ["file": file.lastPathComponent, "width": image.width, "height": image.height,
+            "bounds": ["x": box.minX, "y": box.minY, "width": box.width, "height": box.height], "visibleLabels": confirmed]
 }
 
 func openOutlookMenu() async throws -> AXUIElement? {
@@ -363,11 +379,11 @@ case "menus":
     for item in elements(raw as! AXUIElement, kAXChildrenAttribute as CFString) {
         let label = describe(item)["title"] ?? ""
         guard !label.isEmpty && label != "Apple" else { continue }
-        let opened = AXUIElementPerformAction(item, kAXPressAction as CFString) == .success
-        try await Task.sleep(nanoseconds: 120_000_000)
+        let opened = captureDirectory == nil ? AXUIElementPerformAction(item, kAXPressAction as CFString) == .success : clickMenuBarItem(item, pid: running.processIdentifier)
+        try await Task.sleep(nanoseconds: 300_000_000)
         let menus = elements(item, kAXChildrenAttribute as CFString).filter { describe($0)["role"] == "AXMenu" }
         var tree: [String: Any] = ["label": label, "opened": opened, "items": menus.flatMap { menuEntries($0) }]
-        if #available(macOS 14.0, *), let directory = captureDirectory, opened, let shown = menus.first {
+        if #available(macOS 15.2, *), let directory = captureDirectory, opened, let shown = menus.first {
             let filename = "menu-" + label.lowercased().filter { $0.isLetter } + ".png"
             let path = directory.appendingPathComponent(filename)
             do { tree["capture"] = try await captureMenu(shown, path, pid: running.processIdentifier) }

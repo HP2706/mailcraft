@@ -86,6 +86,10 @@ for theme in Light Dark; do
     capture "first-$suffix" Untitled || failures=$((failures+1))
     mkdir "$out/menus-$suffix"
     "$helper" menus "$out/menus-$suffix" > "$out/menu-bar-$suffix.json"
+    if ! jq -e '(.menus|length)>0 and all(.menus[]; .opened and ((.capture.visibleLabels // [])|unique|length)>=2)' "$out/menu-bar-$suffix.json" >/dev/null; then
+        echo "Some $suffix menu images lacked matching visible menu text. See menu-bar-$suffix.json." >> "$out/probe.txt"
+        failures=$((failures+1))
+    fi
 done
 for attempt in 1 2 3; do
     if "$helper" skip >> "$out/probe.txt"; then
