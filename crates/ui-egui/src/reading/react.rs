@@ -40,7 +40,7 @@ pub(super) fn label() -> &'static str {
 
 /// The React button, and its row of emoji while it is open. Greyed, with the reason of a message
 /// that can't be reacted to as the engine judges it, and not there for a message not filed.
-pub(super) fn button(app: &mut MailApp, ui: &mut Ui, m: &Message) {
+pub(super) fn button(app: &mut MailApp, ui: &mut Ui, m: &Message, size: egui::Vec2) {
     if m.id == 0 {
         return;
     }
@@ -52,7 +52,7 @@ pub(super) fn button(app: &mut MailApp, ui: &mut Ui, m: &Message) {
         None => label(),
     };
     let to = recipient(&app.session, m).map(|a| shown(&a));
-    let resp = super::header_action(ui, "react", label(), !blocked).on_hover_text(tip);
+    let resp = super::header_action(ui, size, "react", label(), !blocked).on_hover_text(tip);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, !blocked, tip));
     app.hit.add("react", m.id, resp.rect);
     if blocked {

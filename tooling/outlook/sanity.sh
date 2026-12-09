@@ -10,7 +10,10 @@ mkdir "$scratch/refs"
 cat > "$scratch/renderer" <<'STUB'
 #!/usr/bin/env bash
 set -eu
-jq -rc 'select(.method) | .method + ": " + (if .method == "ui.inspect" then {ok:true,result:{ui:{theme:"dark"},window:[1512,949],view:{module:"mail"},selection:{messages:[13]}}} else {ok:true,result:{}} end|tojson)' "$1"
+jq -rc 'select(.method) | .method + ": " + ({ok:true,result:(
+    if .method=="ui.inspect" then {ui:{theme:"dark"},window:[1512,949],view:{module:"mail"},selection:{messages:[101]}}
+    elif .params.command=="mail.get" then {subject:"Re: Project review",from:"Morgan Hale <morgan@example.test>",to:"Taylor <studio@example.test>",read:true,attachments:[]}
+    else {} end)}|tojson)' "$1"
 ffmpeg -v error -threads 1 -filter_threads 1 -f lavfi -i color=black:s=3024x1898 -frames:v 1 -threads 1 inbox.png
 STUB
 chmod +x "$scratch/renderer"
@@ -29,7 +32,7 @@ if "$here/check.sh" exact "$scratch/different" inbox >/dev/null; then echo "Diff
 mv "$scratch/refs/references.json" "$scratch/refs/unused.json"
 compare missing
 jq -e '.paired==0 and .state_verified==1' "$scratch/missing/report.json" >/dev/null
-sed 's/"messages":\[13\]/"messages":[]/g' "$scratch/captures/inbox.log" > "$scratch/incorrect"
+sed 's/"messages":\[101\]/"messages":[]/g' "$scratch/captures/inbox.log" > "$scratch/incorrect"
 mv "$scratch/incorrect" "$scratch/captures/inbox.log"
 if compare wrong; then echo "Incorrect selection passed" >&2; exit 1; fi
 jq -e '.paired==0 and .state_verified==0 and (.states[]|select(.id=="inbox")|.state_check=="failed")' "$scratch/wrong/report.json" >/dev/null

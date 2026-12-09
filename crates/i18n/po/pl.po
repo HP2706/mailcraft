@@ -19154,6 +19154,16 @@ msgid "Switch to Microsoft Graph"
 msgstr "Przełącz na Microsoft Graph"
 
 #. interface
+#: crates/ui-egui/src/reading.rs
+msgid "Switch to dark background"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/reading.rs
+msgid "Switch to light background"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "Switch without Them"

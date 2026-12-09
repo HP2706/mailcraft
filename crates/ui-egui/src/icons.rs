@@ -1100,6 +1100,22 @@ pub fn paint(p: &Painter, r: Rect, name: &str, c: Color32, accent: Color32) {
             pen.rounded(&[(5.5, 13.5), (2.5, 13.5), (2.5, 6.5), (17.5, 6.5), (17.5, 13.5), (14.5, 13.5)], false, 1.0, c);
             pen.rect(5.5, 10.5, 14.5, 17.5, c);
         }
+        // The reading pane's switch between the two message backgrounds.
+        "sun" => {
+            pen.circle(10.0, 10.0, 3.8, c);
+            for ray in 0..8 {
+                let (y, x) = (ray as f32 * std::f32::consts::FRAC_PI_4).sin_cos();
+                pen.line(&[(10.0 + 6.7 * x, 10.0 + 6.7 * y), (10.0 + 8.5 * x, 10.0 + 8.5 * y)]);
+            }
+        }
+        "moon" => {
+            pen.path()
+                .m(&pen, 10.8, 2.4)
+                .c(&pen, (1.0, 2.2), (0.5, 16.5), 10.1, 17.6)
+                .c(&pen, (13.7, 18.1), (16.6, 16.1), 17.6, 13.5)
+                .c(&pen, (10.6, 15.8), (6.2, 8.5), 10.8, 2.4)
+                .draw(&pen, c);
+        }
         // Light and dark: a disc half filled.
         "theme" => {
             pen.circle(10.0, 10.0, 7.0, c);
@@ -1528,6 +1544,8 @@ pub const NAMES: &[&str] = &[
     "report",
     "reportProblem",
     "print",
+    "sun",
+    "moon",
     "theme",
     "phone",
     "web",

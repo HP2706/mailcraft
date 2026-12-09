@@ -532,10 +532,15 @@ pub(crate) fn header_date_on_own_line(row: f32, date: f32) -> bool {
 
 /// Icon actions share a target size so the header can reserve their row before wrapping a subject.
 const ACTION_SIZE: egui::Vec2 = vec2(36.0, 32.0);
+const OUTLOOK_ACTION_SIZE: egui::Vec2 = vec2(36.0, 24.0);
 
-fn header_action(ui: &mut Ui, icon: &str, label: &str, enabled: bool) -> egui::Response {
+fn pane_actions(outlook: bool) -> &'static [(&'static str, &'static str, &'static str)] {
+    if outlook { &ACTIONS[..3] } else { &ACTIONS }
+}
+
+fn header_action(ui: &mut Ui, size: egui::Vec2, icon: &str, label: &str, enabled: bool) -> egui::Response {
     let t = Tokens::get(ui.ctx());
-    let (rect, response) = ui.allocate_exact_size(ACTION_SIZE, if enabled { Sense::click() } else { Sense::hover() });
+    let (rect, response) = ui.allocate_exact_size(size, if enabled { Sense::click() } else { Sense::hover() });
     if enabled && response.hovered() {
         ui.painter().rect_filled(rect, 8.0, if response.is_pointer_button_down_on() { t.pressed } else { t.hover });
     }
@@ -564,39 +569,53 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
         // What checking its Digital signature found (#30).
         signature::bar(app, ui, m, place, &t);
         let subject = if m.subject.trim().is_empty() { tl!("(no subject)") } else { m.subject.as_str() };
+        let subject_font = semibold(if outlook { 16.0 } else { 17.0 });
         let mut show_subject = |ui: &mut Ui| {
-            fields.add(ui, select::Field::Subject, egui::Label::new(egui::RichText::new(subject).font(semibold(17.0)).color(t.text)).wrap());
+            fields.add(ui, select::Field::Subject, egui::Label::new(egui::RichText::new(subject).font(subject_font.clone()).color(t.text)).wrap());
         };
         if place == Place::Pane {
             let spacing = 4.0;
-            let count = ACTIONS.len() + usize::from(m.id != 0);
-            let buttons = ACTION_SIZE.x * count as f32 + spacing * count.saturating_sub(1) as f32;
+            let size = if outlook { OUTLOOK_ACTION_SIZE } else { ACTION_SIZE };
+            let actions = pane_actions(outlook);
+            let show_lights = outlook && t.dark;
+            let count = actions.len() + usize::from(m.id != 0) + usize::from(show_lights);
+            let buttons = size.x * count as f32 + spacing * count.saturating_sub(1) as f32;
             let show_actions = |ui: &mut Ui| {
                 ui.spacing_mut().item_spacing.x = spacing;
+                if show_lights {
+                    let light = app.ui.light_messages;
+                    let (icon, label) = if light { ("moon", tl!("Switch to dark background")) } else { ("sun", tl!("Switch to light background")) };
+                    let button = header_action(ui, size, icon, label, true).on_hover_text(label);
+                    button.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, light, label));
+                    if button.clicked() {
+                        let _ = app.run("ui.lightMessages", json!({"value": !light}));
+                    }
+                }
                 if m.id != 0 {
-                    ui.allocate_ui_with_layout(ACTION_SIZE, egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                        ui.push_id(("react", m.id), |ui| react::button(app, ui, m));
+                    ui.allocate_ui_with_layout(size, egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                        ui.push_id(("react", m.id), |ui| react::button(app, ui, m, size));
                     });
                 }
-                for (icon, label, id) in ACTIONS {
+                for &(icon, label, id) in actions {
                     let label = tl!(label);
                     let key = crate::widgets::shortcut_text(app, id);
-                    let button = header_action(ui, icon, label, true);
+                    let button = header_action(ui, size, icon, label, !outlook || app.enabled(id));
                     let tip = if key.is_empty() { label.to_string() } else { format!("{label} ({key})") };
                     let button = button.on_hover_text(tip);
                     if button.clicked() {
-                        let _ = app.run(id, json!({}));
+                        let params = if outlook && m.id != 0 { json!({"id": m.id}) } else { json!({}) };
+                        let _ = app.run(id, params);
                     }
                 }
             };
             let subject_fits = subject.len() <= 512 && {
-                let subject_width = ui.painter().layout_no_wrap(subject.to_owned(), semibold(17.0), t.text).size().x;
+                let subject_width = ui.painter().layout_no_wrap(subject.to_owned(), subject_font.clone(), t.text).size().x;
                 ui.available_width() >= buttons + ui.spacing().item_spacing.x + subject_width
             };
             if subject_fits {
                 ui.horizontal(|ui| {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-                        ui.allocate_ui_with_layout(vec2(buttons, ACTION_SIZE.y), egui::Layout::left_to_right(egui::Align::Center), show_actions);
+                        ui.allocate_ui_with_layout(vec2(buttons, size.y), egui::Layout::left_to_right(egui::Align::Center), show_actions);
                         ui.with_layout(egui::Layout::left_to_right(egui::Align::Min), &mut show_subject);
                     })
                 });
@@ -607,7 +626,7 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
         } else {
             show_subject(ui);
         }
-        ui.add_space(4.0);
+        ui.add_space(if outlook { 12.0 } else { 4.0 });
         // Who and when.
         ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(48.0, 48.0), Sense::hover());
@@ -621,7 +640,7 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
                 ui.add_space(12.0);
             }
             ui.vertical(|ui| {
-                ui.spacing_mut().item_spacing = vec2(0.0, 1.0);
+                ui.spacing_mut().item_spacing = vec2(0.0, if outlook { 7.0 } else { 1.0 });
                 let when = crate::dates::header_label(m.date, app.session.offset_at(m.date), app.session.prefs.twelve_hour);
                 // The date at the right; the name and address get what is left, cut short when
                 // the pane is narrow rather than run under the date (#630). A pane too narrow
@@ -639,14 +658,16 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
                     let tag_room = if external { warnings::external_tag_width(ui, &t) + TAG_GAP } else { 0.0 };
                     let has_address = !m.from.name.is_empty();
                     let looks_like_address = mailcraft_model::confusables::as_seen(&m.from.name, 1_000).contains('@');
-                    let name = egui::RichText::new(m.from.display().to_string()).font(semibold(15.0)).color(if looks_like_address {
+                    let name_font = semibold(if outlook { 16.0 } else { 15.0 });
+                    let address_font = if outlook { name_font.clone() } else { regular(13.0) };
+                    let name = egui::RichText::new(m.from.display().to_string()).font(name_font.clone()).color(if looks_like_address {
                         t.orange
                     } else {
                         t.text
                     });
                     let address_text = format!("<{}>", m.from.email);
-                    let name_width = ui.painter().layout_no_wrap(m.from.display().to_string(), semibold(15.0), t.text).size().x;
-                    let address_width = ui.painter().layout_no_wrap(address_text.clone(), regular(13.0), t.text).size().x;
+                    let name_width = ui.painter().layout_no_wrap(m.from.display().to_string(), name_font, t.text).size().x;
+                    let address_width = ui.painter().layout_no_wrap(address_text.clone(), address_font.clone(), t.text).size().x;
                     let address_on_own_line = has_address && name_width + ADDRESS_GAP + address_width + tag_room > room;
 
                     let name_label = |fields: &mut select::Fields, ui: &mut Ui, width: f32| {
@@ -660,7 +681,7 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
                             let width = (ui.available_width() - tag_room).max(0.0);
                             ui.scope(|ui| {
                                 ui.set_max_width(width);
-                                let address = egui::RichText::new(address_text).font(regular(13.0)).color(t.text);
+                                let address = egui::RichText::new(address_text).font(address_font).color(t.text);
                                 fields.add(ui, select::Field::Address, egui::Label::new(address).truncate());
                             });
                         }
