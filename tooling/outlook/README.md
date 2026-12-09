@@ -49,6 +49,24 @@ cargo build --locked -p mailcraft -p mailcraft-cli
 bash tooling/outlook/native-mac.sh "$PWD/target/debug/mailcraft" "$PWD/target/debug/mailcraft-cli" "$PWD/native-mac-evidence"
 ```
 
-The check starts the real MailCraft process with its synthetic sample, preferences disabled and a private temporary home. Its official MCP bridge authenticates the loopback connection with the application's challenge. The test selects a sample message, verifies its attachment controls, switches through Calendar, People and Tasks, and opens a composer with the keyboard. It checks the resulting window state and saves inbox, calendar and compose frames returned by the native renderer. These captures cover the application framebuffer. OS title-bar decorations and permission prompts lie outside it.
+The check imports `native-preview.eml` into a fresh copy of the synthetic sample through `mailcraft-cli run`. It opens the saved mailbox in the real desktop process with a private temporary home and preview enabled. Its official MCP bridge authenticates the loopback connection. The test selects a sample message, opens the fixture's attachment, confirms the preview warning, visits Calendar, People and Tasks, and opens a composer with the keyboard.
 
-`native.json` lists successful checks and the stage at which a run stopped. The operation has a 100-second deadline and terminates its child process on success, failure and interruption. Publish the evidence directory even if the check fails. Native image/PDF content preview needs a separate PhotoCraft or PdfCraft helper. This build exercises the attachment controls and records content preview as unexercised.
+The native PDF host runs the universal `pdfcraft-cli` binary from the pinned [PdfCraft v0.23.2 release](https://github.com/storytold/pdfcraft/releases/tag/v0.23.2). The script checks the archive's SHA-256 before extracting that executable. The fixture PDF contains a blue rectangle, an orange inset and white paper. The test reads the image bounds from the UI, checks all three colors in the native framebuffer and records the samples in `attachment-page.json`. This check exercises the PDF path. The offscreen inventory continues to report native preview separately.
+
+`native.json` records successful interaction checks, individual OS-window capture results and the stage at which a run stopped. Inbox, attachment preview, Calendar and compose each produce a framebuffer PNG. A successful OS capture adds a separate `.window.png` with its title bar. Each attempted capture writes a `.windows.json` result, including when Screen Recording permission is unavailable. Publish the evidence directory on failure to retain any completed checks and diagnostic logs. The interactive phase has a 100-second deadline after the helper download, observer build and mailbox preparation. Cleanup terminates the child application and removes the private profile.
+
+### Capturing a decorated macOS window
+
+Both hosted macOS checks use the same Swift observer to capture a visible window. The caller supplies the running application's PID, a fresh PNG path and optionally the expected outer dimensions in logical points. The `--window-id` option targets an observed secondary window such as Settings.
+
+```sh
+swiftc tooling/outlook/reference-window.swift -o "$RUNNER_TEMP/reference-window"
+"$RUNNER_TEMP/reference-window" capture --pid "$app_pid" --output "$out/inbox-window.png" \
+    > "$out/inbox-window.json"
+```
+
+The observer uses the public WindowServer window list and macOS `screencapture -l`. It includes the native title bar and excludes the drop shadow. When several windows match, it uses the accessibility main window if available or reports ambiguity. Pass both `--width` and `--height` to enforce a particular size. The JSON records the owner PID, WindowServer ID, bounds in points, display backing scale, decoded pixel dimensions and sampled color count.
+
+A frame receives its final filename after the observer verifies ownership, stable bounds, pixel dimensions and visible image content. Missing Screen Recording access returns exit code 3 and a JSON reason. Other capture failures return a nonzero exit code and a JSON reason. The observer never requests permission or overwrites an existing PNG.
+
+The renderer and framebuffer captures document app content. For a decorated-window comparison, select two successful OS-window captures at matching outer dimensions and display scale. Keep their per-window JSON with the comparisons.

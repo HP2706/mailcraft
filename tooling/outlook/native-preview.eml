@@ -1,0 +1,28 @@
+From: QA Sender <sender@sample.example>
+To: QA Reader <reader@sample.example>
+Date: Wed, 9 Dec 2026 10:00:00 +0000
+Subject: Native preview fixture
+Message-ID: <native-preview-fixture@sample.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="native-preview"
+
+--native-preview
+Content-Type: text/plain; charset=utf-8
+
+The attached page contains a blue rectangle with a smaller orange rectangle.
+--native-preview
+Content-Type: application/pdf; name="geometry.pdf"
+Content-Disposition: attachment; filename="geometry.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2Jq
+CjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2Jq
+CjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCAyMTAg
+MTgwXSAvUmVzb3VyY2VzIDw8ID4+IC9Db250ZW50cyA0IDAgUiA+PgplbmRvYmoKNCAwIG9iago8
+PCAvTGVuZ3RoIDk4ID4+CnN0cmVhbQoxIDEgMSByZwowIDAgMjEwIDE4MCByZSBmCjAuMDUgMC4z
+MCAwLjcwIHJnCjIwIDQwIDE3MCAxMDAgcmUgZgowLjk2IDAuNjAgMC4wNiByZwo4NSA3NSA1NSAz
+NSByZSBmCmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDUKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAw
+MDAwMDA5IDAwMDAwIG4gCjAwMDAwMDAwNTggMDAwMDAgbiAKMDAwMDAwMDExNSAwMDAwMCBuIAow
+MDAwMDAwMjE5IDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNSAvUm9vdCAxIDAgUiA+PgpzdGFy
+dHhyZWYKMzY2CiUlRU9GCg==
+--native-preview--

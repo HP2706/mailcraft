@@ -181,11 +181,11 @@ func boundsAX(_ element: AXUIElement) -> CGRect? {
 }
 
 func captureWindow(_ arguments: [String]) async throws -> [String: Any] {
-    let usage = "capture --pid PID --output NEW.png [--width POINTS --height POINTS] [--window-id ID]"
+    let usage = "capture --pid PID --output NEW.png [--width POINTS --height POINTS] [--window-id ID | --title TITLE]"
     var options: [String: String] = [:]
     var args = arguments.makeIterator()
     while let name = args.next() {
-        guard ["--pid", "--output", "--width", "--height", "--window-id"].contains(name),
+        guard ["--pid", "--output", "--width", "--height", "--window-id", "--title"].contains(name),
               options[name] == nil, let value = args.next() else { throw CaptureFailure(usage, code: 2) }
         options[name] = value
     }
@@ -198,6 +198,8 @@ func captureWindow(_ arguments: [String]) async throws -> [String: Any] {
         return number
     }
     let width = try positive("--width"), height = try positive("--height"), requestedID = try positive("--window-id")
+    let title = options["--title"]
+    guard title?.isEmpty != true, title == nil || requestedID == nil else { throw CaptureFailure(usage, code: 2) }
     let out = URL(fileURLWithPath: path)
     guard (width == nil) == (height == nil), out.pathExtension.lowercased() == "png" else { throw CaptureFailure(usage, code: 2) }
     let files = FileManager.default
@@ -205,23 +207,25 @@ func captureWindow(_ arguments: [String]) async throws -> [String: Any] {
     var evidence: [String: Any] = ["pid": pid, "capture": "macos-window", "decorations": true, "shadow": false]
     if let width, let height { evidence["requestedPoints"] = ["width": width, "height": height] }
     if let requestedID { evidence["requestedWindowID"] = requestedID }
+    if let title { evidence["requestedTitle"] = title }
     guard CGPreflightScreenCaptureAccess() else { throw CaptureFailure("screen-recording-not-authorized", evidence, code: 3) }
     let windows = visibleWindows(pid: pid)
     evidence["visibleWindows"] = windows.map { ["id": $0.id, "bounds": $0.geometry] as [String: Any] }
     var candidates = windows.filter { row in
-        (requestedID == nil || requestedID == Int(row.id)) &&
+        (requestedID == nil || requestedID == Int(row.id)) && (title == nil || title == row.title) &&
         (width == nil || (row.bounds.width == CGFloat(width ?? 0) && row.bounds.height == CGFloat(height ?? 0)))
     }
-    if candidates.count > 1, requestedID == nil, let main = mainWindowBounds(pid: pid) {
+    if candidates.count > 1, requestedID == nil, title == nil, let main = mainWindowBounds(pid: pid) {
         candidates = candidates.filter { $0.bounds == main }
         evidence["selection"] = "accessibility-main-window"
     } else {
-        evidence["selection"] = requestedID == nil ? "unique-visible-window" : "requested-window-id"
+        evidence["selection"] = title != nil ? "exact-title" : (requestedID == nil ? "unique-visible-window" : "requested-window-id")
     }
     guard candidates.count == 1, let window = candidates.first else {
         throw CaptureFailure(candidates.isEmpty ? "no-matching-visible-window" : "multiple-matching-windows-specify-window-id", evidence)
     }
     evidence["windowID"] = window.id
+    evidence["title"] = window.title
     evidence["bounds"] = window.geometry
     // NSScreen uses bottom-left points, WindowServer uses top-left points. CGDisplayBounds gives
     // the latter for the exact display associated with each backing scale.
@@ -273,8 +277,8 @@ func captureWindow(_ arguments: [String]) async throws -> [String: Any] {
 // A native drop-down is a transient WindowServer layer. Capture only the active AXMenu's
 // on-screen rectangle once AppKit has opened it for the current Outlook process.
 @available(macOS 14.0, *)
-func captureMenu(_ menu: AXUIElement, _ file: URL) async throws -> [String: Any] {
-    guard app()?.isActive == true, CGPreflightScreenCaptureAccess(), let box = boundsAX(menu),
+func captureMenu(_ menu: AXUIElement, _ file: URL, pid: pid_t) async throws -> [String: Any] {
+    guard NSRunningApplication(processIdentifier: pid)?.isActive == true, CGPreflightScreenCaptureAccess(), let box = boundsAX(menu),
           box.width > 25 && box.height > 15 else { throw CaptureFailure("no-active-menu-bounds") }
     let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
     guard let display = content.displays.first(where: { $0.frame.contains(box) }),
@@ -338,7 +342,22 @@ case "inspect":
                    "requestedAppearance": UserDefaults.standard.string(forKey: "AppleInterfaceStyle") ?? "Light",
                    "windows": windowsCG(), "controls": descendants(windowsAX()).map(describe), "menus": menuNames])
 case "menus":
-    guard let root = appElement(), let raw = attribute(root, kAXMenuBarAttribute as CFString),
+    // The signed reference is the default. A caller that launched its own synthetic
+    // Mailcraft window can request the identical read-only menu inventory by PID.
+    var target = app(), captureDirectory: URL?
+    var arguments = args.dropFirst().makeIterator()
+    while let argument = arguments.next() {
+        if argument == "--pid" {
+            guard let raw = arguments.next(), let pid = pid_t(raw), pid > 1,
+                  let running = NSRunningApplication(processIdentifier: pid) else { exit(2) }
+            target = running
+        } else {
+            guard !argument.hasPrefix("-"), captureDirectory == nil else { exit(2) }
+            captureDirectory = URL(fileURLWithPath: argument)
+        }
+    }
+    guard let running = target, AXIsProcessTrusted(),
+          let raw = attribute(AXUIElementCreateApplication(running.processIdentifier), kAXMenuBarAttribute as CFString),
           CFGetTypeID(raw) == AXUIElementGetTypeID() else { exit(1) }
     var results: [[String: Any]] = []
     for item in elements(raw as! AXUIElement, kAXChildrenAttribute as CFString) {
@@ -348,17 +367,17 @@ case "menus":
         try await Task.sleep(nanoseconds: 120_000_000)
         let menus = elements(item, kAXChildrenAttribute as CFString).filter { describe($0)["role"] == "AXMenu" }
         var tree: [String: Any] = ["label": label, "opened": opened, "items": menus.flatMap { menuEntries($0) }]
-        if #available(macOS 14.0, *), args.count == 2, opened, let shown = menus.first {
+        if #available(macOS 14.0, *), let directory = captureDirectory, opened, let shown = menus.first {
             let filename = "menu-" + label.lowercased().filter { $0.isLetter } + ".png"
-            let path = URL(fileURLWithPath: args[1]).appendingPathComponent(filename)
-            do { tree["capture"] = try await captureMenu(shown, path) }
+            let path = directory.appendingPathComponent(filename)
+            do { tree["capture"] = try await captureMenu(shown, path, pid: running.processIdentifier) }
             catch { tree["captureError"] = String(describing: error) }
         }
         results.append(tree)
         // AXCancel dismisses only this menu, without choosing its highlighted item.
         for menu in menus { _ = AXUIElementPerformAction(menu, kAXCancelAction as CFString) }
     }
-    try writeJSON(["scope": "anonymous Outlook menu bar", "menus": results])
+    try writeJSON(["scope": "native menu bar", "pid": running.processIdentifier, "bundleID": running.bundleIdentifier ?? "", "menus": results])
 case "skip":
     let skip = ["skip", "skip for now", "not now", "maybe later", "continue without an account", "continue without signing in", "start using outlook"]
     if !press(Set(skip), in: descendants(windowsAX()), roles: ["AXButton", "AXLink"]) {
@@ -443,5 +462,10 @@ case "capture":
         try writeJSON(["status": "unavailable", "reason": error.localizedDescription])
         exit(1)
     }
+#if OUTLOOK_DIRECT_IMAP
+case "direct-imap":
+    guard args.count == 2 else { exit(2) }
+    try await probeDirectIMAP(URL(fileURLWithPath: args[1]))
+#endif
 default: exit(2)
 }
