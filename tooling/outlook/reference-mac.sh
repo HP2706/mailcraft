@@ -31,9 +31,9 @@ swiftc tooling/outlook/reference-window.swift -o "$helper"
 trap '"$helper" quit >/dev/null 2>&1 || true' EXIT
 
 capture() {
-    local state=$1 wid pid
+    local state=$1 title=${2:-} wid pid
     "$helper" inspect > "$out/$state.json"
-    wid=$(jq -er '.windows[0].id' "$out/$state.json") || { echo "$state: no visible Outlook window" >> "$out/probe.txt"; return 1; }
+    wid=$(jq -er --arg title "$title" '[.windows[] | select($title=="" or .title==$title)][0].id' "$out/$state.json") || { echo "$state: no visible Outlook window" >> "$out/probe.txt"; return 1; }
     pid=$(jq -er '.pid' "$out/$state.json") || return 1
     "$helper" capture --pid "$pid" --window-id "$wid" --output "$out/$state.png" > "$out/$state-capture.json"
 }
@@ -56,7 +56,11 @@ failures=0
 for theme in light dark; do
     launch "$theme"
     capture "first-$theme" || failures=$((failures+1))
+    if jq -e 'any(.windows[];.title=="Untitled")' "$out/first-$theme.json" >/dev/null; then
+        capture "main-$theme-with-onboarding" "Untitled" || failures=$((failures+1))
+    fi
 done
+"$helper" menus > "$out/menu-bar.json"
 for attempt in 1 2 3; do
     if "$helper" skip >> "$out/probe.txt"; then
         sleep 3
@@ -68,10 +72,13 @@ done
 if "$helper" settings >> "$out/probe.txt"; then
     sleep 3
     capture settings || failures=$((failures+1))
-    if "$helper" reading >> "$out/probe.txt"; then
-        sleep 2
-        capture settings-reading || failures=$((failures+1))
-    fi
+    for category in "Reading" "Message List" "Appearance" "Composing" "Signatures" "My Day" "Profiles" "Notifications & Sounds" "Copilot" \
+                    "Automatic Replies" "Junk" "Rules" "Viewing" "Work Schedule" "System"; do
+        if "$helper" category "$category" >> "$out/probe.txt"; then
+            slug=$(tr '[:upper:]' '[:lower:]' <<< "$category" | sed -E 's/[^a-z]+/-/g;s/-$//')
+            capture "settings-$slug" "$category" || failures=$((failures+1))
+        fi
+    done
 fi
 printf 'Failed required or opened-state captures: %s\n' "$failures" >> "$out/probe.txt"
 [[ $failures == 0 ]]

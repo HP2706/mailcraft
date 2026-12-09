@@ -4,6 +4,7 @@
 import AppKit
 import ApplicationServices
 import ImageIO
+import ScreenCaptureKit
 
 let bundle = "com.microsoft.Outlook"
 func app() -> NSRunningApplication? { NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first }
@@ -21,7 +22,7 @@ func elements(_ element: AXUIElement, _ name: CFString) -> [AXUIElement] {
 func describe(_ element: AXUIElement) -> [String: String] {
     let role = attribute(element, kAXRoleAttribute as CFString) as? String ?? ""
     var item = ["role": role]
-    for (key, ax) in [("title", kAXTitleAttribute), ("description", kAXDescriptionAttribute)] {
+    for (key, ax) in [("title", kAXTitleAttribute), ("description", kAXDescriptionAttribute), ("subrole", kAXSubroleAttribute)] {
         if let text = attribute(element, ax as CFString) as? String, !text.isEmpty { item[key] = String(text.prefix(240)) }
     }
     // Read visible static captions only. Editable fields and secure text fields are never read.
@@ -89,6 +90,31 @@ func press(_ choices: Set<String>, in nodes: [AXUIElement], roles: Set<String>) 
     return false
 }
 
+// Opening a menu bar item makes AppKit populate its menu. Query the menu and submenu
+// trees without invoking any commands, including disabled items and separator rows.
+func menuEntries(_ menu: AXUIElement, depth: Int = 0) -> [[String: Any]] {
+    guard depth < 8 else { return [] }
+    return elements(menu, kAXChildrenAttribute as CFString).prefix(250).map { node in
+        let info = describe(node)
+        var record: [String: Any] = ["role": info["role"] ?? "", "label": info["title"] ?? "",
+                                     "enabled": (attribute(node, kAXEnabledAttribute as CFString) as? Bool) ?? false]
+        if let mark = attribute(node, kAXMenuItemMarkCharAttribute as CFString) as? String { record["mark"] = mark }
+        let char = attribute(node, kAXMenuItemCmdCharAttribute as CFString) as? String ?? ""
+        let glyph = attribute(node, kAXMenuItemCmdGlyphAttribute as CFString) as? Int ?? 0
+        let key = attribute(node, kAXMenuItemCmdVirtualKeyAttribute as CFString) as? Int
+        if !char.isEmpty || glyph != 0 || key != nil {
+            let mods = attribute(node, kAXMenuItemCmdModifiersAttribute as CFString) as? Int ?? 0
+            let names = [(mods & 8 == 0, "command"), (mods & 4 != 0, "control"), (mods & 2 != 0, "option"), (mods & 1 != 0, "shift")]
+            var shortcut: [String: Any] = ["character": char, "glyph": glyph, "modifiers": names.filter { $0.0 }.map { $0.1 }]
+            if let key { shortcut["virtualKey"] = key }
+            record["shortcut"] = shortcut
+        }
+        let nested = elements(node, kAXChildrenAttribute as CFString).filter { describe($0)["role"] == "AXMenu" }
+        if !nested.isEmpty { record["submenu"] = nested.flatMap { menuEntries($0, depth: depth+1) } }
+        return record
+    }
+}
+
 func writeJSON(_ object: [String: Any]) throws {
     let data = try JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys])
     FileHandle.standardOutput.write(data)
@@ -147,7 +173,7 @@ func mainWindowBounds(pid: pid_t) -> CGRect? {
     return CGRect(origin: position, size: size)
 }
 
-func captureWindow(_ arguments: [String]) throws -> [String: Any] {
+func captureWindow(_ arguments: [String]) async throws -> [String: Any] {
     let usage = "capture --pid PID --output NEW.png [--width POINTS --height POINTS] [--window-id ID]"
     var options: [String: String] = [:]
     var args = arguments.makeIterator()
@@ -203,12 +229,23 @@ func captureWindow(_ arguments: [String]) throws -> [String: Any] {
     evidence["backingScale"] = scale
     let tmp = out.deletingLastPathComponent().appendingPathComponent(".capture-" + UUID().uuidString + ".png")
     defer { try? files.removeItem(at: tmp) }
-    let process = Process()
-    process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
-    process.arguments = ["-x", "-o", "-t", "png", "-l" + String(window.id), tmp.path]
-    try process.run()
-    process.waitUntilExit()
-    guard process.terminationStatus == 0 else { throw CaptureFailure("screencapture-failed", evidence) }
+    guard #available(macOS 14.0, *) else { throw CaptureFailure("requires-screencapturekit-still-images", evidence) }
+    let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
+    guard let source = content.windows.first(where: { $0.windowID == window.id && $0.owningApplication?.processID == pid }) else {
+        throw CaptureFailure("window-not-shareable", evidence)
+    }
+    let filter = SCContentFilter(desktopIndependentWindow: source)
+    let configuration = SCStreamConfiguration()
+    configuration.width = Int((window.bounds.width * scale).rounded())
+    configuration.height = Int((window.bounds.height * scale).rounded())
+    configuration.showsCursor = false
+    configuration.ignoreShadowsSingleWindow = true
+    let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration)
+    guard let destination = CGImageDestinationCreateWithURL(tmp as CFURL, "public.png" as CFString, 1, nil) else {
+        throw CaptureFailure("could-not-create-image-destination", evidence)
+    }
+    CGImageDestinationAddImage(destination, image, nil)
+    guard CGImageDestinationFinalize(destination) else { throw CaptureFailure("could-not-encode-png", evidence) }
     guard visibleWindows(pid: pid).contains(where: { $0.id == window.id && $0.bounds == window.bounds }) else {
         throw CaptureFailure("window-changed-during-capture", evidence)
     }
@@ -244,8 +281,8 @@ case "appearance":
 case "quit":
     if let current = app() {
         current.terminate()
-        for _ in 0..<20 where !current.isTerminated { Thread.sleep(forTimeInterval: 0.25) }
-        if !current.isTerminated { current.forceTerminate(); Thread.sleep(forTimeInterval: 1) }
+        for _ in 0..<20 where !current.isTerminated { try await Task.sleep(nanoseconds: 250_000_000) }
+        if !current.isTerminated { current.forceTerminate(); try await Task.sleep(nanoseconds: 1_000_000_000) }
     }
 case "inspect":
     let menus = appElement().flatMap { attribute($0, kAXMenuBarAttribute as CFString) }
@@ -256,6 +293,21 @@ case "inspect":
     try writeJSON(["pid": app()?.processIdentifier ?? 0, "accessibilityTrusted": AXIsProcessTrusted(), "screenCaptureAuthorized": CGPreflightScreenCaptureAccess(),
                    "requestedAppearance": UserDefaults.standard.string(forKey: "AppleInterfaceStyle") ?? "Light",
                    "windows": windowsCG(), "controls": descendants(windowsAX()).map(describe), "menus": menuNames])
+case "menus":
+    guard let root = appElement(), let raw = attribute(root, kAXMenuBarAttribute as CFString),
+          CFGetTypeID(raw) == AXUIElementGetTypeID() else { exit(1) }
+    var results: [[String: Any]] = []
+    for item in elements(raw as! AXUIElement, kAXChildrenAttribute as CFString) {
+        let label = describe(item)["title"] ?? ""
+        guard !label.isEmpty && label != "Apple" else { continue }
+        let opened = AXUIElementPerformAction(item, kAXPressAction as CFString) == .success
+        try await Task.sleep(nanoseconds: 120_000_000)
+        let menus = elements(item, kAXChildrenAttribute as CFString).filter { describe($0)["role"] == "AXMenu" }
+        results.append(["label": label, "opened": opened, "items": menus.flatMap { menuEntries($0) }])
+        // AXCancel dismisses only this menu, without choosing its highlighted item.
+        for menu in menus { _ = AXUIElementPerformAction(menu, kAXCancelAction as CFString) }
+    }
+    try writeJSON(["scope": "anonymous Outlook menu bar", "menus": results])
 case "skip":
     let skip = ["skip", "skip for now", "not now", "maybe later", "continue without an account", "continue without signing in", "start using outlook"]
     if !press(Set(skip), in: descendants(windowsAX()), roles: ["AXButton", "AXLink"]) {
@@ -269,20 +321,37 @@ case "settings":
         print("Outlook application menu unavailable."); exit(1)
     }
     guard AXUIElementPerformAction(menu, kAXPressAction as CFString) == .success else { print("Outlook application menu could not open."); exit(1) }
-    Thread.sleep(forTimeInterval: 0.4)
+    try await Task.sleep(nanoseconds: 400_000_000)
     if !press(["settings…", "settings...", "preferences…", "preferences...", "settings", "preferences"], in: descendants([menu]), roles: ["AXMenuItem"]) {
         print("Settings/Preferences unavailable or disabled on the current screen."); exit(1)
     }
-case "reading":
-    if !press(["reading"], in: descendants(windowsAX()), roles: ["AXButton", "AXLink", "AXRadioButton"]) {
-        print("Reading category unavailable."); exit(1)
+case "category":
+    guard let name = args.dropFirst().first,
+          let sidebar = descendants(windowsAX()).first(where: {
+              let item = describe($0)
+              return item["role"] == "AXOutline" && item["description"] == "Sidebar"
+          }),
+          let row = elements(sidebar, kAXRowsAttribute as CFString).first(where: { element in
+              descendants([element]).contains { describe($0)["caption"] == name }
+          }) else { print("Settings row unavailable: \(args.last ?? "")"); exit(1) }
+    let select = AXUIElementSetAttributeValue(sidebar, kAXSelectedRowsAttribute as CFString, [row] as CFArray)
+    if select != .success && AXUIElementSetAttributeValue(row, kAXSelectedAttribute as CFString, kCFBooleanTrue) != .success &&
+        AXUIElementPerformAction(row, kAXPressAction as CFString) != .success {
+        print("Settings row could not be selected: \(name)")
+        exit(1)
     }
+    for _ in 0..<12 {
+        if windowsCG().first?["title"] as? String == name { print("Opened Settings > \(name)"); exit(0) }
+        try await Task.sleep(nanoseconds: 200_000_000)
+    }
+    print("Selected \(name), but Outlook did not confirm the requested category.")
+    exit(1)
 case "pixels":
     guard args.count == 2, let pixels = try? sampledPixels(URL(fileURLWithPath: args[1])) else { exit(1) }
     try writeJSON(pixels.json)
 case "capture":
     do {
-        try writeJSON(captureWindow(Array(args.dropFirst())))
+        try writeJSON(await captureWindow(Array(args.dropFirst())))
     } catch let problem as CaptureFailure {
         try writeJSON(problem.details.merging(["status": "unavailable", "reason": problem.reason]) { _, new in new })
         exit(problem.code)
