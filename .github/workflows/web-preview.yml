@@ -1,0 +1,75 @@
+name: Hosted web app
+on:
+  workflow_dispatch:
+  push:
+    branches: [new-outlook]
+    paths:
+      - "apps/mailcraft-web/**"
+      - "crates/**"
+      - "assets/**"
+      - "Cargo.*"
+      - "packaging/web/**"
+      - ".github/workflows/web-preview.yml"
+permissions:
+  contents: read
+concurrency:
+  group: hosted-web-app
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master (no releases; pinned by hash) # zizmor: ignore[ref-version-mismatch]
+        with:
+          toolchain: 1.98.1
+          targets: wasm32-unknown-unknown
+      # Pinned trunk and wasm-bindgen releases (prebuilt, checked by install-action against its
+      # own checksums). wasm-bindgen must be the version in Cargo.lock: trunk runs offline below,
+      # so a mismatch fails the build instead of trunk downloading one.
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: trunk@0.21.14,wasm-bindgen@0.2.129
+      # wasm-opt from binaryen version_123 (the one trunk 0.21.14 asks for), pinned and checked:
+      # https://github.com/WebAssembly/binaryen/releases/tag/version_123
+      - name: Install wasm-opt
+        run: |
+          url=https://github.com/WebAssembly/binaryen/releases/download/version_123/binaryen-version_123-x86_64-linux.tar.gz
+          curl --proto '=https' --tlsv1.2 -fsSL -o "$RUNNER_TEMP/binaryen.tar.gz" "$url"
+          echo "e959f2170af4c20c552e9de3a0253704d6a9d2766e8fdb88e4d6ac4bae9388fe  $RUNNER_TEMP/binaryen.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/binaryen.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/binaryen-version_123/bin" >>"$GITHUB_PATH"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          shared-key: outlook-web
+      - name: Fetch the crates
+        run: cargo fetch --locked
+      # Offline: trunk uses the tools installed above and downloads nothing itself.
+      - name: Build and zip the web app
+        env:
+          TRUNK_OFFLINE: "true"
+        run: bash packaging/web/package.sh
+      - name: Prepare the deployable site
+        run: |
+          mkdir -p "$RUNNER_TEMP/site"
+          unzip -q dist/release/mailcraft-web-*.zip -d "$RUNNER_TEMP/site"
+          mv "$RUNNER_TEMP"/site/mailcraft-web-* "$RUNNER_TEMP/public"
+      - name: Upload the web app
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
+        with:
+          path: ${{ runner.temp }}/public
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
