@@ -83,6 +83,10 @@ pub(crate) fn compose_clipboard_enabled(app: &MailApp, ctx: &Context, command: &
     compose_clipboard_target(app, ctx, command).map(|(_, target)| target.is_some())
 }
 
+pub(crate) fn paste_into_text(ctx: &Context, target: Id) {
+    choose(ctx, target, Item::Paste, Takes::Text);
+}
+
 pub(crate) fn compose_clipboard(app: &MailApp, ctx: &Context, command: &str) -> bool {
     let Some((item, target)) = compose_clipboard_target(app, ctx, command) else { return false };
     if let Some((id, takes)) = target {

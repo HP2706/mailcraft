@@ -88,3 +88,34 @@ fn modern_sample_puts_the_all_day_absence_on_the_visible_calendar() {
     assert!(!birthdays.visible);
     assert!(mailbox.events.values().any(|e| e.calendar == birthdays.id && e.title == "Dev's birthday"));
 }
+
+#[test]
+fn modern_sample_groups_toggle_real_local_calendar_events() {
+    use mailcraft_engine::cmd::{calendar::occurrences, calendar_settings::calendar_groups};
+    use mailcraft_time::{DateTime, Weekday};
+    use serde_json::json;
+    let now = 1_791_993_600;
+    let today = DateTime::from_timestamp(now, 0).date;
+    let friday = today.start_of_week(Weekday::Mon).add_days(4);
+    let mut mailbox = mailcraft_engine::sample::mailbox(now, 0);
+    configure_calendar_sample(&mut mailbox, today);
+    let mut s = mailcraft_engine::Session::at(mailbox, now, 0);
+    let primary = s.mailbox.default_calendar().unwrap();
+    assert!(s.mailbox.calendar(primary).unwrap().can_edit());
+    let social = s.mailbox.events.values().find(|e| e.title == "Studio team social").unwrap();
+    assert_eq!((social.calendar, social.start.date, social.start.hour, social.end.hour), (primary, friday, 18, 23));
+    let groups = calendar_groups(&s);
+    assert_eq!(groups.iter().map(|g| g.title.as_str()).collect::<Vec<_>>(), ["My Calendars", "Other Calendars", "People's Calendars", "Groups"]);
+    for group in groups.iter().skip(1) {
+        assert!(!group.calendars.is_empty());
+        for &id in &group.calendars {
+            let calendar = s.mailbox.calendar(id).unwrap();
+            assert!(calendar.origin.is_local() && !calendar.is_subscribed() && !calendar.visible);
+            let event = s.mailbox.events.values().find(|e| e.calendar == id).unwrap().id;
+            for show in [true, false] {
+                s.run("calendar.showCalendar", &json!({"id":id, "value":show})).unwrap();
+                assert_eq!(occurrences(&s, today, today).iter().any(|o| o.event == event), show, "{}:{id}", group.title);
+            }
+        }
+    }
+}

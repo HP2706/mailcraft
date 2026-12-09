@@ -146,7 +146,7 @@ pub fn module_bar(app: &mut MailApp, ui: &mut Ui) {
         }
         if outlook {
             // Hosted Microsoft services have no local mailbox implementation.
-            for (label, icon) in [(tl!("Org Explorer"), "railDirectory"), (tl!("OneDrive"), "railCloud")] {
+            for (label, icon) in [(tl!("Org Explorer"), "railDirectory"), (tl!("Cloud storage"), "railCloud")] {
                 let button = rail_button(ui, &t, width, pitch, label, icon, false);
                 button.on_hover_text(format!("{label} · {}", tl!("Unavailable")));
             }

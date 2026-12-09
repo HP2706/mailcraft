@@ -58,6 +58,7 @@ pub fn face_size_ok(len: u64) -> bool {
 pub fn configure_calendar_sample(mailbox: &mut mailcraft_model::Mailbox, today: mailcraft_time::Date) {
     use mailcraft_model::{Calendar, Event, Rgb, ShowAs};
     let start = mailcraft_time::DateTime::at_midnight(today);
+    let monday = mailcraft_time::DateTime::at_midnight(today.start_of_week(mailcraft_time::Weekday::Mon));
     let Some(primary) = mailbox.default_calendar() else { return };
     if let Some(calendar) = mailbox.calendars.iter_mut().find(|calendar| calendar.id == primary) {
         calendar.color = Rgb(245, 104, 13);
@@ -71,6 +72,22 @@ pub fn configure_calendar_sample(mailbox: &mut mailcraft_model::Mailbox, today: 
         show_as: ShowAs::OutOfOffice,
         ..Default::default()
     });
+    for (day, first, last, title, place, show_as) in [
+        (0, 14 * 60, 15 * 60 + 30, "Workshop preparation", "Studio meeting room", ShowAs::Busy),
+        (4, 16 * 60, 18 * 60, "Team social setup", "The Lantern, entrance hall", ShowAs::Tentative),
+        (4, 18 * 60, 23 * 60, "Studio team social", "The Lantern, upstairs dining room", ShowAs::Busy),
+    ] {
+        let day = monday.add_days(day);
+        let _ = mailbox.add_event(Event {
+            calendar: primary,
+            title: title.into(),
+            location: place.into(),
+            start: day.add_minutes(first),
+            end: day.add_minutes(last),
+            show_as,
+            ..Default::default()
+        });
+    }
     for (name, color) in [("Birthdays", Rgb(38, 193, 128)), ("United States holidays", Rgb(234, 185, 0))] {
         let id = mailbox.alloc_id();
         mailbox.calendars.push(Calendar { id, name: name.into(), color, visible: false, ..Default::default() });
@@ -91,5 +108,18 @@ pub fn configure_calendar_sample(mailbox: &mut mailcraft_model::Mailbox, today: 
                 ..Default::default()
             });
         }
+    }
+    for (group, calendar, color, title, hour) in [
+        ("Other Calendars", "Studio bookings", Rgb(139, 120, 209), "Studio reserved", 16),
+        ("People's Calendars", "Maya Okafor", Rgb(55, 169, 91), "Design office hours", 15),
+        ("People's Calendars", "Priya Nair", Rgb(38, 155, 181), "Architecture review", 16),
+        ("Groups", "Design team", Rgb(82, 166, 71), "Design feedback session", 15),
+        ("Groups", "General", Rgb(64, 154, 216), "Company questions", 16),
+        ("Groups", "Research", Rgb(71, 142, 70), "Research presentations", 17),
+    ] {
+        let id = mailbox.alloc_id();
+        mailbox.calendars.push(Calendar { id, name: calendar.into(), group: group.into(), color, visible: false, ..Default::default() });
+        let first = start.add_minutes(hour * 60);
+        let _ = mailbox.add_event(Event { calendar: id, title: title.into(), start: first, end: first.add_minutes(60), ..Default::default() });
     }
 }

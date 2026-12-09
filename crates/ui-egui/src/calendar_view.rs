@@ -27,6 +27,7 @@ use serde_json::{Value, json};
 use crate::theme::{Tokens, c32, medium, paint_clipped, regular, semibold};
 use crate::{MailApp, icons};
 
+mod event_details;
 mod work_plan;
 
 #[cfg(test)]
@@ -1220,7 +1221,7 @@ fn add_calendar_menu(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
         let mut name = ui.data_mut(|d| d.get_temp::<String>(name_id).unwrap_or_default());
         let field = ui.add(egui::TextEdit::singleline(&mut name).hint_text(tl!("Calendar name")).char_limit(200));
         let submit = ui.add_enabled(!name.trim().is_empty(), egui::Button::new(tl!("Create")));
-        let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        let entered = field.lost_focus() && crate::keys::enter(ui.ctx(), ui.layer_id());
         if !name.trim().is_empty() && (submit.clicked() || entered) && app.run("calendar.addCalendar", json!({"name":name.trim()})).is_ok() {
             ui.close();
         }
@@ -2786,6 +2787,13 @@ pub(crate) fn invitation(app: &MailApp, ev: &Event) -> (bool, Option<Reply>) {
     (invited, ev.attendees.iter().take(500).find(|a| own(&a.address)).map(|a| a.response))
 }
 
+fn open_event(app: &mut MailApp, item: &Item) {
+    select_one(app, item);
+    if app.run_or_else("ui.openWindow", json!({"event": item.ev.id})).is_err() {
+        let _ = app.run("calendar.edit", json!({}));
+    }
+}
+
 /// Clicks on a drawn event: select (an ordinary click replaces the set, Command toggles one item,
 /// Shift takes the range in view), open on a double click, the context menu, and the tooltip.
 fn event_input(app: &mut MailApp, resp: Response, item: &Item, items: &[Item], tips: bool) {
@@ -2795,10 +2803,7 @@ fn event_input(app: &mut MailApp, resp: Response, item: &Item, items: &[Item], t
     if opens(&resp) {
         // Open acts on the selection: in a window of its own, or in the form here where there
         // are no such windows.
-        select_one(app, item);
-        if app.run_or_else("ui.openWindow", json!({"event": id})).is_err() {
-            let _ = app.run("calendar.edit", json!({}));
-        }
+        open_event(app, item);
     } else if resp.clicked() {
         if modifiers.command && !modifiers.alt {
             toggle_one(app, item);
@@ -2817,6 +2822,7 @@ fn event_input(app: &mut MailApp, resp: Response, item: &Item, items: &[Item], t
             work_in(app, item.ev.calendar);
         }
     }
+    let details_open = app.ui.ribbon_mode == crate::ribbon::Mode::Outlook && event_details::show(app, &resp, item);
     // The menu acts on the set the click landed on: on one of its members it keeps the set, and
     // anywhere else it is about that one alone.
     if resp.secondary_clicked() && !is_selected(app, item) {
@@ -2850,10 +2856,7 @@ fn event_input(app: &mut MailApp, resp: Response, item: &Item, items: &[Item], t
         let open = ui.add_enabled(app.enabled("calendar.edit"), open);
         ui.ctx().accesskit_node_builder(open.id, |node| node.set_label(tl!("Open")));
         if open.clicked() {
-            select_one(app, item);
-            if app.run_or_else("ui.openWindow", json!({"event": id})).is_err() {
-                let _ = app.run("calendar.edit", json!({}));
-            }
+            open_event(app, item);
             ui.close();
         }
         // A set of more than one is what the menu's Copy, Cut and Delete act on.
@@ -2926,7 +2929,7 @@ fn event_input(app: &mut MailApp, resp: Response, item: &Item, items: &[Item], t
         ui.separator();
         mi(ui, app, "Save as iCalendar…", "file.exportCalendar", json!({"id": id}));
     });
-    if tips {
+    if tips && !details_open {
         let twelve = app.session.prefs.twelve_hour;
         let session = &app.session;
         resp.on_hover_ui(|ui| tooltip(ui, item, twelve, own_time(session, item).as_deref()));
@@ -4725,7 +4728,8 @@ fn all_day_row(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, bars
     let mut job = egui::text::LayoutJob::simple(tl!("All day").to_string(), regular(10.5), t.text_dim, GUTTER_W - 12.0);
     job.halign = egui::Align::RIGHT;
     let label = ui.painter().layout_job(job);
-    let mut bars_h = (lanes as f32 * (BAR_H + BAR_GAP) + 3.0).max(label.size().y + 4.0);
+    let bar_h = if g.outlook { 24.0 } else { BAR_H };
+    let mut bars_h = (lanes as f32 * (bar_h + BAR_GAP) + 3.0).max(label.size().y + 4.0);
     if g.outlook {
         bars_h = bars_h.max(44.0);
     }
@@ -4789,8 +4793,8 @@ fn all_day_row(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, bars
         let cols = g.blocks.cols(k);
         for bar in bars {
             let Some(item) = g.items.get(bar.item) else { continue };
-            let top = r.min.y + 3.0 + bar.lane as f32 * (BAR_H + BAR_GAP);
-            let span = cols.span(bar.first, bar.last, top, top + BAR_H);
+            let top = r.min.y + if g.outlook { 2.0 } else { 3.0 } + bar.lane as f32 * (bar_h + BAR_GAP);
+            let span = cols.span(bar.first, bar.last, top, top + bar_h);
             let rect = Rect::from_min_max(
                 pos2(span.min.x + if bar.starts { 3.0 } else { 0.0 }, span.min.y),
                 pos2(span.max.x - if bar.ends { 3.0 } else { 0.0 }, span.max.y),
@@ -4864,7 +4868,7 @@ fn hour_grid(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, segs: 
         let row_h = scale.height() / rows as f32;
         let first = to_index((((seen.min.y - top) / row_h).floor() as i64).clamp(0, rows));
         let last = to_index((((seen.max.y - top) / row_h).ceil() as i64).clamp(0, rows));
-        let faint = Stroke::new(1.0, t.border.linear_multiply(0.45));
+        let faint = Stroke::new(1.0, if g.outlook { t.border } else { t.border.linear_multiply(0.45) });
         let today_at = g.days.iter().position(|d| *d == g.today);
         let now_y = top + now.seconds_of_day() as f32 / 3600.0 * scale.hour_h;
         for k in 0..blocks.count {
@@ -6003,7 +6007,7 @@ mod tests {
             app.autosave = false;
             // These pointer sequences use the 48-point hour of the classic grid. Tests that
             // exercise both appearances select their mode explicitly.
-            app.ui.ribbon_mode = crate::ribbon::Mode::Classic;
+            app.ui.ribbon_mode = crate::ribbon::Mode::Simplified;
             app.execute("view.calendar", json!({})).unwrap();
             let mut rig = Rig { ctx: egui::Context::default(), app, time: 0.0, mods: egui::Modifiers::NONE, cursor: egui::CursorIcon::Default };
             rig.frames(4);
@@ -6515,6 +6519,7 @@ mod tests {
         ) -> (Rig, std::sync::Arc<std::sync::Mutex<crate::calendar_sync::testing::Server>>, Id) {
             let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), crate::Services::default());
             app.autosave = false;
+            app.ui.ribbon_mode = crate::ribbon::Mode::Simplified;
             let server = crate::calendar_sync::testing::serve(&mut app);
             let account = crate::calendar_sync::testing::microsoft_account(&mut app);
             server.lock().unwrap().events = events;

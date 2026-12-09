@@ -1280,6 +1280,7 @@ fn show_native(app: &mut MailApp, ctx: &egui::Context, window: &mut Open, last: 
         let default = match window.what.form() {
             None if window.what.compose().is_some() => compose_window::SIZE,
             None => MESSAGE_SIZE,
+            Some(form) if form.event().is_some() && app.ui.ribbon_mode == crate::ribbon::Mode::Outlook => [917.0, 817.0],
             Some(form) => [form.window_width(), FORM_HEIGHT],
         };
         let monitors = app.windows.monitors.as_deref().unwrap_or(&[]);
@@ -1460,6 +1461,10 @@ fn show_embedded(app: &mut MailApp, ctx: &egui::Context, window: &mut Open, behi
         None => {
             let wanted = if window.what.compose().is_some() { compose_window::SIZE } else { MESSAGE_SIZE };
             let size = vec2(wanted[0].min(screen.width() - 40.0), wanted[1].min(screen.height() - 60.0)).max(vec2(MIN_SIZE[0], MIN_SIZE[1]));
+            inner.resizable(true).default_size(size).min_size(MIN_SIZE)
+        }
+        Some(form) if form.event().is_some() && app.ui.ribbon_mode == crate::ribbon::Mode::Outlook => {
+            let size = vec2(917.0_f32.min(screen.width() - 32.0), 817.0_f32.min(screen.height() - 62.0));
             inner.resizable(true).default_size(size).min_size(MIN_SIZE)
         }
         Some(form) => {
@@ -2300,6 +2305,22 @@ mod tests {
         // Not filling (a window inside the main one): the description is as tall as its lines.
         let (_, notes, foot) = lay_out(false, egui::vec2(792.0, 1000.0));
         assert!(notes.max.y < foot - 300.0 && notes.height() < 200.0, "{notes:?} {foot}");
+    }
+
+    #[test]
+    fn the_modern_event_window_shows_the_day_and_saves_from_its_own_toolbar() {
+        let mut h = window(app());
+        run(&mut h, "ui.ribbonMode", json!({"value":"outlook"}));
+        let w = open(&mut h, json!({"new":"appointment","title":"A modern appointment"}));
+        let fields = h.state().hit.rect("eventEditor", w).unwrap();
+        let schedule = h.state().hit.rect("eventSchedulePreview", w).unwrap();
+        assert!(fields.right() <= schedule.left());
+        assert!(schedule.width() > 225.0);
+        assert!(bar_rect(&h, w, "discard").is_some());
+        bar(&mut h, w, "private");
+        bar(&mut h, w, "save");
+        assert!(event_named(&h, "A modern appointment").unwrap().private);
+        assert!(h.state().windows.is_empty());
     }
 
     /// The bar of an appointment's window: each of its buttons acts on the appointment of that

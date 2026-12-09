@@ -110,6 +110,9 @@ pub fn start() {
                             let today = app.session.today();
                             app.services.outlook_calendar_sample = true;
                             page::configure_calendar_sample(&mut app.session.mailbox, today);
+                            if page::has_flag(&q, "calendar") {
+                                let _ = app.execute("view.calendar", serde_json::json!({}));
+                            }
                         }
                         if let Some(hook) = &hook {
                             hook.add_accounts(&mut app);

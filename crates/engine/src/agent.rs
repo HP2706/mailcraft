@@ -342,6 +342,7 @@ const SAFE: &[&str] = &[
     "view.workWeek",
     "view.week",
     "view.month",
+    "view.calendarList",
     "view.today",
     "view.next",
     "view.previous",
@@ -517,6 +518,7 @@ const SAFE: &[&str] = &[
     // (Refused by the window itself unless the owner has the daily check on.)
     "ui.checkForUpdates",
     "ui.toggleCalendarGroup",
+    "ui.calendarFilter",
     "ui.findInvitation",
     // Opens a form in the owner's window, filled in from a message; nothing is made until saved.
     "ui.dropOnModule",

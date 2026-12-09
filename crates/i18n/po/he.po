@@ -1224,6 +1224,11 @@ msgid "Add a Microsoft account to read your mail here."
 msgstr "יש להוסיף חשבון Microsoft כדי לקרוא כאן דואר."
 
 #. interface
+#: crates/ui-egui/src/forms/event/outlook.rs
+msgid "Add a location"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/chrome.rs
 #, fuzzy
 msgid "Add a mail server account in File › Add Account to send and receive."
@@ -1348,6 +1353,16 @@ msgstr "הוספת מסננים"
 #, fuzzy
 msgid "Add from file…"
 msgstr "הוספה מקובץ…"
+
+#. interface
+#: crates/ui-egui/src/forms/event/outlook.rs
+msgid "Add optional people"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms/event/outlook.rs
+msgid "Add required people"
+msgstr ""
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
@@ -1643,7 +1658,7 @@ msgid "All accounts"
 msgstr "כל החשבונות"
 
 #. android, interface, what a command says
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarSpeech.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarWeek.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/engine/src/cmd/calendar/share.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/calendar_view/agenda.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/my_day.rs crates/ui-egui/src/printing.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarSpeech.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarWeek.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/engine/src/cmd/calendar/share.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/calendar_view/agenda.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/event/outlook.rs crates/ui-egui/src/my_day.rs crates/ui-egui/src/printing.rs
 #, fuzzy
 msgid "All day"
 msgstr "כל היום"
@@ -2685,6 +2700,11 @@ msgstr "קבצים מצורפים:"
 msgid "Attendance"
 msgstr "נוכחות"
 
+#. interface
+#: crates/ui-egui/src/forms/event/outlook.rs
+msgid "Attendee Options"
+msgstr ""
+
 #. ribbon location
 #: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar/share.rs
 #, fuzzy
@@ -3030,7 +3050,7 @@ msgid "Blue grey"
 msgstr "כחול-אפור"
 
 #. interface
-#: crates/ui-egui/src/advanced_search.rs
+#: crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/forms/event/outlook.rs
 #, fuzzy
 msgid "Body"
 msgstr "גוף ההודעה"
@@ -3041,8 +3061,8 @@ msgstr "גוף ההודעה"
 msgid "Body contains"
 msgstr "גוף ההודעה מכיל"
 
-#. android, command label, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
+#. android, command label, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/format.rs crates/ui-egui/src/forms/event/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Bold"
 msgstr "מודגש"
@@ -3167,7 +3187,7 @@ msgid "By Subject"
 msgstr "לפי נושא"
 
 #. android, command label, interface, name, ribbon, ribbon location, what a command says
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/selection.rs crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/view.rs crates/engine/src/session.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/reading/invitation.rs crates/ui-egui/src/ribbon.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/selection.rs crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/view.rs crates/engine/src/session.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/event/outlook.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/reading/invitation.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Calendar"
 msgstr "לוח שנה"
@@ -4222,7 +4242,7 @@ msgid "Clock"
 msgstr "שעון"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/calendar_view/event_details.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
 #, fuzzy
 msgid "Close"
 msgstr "סגירה"
@@ -4326,6 +4346,11 @@ msgstr "הדף נסגר? פעולה זו תפתח מחדש את דף הכניס�
 #, fuzzy
 msgid "Closes this window. Nothing is kept."
 msgstr "סגירת חלון זה. דבר לא יישמר."
+
+#. interface
+#: crates/ui-egui/src/nav.rs
+msgid "Cloud storage"
+msgstr ""
 
 #. command label, interface
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
@@ -4603,11 +4628,6 @@ msgstr "עותקים"
 #, fuzzy
 msgid "Copies a short message with the address of Microsoft's page where an administrator of your organisation approves MailCraft, once for everybody. Nothing is sent: paste it into mail or chat yourself."
 msgstr "מעתיק הודעה קצרה עם כתובת הדף של Microsoft שבו מנהל המערכת של הארגון מאשר את MailCraft, פעם אחת עבור כולם. דבר לא נשלח: יש להדביק אותה בדוא\"ל או בצ'אט ידנית."
-
-#. interface
-#: crates/ui-egui/src/backstage/settings.rs
-msgid "Copilot is not supported for the account"
-msgstr ""
 
 #. command label, interface, name, ribbon
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/view_source.rs
@@ -5525,7 +5545,7 @@ msgid "Department"
 msgstr "מחלקה"
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/signatures.rs
+#: crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/event/outlook.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Description"
 msgstr "תיאור"
@@ -5675,7 +5695,7 @@ msgid "Direct Replies To"
 msgstr "שליחת תשובות אל"
 
 #. android, command label, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/compose.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/compose.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms/event/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Discard"
 msgstr "ביטול"
@@ -5767,6 +5787,11 @@ msgstr "לא למסור לפני תאריך ושעה"
 #, fuzzy
 msgid "Do not deliver before:"
 msgstr "לא למסור לפני:"
+
+#. interface
+#: crates/ui-egui/src/forms/event/outlook.rs
+msgid "Does not repeat"
+msgstr ""
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
@@ -6493,10 +6518,15 @@ msgid "Encryption"
 msgstr "הצפנה"
 
 #. interface
-#: crates/ui-egui/src/forms.rs
+#: crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/event/outlook.rs
 #, fuzzy
 msgid "End"
 msgstr "סיום"
+
+#. interface
+#: crates/ui-egui/src/forms/event/outlook.rs
+msgid "End date"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -6565,6 +6595,11 @@ msgstr "משוואה"
 #, fuzzy
 msgid "Event"
 msgstr "אירוע"
+
+#. interface
+#: crates/ui-egui/src/forms/event/outlook.rs
+msgid "Event descriptions use plain text."
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/backstage/settings.rs
@@ -7329,8 +7364,8 @@ msgstr "המשך טיפול. תאריך יעד: {date}"
 msgid "Font"
 msgstr "גופן"
 
-#. command label, ribbon
-#: crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/format.rs crates/ui-egui/src/forms/event/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Font Color"
 msgstr "צבע גופן"
@@ -8384,6 +8419,11 @@ msgstr "חשיבות גבוהה"
 msgid "High on top"
 msgstr "חשיבות גבוהה בראש הרשימה"
 
+#. interface
+#: crates/ui-egui/src/forms/event/outlook.rs
+msgid "Highlight"
+msgstr ""
+
 #. command label
 #: crates/engine/src/cmd/graph_send.rs
 #, fuzzy
@@ -9314,8 +9354,8 @@ msgstr "היא הורדה לפני ש-MailCraft שמר את הבתים שבהם 
 msgid "It was sent with an older encryption that can't tell whether it was changed on the way, so its pictures are never downloaded."
 msgstr "היא נשלחה בהצפנה ישנה יותר שאינה יכולה לדעת אם היא שונתה בדרך, ולכן התמונות שלה לא יורדות לעולם."
 
-#. android, command label, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
+#. android, command label, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/format.rs crates/ui-egui/src/forms/event/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Italic"
 msgstr "נטוי"
@@ -9435,6 +9475,11 @@ msgstr "הצטרפות"
 #, fuzzy
 msgid "Join Online Meeting"
 msgstr "הצטרפות לפגישה מקוונת"
+
+#. interface
+#: crates/ui-egui/src/calendar_view/event_details.rs
+msgid "Join meeting"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/calendar_view.rs
@@ -10932,6 +10977,11 @@ msgstr "סימון המפתח כמאומת"
 msgid "Mark a message as read when it is opened in the reading pane"
 msgstr "סימון הודעה כנקראה בעת פתיחתה בחלונית הקריאה"
 
+#. interface
+#: crates/ui-egui/src/forms/event/outlook.rs
+msgid "Mark as Private"
+msgstr ""
+
 #. command label, interface
 #: crates/engine/src/cmd/mail.rs crates/ui-egui/src/mail_view.rs
 #, fuzzy
@@ -11507,6 +11557,11 @@ msgstr "נותרו פריטי לוח שנה נוספים בתצוגה זו"
 #, fuzzy
 msgid "More commands"
 msgstr "פקודות נוספות"
+
+#. interface
+#: crates/ui-egui/src/forms/event/outlook.rs
+msgid "More options"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/mail_view/server_rows.rs
@@ -12120,6 +12175,11 @@ msgstr "איש קשר חדש"
 msgid "New Email"
 msgstr "הודעת דוא״ל חדשה"
 
+#. interface
+#: crates/ui-egui/src/forms/event/outlook.rs
+msgid "New Event"
+msgstr ""
+
 #. command label, interface
 #: crates/engine/src/cmd/folder.rs crates/ui-egui/src/dialogs.rs
 #, fuzzy
@@ -12302,6 +12362,11 @@ msgstr "העמוד הבא"
 #, fuzzy
 msgid "Next Week"
 msgstr "השבוע הבא"
+
+#. interface
+#: crates/ui-egui/src/forms/event/outlook.rs
+msgid "Next day"
+msgstr ""
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TodayScreen.kt
@@ -13693,11 +13758,6 @@ msgstr "אחת מכתובות אלה אינה כתובת דוא\"ל."
 msgid "One that is there already (the same title at the same time) is not made a second time: the copy on this computer goes."
 msgstr "פריט שכבר קיים שם (באותה כותרת ובאותה שעה) לא ייווצר בשנית: העותק במחשב זה יוסר."
 
-#. interface
-#: crates/ui-egui/src/nav.rs
-msgid "OneDrive"
-msgstr ""
-
 #. name
 #: crates/model/src/calendar.rs
 #, fuzzy
@@ -13905,7 +13965,7 @@ msgid "Only you choose how this account signs, in the window"
 msgstr "בחירת אופן החתימה של חשבון זה נעשית על ידך בלבד, מתוך החלון"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/reading/encrypted.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/calendar_view/event_details.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/reading/encrypted.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Open"
 msgstr "פתיחה"
@@ -14279,7 +14339,7 @@ msgid "Opens it by their address, on this computer only: it won't appear in Outl
 msgstr "נפתח לפי הכתובת של האדם האחר, במחשב זה בלבד: הוא לא יופיע ב־Outlook או במכשירים אחרים"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt crates/ui-egui/src/forms.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/reading/invitation.rs crates/ui-egui/src/scheduling.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/event/outlook.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/reading/invitation.rs crates/ui-egui/src/scheduling.rs
 #, fuzzy
 msgid "Optional"
 msgstr "אופציונלי"
@@ -14637,8 +14697,8 @@ msgstr "סיסמה עבור {server}"
 msgid "Password:"
 msgstr "סיסמה:"
 
-#. command label, name, ribbon
-#: crates/engine/src/cmd/calendar/selection.rs crates/engine/src/cmd/format.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs
+#. command label, interface, name, ribbon
+#: crates/engine/src/cmd/calendar/selection.rs crates/engine/src/cmd/format.rs crates/ui-egui/src/forms/event/outlook.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Paste"
 msgstr "הדבקה"
@@ -15046,6 +15106,11 @@ msgstr "החודש הקודם"
 msgid "Previous Page"
 msgstr "העמוד הקודם"
 
+#. interface
+#: crates/ui-egui/src/forms/event/outlook.rs
+msgid "Previous day"
+msgstr ""
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MessageSwipe.kt
 #, fuzzy
@@ -15305,7 +15370,7 @@ msgid "Quit MailCraft"
 msgstr "יציאה מ־MailCraft"
 
 #. interface
-#: crates/ui-egui/src/calendar_view/agenda.rs
+#: crates/ui-egui/src/calendar_view/agenda.rs crates/ui-egui/src/calendar_view/event_details.rs
 msgid "RSVP"
 msgstr ""
 
@@ -16605,7 +16670,7 @@ msgid "Saturday"
 msgstr "יום שבת"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/dav_settings.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/signatures.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/dav_settings.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/event/outlook.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Save"
 msgstr "שמירה"
@@ -19742,7 +19807,7 @@ msgid "Teams Meeting"
 msgstr "פגישת Teams"
 
 #. interface
-#: crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/forms.rs
+#: crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/event/outlook.rs
 #, fuzzy
 msgid "Teams meeting"
 msgstr "פגישת Teams"
@@ -22928,6 +22993,11 @@ msgid "This event is kept by the server of {who}. It can be moved to another cal
 msgstr "אירוע זה שמור בשרת של {who}. אפשר להעביר אותו ללוח שנה אחר באותו חשבון, אך לא מחוץ לו: הוצאתו מהחשבון תמחק אותו שם."
 
 #. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "This feature is unavailable for this account."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/import_pst.rs
 #, fuzzy
 msgid "This file can't be imported: {why}"
@@ -23818,7 +23888,7 @@ msgid "To: {names}"
 msgstr "אל: {names}"
 
 #. android, command label, interface, name, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarSpeech.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DueDates.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/engine/src/cmd/view.rs crates/engine/src/session.rs crates/time/src/lib.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/date_picker.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarSpeech.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DueDates.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/engine/src/cmd/view.rs crates/engine/src/session.rs crates/time/src/lib.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/date_picker.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/event/outlook.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Today"
 msgstr "היום"
@@ -24077,14 +24147,14 @@ msgstr ""
 msgid "Under a folder on this computer:"
 msgstr "תחת תיקייה במחשב הזה:"
 
-#. android, command label, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
+#. android, command label, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/format.rs crates/ui-egui/src/forms/event/outlook.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Underline"
 msgstr "קו תחתון"
 
 #. android, command label, interface, name
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/engine/src/cmd/edit.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon/outlook.rs crates/ui-egui/src/send_later.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/engine/src/cmd/edit.rs crates/ui-egui/src/forms/event/outlook.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon/outlook.rs crates/ui-egui/src/send_later.rs
 #, fuzzy
 msgid "Undo"
 msgstr "ביטול פעולה"
@@ -26508,6 +26578,11 @@ msgstr "התיקייה {p} אינה שייכת לחשבון זה"
 #, fuzzy
 msgid "folders are nested too deeply"
 msgstr "התיקיות מקוננות בעומק רב מדי"
+
+#. interface
+#: crates/ui-egui/src/forms/event/outlook.rs
+msgid "from"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -29586,6 +29661,11 @@ msgid "time"
 msgid_plural "times"
 msgstr[0] "פעם"
 msgstr[1] "פעמים"
+
+#. interface
+#: crates/ui-egui/src/forms/event/outlook.rs
+msgid "to"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs

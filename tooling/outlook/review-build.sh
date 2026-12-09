@@ -21,9 +21,19 @@ if [[ "$1" == --github ]]; then
     [[ "$run" =~ ^[0-9]+$ ]] || { echo "Could not identify dispatched workflow run" >&2; exit 1; }
     [[ "$(gh run view "$run" -R "$remote" --json headSha -q .headSha)" == "$sha" ]] ||
         { echo "Workflow revision differs from this checkout" >&2; exit 1; }
-    gh run watch "$run" -R "$remote" --exit-status
-    gh run download "$run" -R "$remote" -n mailcraft-web -D "$out/artifact"
-    archives=( "$out"/artifact/mailcraft-web-*.zip )
+    for attempt in 1 2 3 4; do
+        if gh run watch "$run" -R "$remote" --interval 20 --exit-status; then break; fi
+        status=$(gh run view "$run" -R "$remote" --json status,conclusion -q '[.status,.conclusion] | join(":")' || true)
+        [[ "$status" != "completed:success" ]] || break
+        [[ "$status" != completed:* && "$attempt" != 4 ]] || exit 1
+        sleep 3
+    done
+    for attempt in 1 2 3; do
+        if gh run download "$run" -R "$remote" -n mailcraft-web -D "$out/artifact-$attempt"; then break; fi
+        [[ "$attempt" != 3 ]] || exit 1
+        sleep 3
+    done
+    archives=( "$out/artifact-$attempt"/mailcraft-web-*.zip )
     [[ ${#archives[@]} == 1 && -f "${archives[0]}" ]] || { echo "Missing browser package" >&2; exit 1; }
     unzip -q "${archives[0]}" -d "$out/site"
     sites=( "$out"/site/mailcraft-web-* )
@@ -36,7 +46,7 @@ shift
 [[ -s "$bundle/index.html" ]] || { echo "Missing browser entry point" >&2; exit 2; }
 wasm=( "$bundle"/*_bg.wasm )
 [[ ${#wasm[@]} == 1 && -s "${wasm[0]}" ]] || { echo "Expected a single browser WASM binary" >&2; exit 2; }
-scenes=(inbox new-mail calendar-day calendar-three-day calendar-work-week calendar-week calendar-month calendar-list event-editor people tasks)
+scenes=(inbox new-mail calendar-day calendar-three-day calendar-work-week calendar-week calendar-month calendar-list event-details event-editor people tasks)
 for extra in "$@"; do
     [[ "$extra" =~ ^[a-z][a-z0-9-]*$ ]] || { echo "Invalid scene ID" >&2; exit 2; }
     scenes+=("$extra")

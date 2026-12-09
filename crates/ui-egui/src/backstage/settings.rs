@@ -471,7 +471,7 @@ fn details(app: &mut MailApp, ui: &mut Ui, entry: &Category, t: &Tokens) {
                 ui.label(tl!("Account"));
             });
             card(ui, |ui| {
-                ui.label(tl!("Copilot is not supported for the account"));
+                ui.label(tl!("This feature is unavailable for this account."));
             });
         }
         "settings/fonts" => font_size_option(app, ui),

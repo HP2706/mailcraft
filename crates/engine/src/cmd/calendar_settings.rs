@@ -92,8 +92,8 @@ pub struct CalendarGroup {
 /// The calendars as the side pane lists them: for each account whose server keeps calendars, its
 /// own first (the group its main calendar is in, the main calendar at the top), then its other
 /// groups by their names, the calendars of other people and places last; and after them what is
-/// kept on this computer. A mailbox no server keeps a calendar for has them all under
-/// [`MY_CALENDARS`].
+/// kept on this computer. Local calendars without an explicit group are listed under
+/// [`MY_CALENDARS`] when there are no server calendars.
 pub fn calendar_groups(s: &Session) -> Vec<CalendarGroup> {
     let mailbox = &s.mailbox;
     let keeper = |c: &Calendar| remote::keeper(mailbox, &c.origin).map(|account| account.id);
@@ -144,16 +144,32 @@ pub fn calendar_groups(s: &Session) -> Vec<CalendarGroup> {
             groups.push(CalendarGroup { title, account: account.id, calendars: calendars.iter().map(|c| c.id).collect() });
         }
     }
-    let here: Vec<Id> = listed.iter().filter(|c| keeper(c).is_none() && !c.is_subscribed()).map(|c| c.id).collect();
-    if !here.is_empty() {
-        let title = if accounts.is_empty() { MY_CALENDARS } else { remote::LOCAL_CALENDAR };
-        groups.push(CalendarGroup { title: title.to_string(), account: 0, calendars: here });
+    let default_group = if accounts.is_empty() { MY_CALENDARS } else { remote::LOCAL_CALENDAR };
+    let mut local = vec![CalendarGroup { title: default_group.to_string(), ..Default::default() }];
+    let here = listed.iter().copied().filter(|c| keeper(c).is_none() && !c.is_subscribed());
+    // Web subscriptions follow the local calendars, sharing Other Calendars when already present.
+    for calendar in here.chain(listed.iter().copied().filter(|c| c.is_subscribed())) {
+        let name = if calendar.is_subscribed() {
+            Some(OTHER_CALENDARS.to_string())
+        } else if calendar.origin.is_local() {
+            mailcraft_model::clean_name(&calendar.group)
+        } else {
+            None
+        };
+        let title = name.as_deref().unwrap_or(default_group);
+        let group = match local.iter().position(|g| g.title.eq_ignore_ascii_case(title)) {
+            Some(index) => local.get_mut(index),
+            None if local.len() < MAX_GROUPS || calendar.is_subscribed() => {
+                local.push(CalendarGroup { title: title.to_string(), ..Default::default() });
+                local.last_mut()
+            }
+            None => local.first_mut(),
+        };
+        if let Some(group) = group {
+            group.calendars.push(calendar.id);
+        }
     }
-    // The calendars subscribed to (#209), last: they are copies of other people's, on the web.
-    let subscribed: Vec<Id> = listed.iter().filter(|c| c.is_subscribed()).map(|c| c.id).collect();
-    if !subscribed.is_empty() {
-        groups.push(CalendarGroup { title: OTHER_CALENDARS.to_string(), account: 0, calendars: subscribed });
-    }
+    groups.extend(local.into_iter().filter(|group| !group.calendars.is_empty()));
     groups
 }
 

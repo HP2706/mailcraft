@@ -70,3 +70,23 @@ fn modern_workday_pins_open_the_plan_and_its_schedule_settings() {
     assert!(rig.app.ui.backstage);
     assert_eq!(rig.app.ui.backstage_page, "settings/work-schedule");
 }
+
+#[test]
+fn one_click_opens_modern_event_details_and_edit_opens_the_same_event() {
+    let mut rig = Rig::sample();
+    rig.run("ui.ribbonMode", json!({"value":"outlook"}));
+    rig.run("view.week", json!({}));
+    let event = rig.event("Write release notes").id;
+    let card = rig.at("Write release notes");
+    rig.click(card.center(), 1);
+    assert_eq!(rig.app.session.sel.event, Some(event));
+    assert!(rig.app.hit.rect("eventDetails", event).is_some());
+    assert!(rig.app.windows.of_event(event).is_none());
+    rig.key(egui::Key::Escape);
+    assert!(rig.app.hit.rect("eventDetails", event).is_none());
+    rig.frames(30);
+    rig.click(card.center(), 1);
+    let edit = rig.app.hit.rect("eventDetailsOpen", event).unwrap();
+    rig.click(edit.center(), 1);
+    assert!(rig.app.windows.of_event(event).is_some() || rig.dialog() == Some("editEvent"));
+}

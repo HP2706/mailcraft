@@ -485,6 +485,7 @@ fn the_menu_of_an_item_offers_what_can_be_done_with_a_meeting() {
         ..Default::default()
     };
     mailcraft_engine::cmd::remote::apply_calendars(&mut harness.state_mut().session, &list).unwrap();
+    harness.state_mut().ui.ribbon_mode = crate::ribbon::Mode::Simplified;
     harness.state_mut().execute("view.calendar", json!({})).unwrap();
     harness.state_mut().execute("view.week", json!({})).unwrap();
     harness.run_steps(8);

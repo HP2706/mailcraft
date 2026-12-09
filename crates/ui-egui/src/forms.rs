@@ -1166,6 +1166,8 @@ pub(crate) mod kit {
 
 /// The appointment and meeting form.
 mod event {
+    mod outlook;
+
     use egui::{Ui, vec2};
     use mailcraft_engine::Session;
     use mailcraft_model::{Address, Freq, Id, Importance, Recurrence, ResponseOptions, ShowAs, format_list};
@@ -2984,6 +2986,7 @@ mod event {
 
         /// The window's own bar. The key of the button that was clicked.
         fn bar(&mut self, app: &mut MailApp, ui: &mut Ui) -> Option<&'static str> {
+            let modern = app.ui.ribbon_mode == crate::ribbon::Mode::Outlook;
             let items = self.bar_items();
             let categories = self.offered_categories(&app.session);
             let mut menu = |ui: &mut Ui, key: &'static str| match key {
@@ -3049,14 +3052,17 @@ mod event {
                 }
                 _ => {}
             };
-            bar::show(ui, &mut app.hit, kit::window(), &items, &mut menu)
+            if modern {
+                outlook::toolbar(ui, &mut app.hit, &items, &mut menu)
+            } else {
+                bar::show(ui, &mut app.hit, kit::window(), &items, &mut menu)
+            }
         }
 
         /// The fields of the Appointment page. What was asked for beyond them: `recurrence`
         /// (the dialog), `invite` (attendees, or none after all).
         fn page_fields(&mut self, ui: &mut Ui, pass: &mut Pass, s: &Session) -> Option<&'static str> {
             let windowed = kit::windowed();
-            let (t, twelve) = (pass.t, pass.twelve);
             let mut asked = None;
             row(ui, tl!("Title"), |ui| {
                 pass.text(ui, "title", &mut self.title, f32::INFINITY, "");
@@ -3073,6 +3079,16 @@ mod event {
             row(ui, tl!("Location"), |ui| {
                 pass.text(ui, "location", &mut self.location, f32::INFINITY, "");
             });
+            asked = self.additional_fields(ui, pass, s, windowed).or(asked);
+            tall_row(ui, tl!("Description"), |ui| {
+                multiline_rest(ui, "description", &mut self.description, if windowed { 8 } else { 4 });
+            });
+            asked
+        }
+
+        fn additional_fields(&mut self, ui: &mut Ui, pass: &mut Pass, s: &Session, windowed: bool) -> Option<&'static str> {
+            let (t, twelve) = (pass.t, pass.twelve);
+            let mut asked = None;
             // A Teams meeting: the link to join it by, as its server gave it. It is shown as it
             // is (where it really leads), copied on request, and followed only on a click.
             if self.online {
@@ -3196,10 +3212,6 @@ mod event {
                     });
                 });
             }
-            tall_row(ui, tl!("Description"), |ui| {
-                // The last of the fields: it has what is left of a window of its own.
-                multiline_rest(ui, "description", &mut self.description, if windowed { 8 } else { 4 });
-            });
             asked
         }
 
@@ -3294,16 +3306,19 @@ mod event {
                 Ask::Send if self.meeting && !self.guest => Act::Send { pressed: false },
                 Ask::Send => Act::Save { close: true },
             });
-            let mut asked = if windowed { self.bar(app, ui) } else { None };
+            let modern = app.ui.ribbon_mode == crate::ribbon::Mode::Outlook;
+            let mut asked = if windowed || modern { self.bar(app, ui) } else { None };
             // In a window of its own the fields go down to the window's foot, less the room for
             // what a command refused.
-            let margin = if windowed { MARGIN } else { 0 };
+            let margin = if modern { 8 } else if windowed { MARGIN } else { 0 };
             let mut cancelled = false;
             egui::Frame::NONE.inner_margin(egui::Margin::same(margin)).show(ui, |ui| {
                 ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
                 let refused = error_room(ui, &self.error);
                 if windowed && self.page == Page::Scheduling {
                     self.scheduling_page(app, ui, &mut pass, refused);
+                } else if modern {
+                    asked = self.modern_fields(app, ui, &mut pass, refused).or(asked);
                 } else {
                     body_sized(ui, refused, !windowed, |ui| {
                         if let Some(more) = self.page_fields(ui, &mut pass, &app.session) {
@@ -3312,7 +3327,7 @@ mod event {
                     });
                 }
                 error(ui, &self.error);
-                if !windowed {
+                if !windowed && !modern {
                     let clicked = footer(ui, tl!("Save"), self.ready(), self.id.is_some());
                     cancelled = clicked.cancel;
                     if clicked.delete {
@@ -3326,6 +3341,7 @@ mod event {
                 return Verdict::Close;
             }
             match asked {
+                Some("discard") => return Verdict::Close,
                 Some("save") => act = Some(Act::Save { close: true }),
                 Some("send") => act = Some(Act::Send { pressed: true }),
                 Some("delete") => act = Some(Act::Delete),

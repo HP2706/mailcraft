@@ -43,6 +43,7 @@ def category_page($slug;$label):
  state("calendar-month";"Show the month grid";[open_module(1),tap("calendarViewMenu";0),{click:"Month"}];".view.module == \"calendar\" and .view.calendar == \"month\""),
  state("calendar-list";"Show the chronological agenda for this week";[open_module(1),tap("calendarViewMenu";0),{click:"Week"},tap("calendarViewMenu";0),{click:"List"}];
        ".view.module == \"calendar\" and .view.calendar == \"week\" and .view.calendarList == true and any(.items[]; .kind == \"calendarList\")"),
+ state("event-details";"Click an event once to read its details";[open_module(1),tap("calendarViewMenu";0),{click:"Week"},tap("event";{fixtureEvent:"Write release notes"})];"any(.items[];.kind==\"eventDetails\") and (.windows|length)==0"),
  state("event-editor";"Open the event editor";[open_module(1),button("ribbon";"calendar.new")];"any(.windows[];.kind==\"newEvent\" and .form==\"event\")"),
  state("people";"Open People from the rail";[open_module(2)];".view.module == \"people\""),
  state("contact-editor";"Open a new contact";[open_module(2),button("ribbon";"people.new")];".dialog == \"contact\""),

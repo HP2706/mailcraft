@@ -32,6 +32,8 @@ const SHIFT: Modifiers = Modifiers { alt: false, ctrl: false, shift: true, mac_c
 /// (Wednesday 14 October 2026).
 fn calendar() -> Window {
     let mut w = window("view.calendar");
+    // These selections start in the morning grid and calculate offsets using its 48-point hour.
+    w.state_mut().ui.ribbon_mode = crate::ribbon::Mode::Simplified;
     // (The sample has reminders that are due, whose window would come up over the grid.)
     w.state_mut().session.driver.set_auto_sync(false);
     let _ = w.state_mut().execute("ui.dismissReminder", json!({ "all": true }));

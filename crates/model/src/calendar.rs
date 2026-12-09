@@ -150,7 +150,7 @@ pub struct Calendar {
     /// for the account's own and for a calendar kept on this computer.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub owner: Option<CalendarOwner>,
-    /// The group the server lists it under (`My Calendars`, `Other Calendars`); empty for none.
+    /// Its local group or the group its server lists it under; empty for the default group.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub group: String,
     /// The colour the owner chose for it here (`calendar.color`), which it is then shown in

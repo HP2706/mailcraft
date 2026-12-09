@@ -954,6 +954,8 @@ fn what_the_menu_pastes_is_what_was_on_the_clipboard_when_it_was_chosen() {
 /// entry is, and how many appointments there are.
 fn calendar_entry(board: &Board) -> (Window, Pos2, usize) {
     let mut a = app(Some(board));
+    // The test types into a slot 100 points below the morning appointment.
+    a.ui.ribbon_mode = crate::ribbon::Mode::Simplified;
     a.execute("view.calendar", json!({})).unwrap();
     a.execute("view.week", json!({})).unwrap();
     let mut h = window(a);
