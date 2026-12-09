@@ -304,7 +304,7 @@ fn info(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     crate::data_removal::section(app, ui, t);
 }
 
-fn accounts_list(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
+fn account_cards(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     // (Each shared mailbox right under the account it is opened through, a little in: #70.)
     let accounts: Vec<mailcraft_model::Account> = app.session.mailbox.accounts_in_order().into_iter().cloned().collect();
     let own_accounts = accounts.iter().filter(|a| !a.is_shared()).count();
@@ -534,6 +534,10 @@ fn accounts_list(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
             ui.add_space(4.0);
         }
     }
+}
+
+fn accounts_list(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
+    account_cards(app, ui, t);
     if tile(
         ui,
         "account",
@@ -1077,6 +1081,10 @@ fn general_options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
             }
         });
     });
+    appearance_options(app, ui, t);
+}
+
+fn appearance_options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     row(ui, tl!("Interface theme"), |ui| {
         let cur = app.ui.theme;
         egui::ComboBox::from_id_salt("opt_theme").selected_text(tl!(cur.label())).show_ui(ui, |ui| {

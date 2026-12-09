@@ -46,10 +46,22 @@ def category_page($slug;$label):
  state("customize-toolbar";"Open the toolbar editor from More";[tap("outlookToolbarMenu";0),tap("customizeToolbar";0),landmark("Email Options")];"any(.items[]; .kind == \"toolbarDone\")"),
  state("settings";"Open Settings from the mail toolbar";settings;".ui.backstage and .ui.backstagePage == \"settings\""),
  ([
-    ["general","General"],["accounts","Accounts"],["notifications","Notifications"],["categories","Categories"],["fonts","Fonts"],
-    ["autocorrect","AutoCorrect"],["spelling","Spelling"],["reading","Reading"],["composing","Composing"],["signatures","Signatures"],
-    ["rules","Rules"],["junk","Junk"],["calendar","Calendar"],["my-day","My Day"],["privacy","Privacy"]
+    ["accounts","Accounts"],["appearance","Appearance"],["notifications","Notifications & Sounds"],
+    ["reading","Reading"],["message-list","Message List"],["automatic-replies","Automatic Replies"],
+    ["composing","Composing"],["signatures","Signatures"],["rules","Rules"],["junk","Junk"],["calendar","Viewing"],
+    ["work-schedule","Work Schedule"],["my-day","My Day"],["system","System"]
  ][] | category_page(.[0];.[1])),
+ pending("settings-profiles";"Edit Outlook profiles from Settings"),
+ pending("settings-copilot";"Open the Copilot preference page"),
+ ([
+    ["general","General"],["categories","Categories"],["fonts","Fonts"],["autocorrect","AutoCorrect"],
+    ["spelling","Spelling"],["privacy","Privacy"]
+ ][] | . as [$slug,$label] | state("settings-"+$slug; "Find "+$label+" in the additional MailCraft preferences";
+   settings+[tap("settingsSearch";0),input($label),button("settingsCategory";"settings/"+$slug)];
+   ".ui.backstage and .ui.backstagePage == "+("settings/"+$slug|tojson))),
+ state("settings-history";"Go back and forward after viewing Reading preferences";
+   settings+[button("settingsCategory";"settings/reading"),tap("settingsBack";0),tap("settingsForward";0)];
+   ".ui.backstage and .ui.backstagePage == \"settings/reading\""),
  state("account-setup";"Open account setup";[tap("railAddAccount";0)];".dialog == \"account\""),
  state("categories";"Open the category list";[dialog("categories")];".dialog == \"categories\""),
  state("rules";"Open mail rules";[dialog("rules")];".dialog == \"rules\""),

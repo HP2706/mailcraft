@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use egui::PointerButton;
-use egui_kittest::kittest::Queryable as _;
+use egui::{PointerButton, accesskit::Role};
+use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use serde_json::json;
 
 use crate::MailApp;
@@ -26,16 +26,23 @@ fn click(w: &mut Window, kind: &str, id: u64) {
 }
 
 #[test]
-fn the_mac_menu_opens_settings_and_changes_the_same_reading_preference_as_options() {
+fn the_mac_menu_opens_accounts_and_sidebar_history_restores_the_same_reading_preference() {
     let mut w = open();
+    assert_eq!(w.get_by_role_and_label(Role::TreeItem, "Accounts").accesskit_node().is_selected(), Some(true));
+    assert!(w.query_by_label("Mail Accounts").is_some());
+    let bounds = w.state().hit.rect("settingsWindow", 0).unwrap();
+    assert_eq!(bounds.size(), egui::vec2(808.0, 626.0));
+    assert!(w.get_by_role_and_label(Role::TreeItem, "Reading").rect().right() <= w.state().hit.rect("settingsDetail", 0).unwrap().left());
     click(&mut w, "settingsCategory", crate::ribbon::hit_id("settings/reading"));
     assert_eq!(w.state().ui.backstage_page, "settings/reading");
     let mark = w.state().session.prefs.mark_read_on_open;
     w.get_by_label("Mark a message as read when it is opened in the reading pane").click();
     w.run_steps(4);
     assert_eq!(w.state().session.prefs.mark_read_on_open, !mark);
-    click(&mut w, "settingsShowAll", 0);
-    assert_eq!(w.state().ui.backstage_page, "settings");
+    click(&mut w, "settingsBack", 0);
+    assert_eq!(w.state().ui.backstage_page, "settings/accounts");
+    click(&mut w, "settingsForward", 0);
+    assert_eq!(w.state().ui.backstage_page, "settings/reading");
     click(&mut w, "settingsClose", 0);
     assert!(!w.state().ui.backstage);
     w.state_mut().execute("ui.backstage", json!({"value": true, "page": "options"})).unwrap();
@@ -44,16 +51,30 @@ fn the_mac_menu_opens_settings_and_changes_the_same_reading_preference_as_option
 }
 
 #[test]
-fn the_settings_search_filters_categories_and_show_all_restores_them() {
+fn settings_outline_search_opens_a_result_and_restores_the_full_sidebar() {
     let mut w = open();
     click(&mut w, "settingsSearch", 0);
     w.event(egui::Event::Text("signat".into()));
     w.run_steps(5);
-    let category = |w: &Window, page: &str| w.state().hit.rect("settingsCategory", crate::ribbon::hit_id(page)).is_some();
-    assert!(category(&w, "settings/signatures"));
-    assert!(!category(&w, "settings/general"));
-    click(&mut w, "settingsCategory", crate::ribbon::hit_id("settings/signatures"));
+    assert!(w.query_by_role_and_label(Role::TreeItem, "Signatures").is_some());
+    assert!(w.query_by_role_and_label(Role::TreeItem, "Appearance").is_none());
+    w.get_by_role_and_label(Role::TreeItem, "Signatures").focus();
+    w.run_steps(2);
+    w.key_press(egui::Key::Enter);
+    w.run_steps(4);
     assert_eq!(w.state().ui.backstage_page, "settings/signatures");
-    click(&mut w, "settingsShowAll", 0);
-    assert!(category(&w, "settings/general"));
+    assert!(w.query_by_role_and_label(Role::TreeItem, "Appearance").is_some());
+}
+
+#[test]
+fn a_narrow_settings_window_switches_between_its_outline_and_the_selected_detail() {
+    let mut w = open();
+    w.set_size(egui::vec2(420.0, 640.0));
+    w.run_steps(5);
+    assert!(w.state().hit.rect("settingsDetail", 0).is_some());
+    click(&mut w, "settingsSidebar", 0);
+    assert!(w.state().hit.rect("settingsDetail", 0).is_none());
+    click(&mut w, "settingsCategory", crate::ribbon::hit_id("settings/reading"));
+    assert!(w.state().hit.rect("settingsDetail", 0).is_some());
+    assert!(w.query_by_label("Mark a message as read when it is opened in the reading pane").is_some());
 }
