@@ -3,10 +3,15 @@ on:
   push:
     branches: [new-outlook]
   workflow_dispatch:
+    inputs:
+      intel:
+        description: Run the native checks on an Intel Mac
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
-  group: outlook-validation-${{ github.ref }}
+  group: outlook-validation-${{ github.ref }}-${{ inputs.intel && 'intel' || 'default' }}
   cancel-in-progress: false
 jobs:
   verify:
@@ -14,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, ubuntu-24.04]
+        os: ${{ fromJSON(inputs.intel && '["macos-26-intel"]' || '["macos-15","ubuntu-24.04"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 100
     env:
@@ -40,13 +45,14 @@ jobs:
       - name: Build the offscreen renderer
         id: build
         run: cargo build --locked -p mailcraft-ui-egui --example ui_shot
-      - name: Package the tested binaries for Apple silicon
+      - name: Package the tested Mac binaries
         if: runner.os == 'macOS'
         run: |
           export CARGO_TARGET_DIR="$RUNNER_TEMP/package"
-          mkdir -p "$CARGO_TARGET_DIR/aarch64-apple-darwin/release"
-          cp target/debug/{mailcraft,mailcraft-cli} "$CARGO_TARGET_DIR/aarch64-apple-darwin/release/"
-          bash packaging/macos/package.sh --arch aarch64 --skip-build --no-run
+          host=$(rustc -vV | awk '/^host:/ {print $2}')
+          mkdir -p "$CARGO_TARGET_DIR/$host/release"
+          cp target/debug/{mailcraft,mailcraft-cli} "$CARGO_TARGET_DIR/$host/release/"
+          bash packaging/macos/package.sh --arch "${host%%-*}" --skip-build --no-run
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: runner.os == 'macOS'
         with:
