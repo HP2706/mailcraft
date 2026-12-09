@@ -193,6 +193,8 @@ pub(crate) enum Menu {
     Junk,
     RecentAttachments,
     OpenCalendar,
+    CalendarView,
+    CalendarFilter,
     Spelling,
 }
 
@@ -284,6 +286,8 @@ pub(crate) fn holds_a_field(menu: Menu) -> bool {
         | Menu::Junk
         | Menu::RecentAttachments
         | Menu::OpenCalendar
+        | Menu::CalendarView
+        | Menu::CalendarFilter
         | Menu::Spelling => false,
     }
 }
@@ -2178,6 +2182,8 @@ pub(crate) fn menu_contents(ui: &mut Ui, app: &mut MailApp, menu: Menu) {
                 mi_check(ui, app, m.label(), m == mode, "ui.ribbonMode", json!({"value": m.code()}));
             }
         }
+        Menu::CalendarView => crate::calendar_view::view_menu(ui, app),
+        Menu::CalendarFilter => crate::calendar_view::filter_menu(ui, app),
         Menu::TimeScale => crate::calendar_view::time_scale_menu(ui, app),
         Menu::ChangeView | Menu::Zoom | Menu::RecentSearches => view_menus::show(ui, app, menu),
         Menu::Font => font_menu(ui, app),

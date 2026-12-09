@@ -822,6 +822,9 @@ pub struct Services {
     /// browser's language in the browser build), whose region English dates are written for
     /// (#978). `None` (the tests, scripts): the language's own way.
     pub system_time_locale: Option<String>,
+    /// An ephemeral Outlook demonstration uses Monday and the 24-hour clock until the owner
+    /// picks a calendar convention. This flag is never saved to the owner's settings.
+    pub outlook_calendar_sample: bool,
     /// Web: told the interface language's code (`en`) whenever it changes, for the page's
     /// `<html lang>`.
     pub on_language: Option<Box<dyn Fn(&str)>>,
@@ -1238,6 +1241,8 @@ pub struct UiState {
     pub attachment_preview_without_warning: std::collections::BTreeSet<attachment_preview::Format>,
     /// The groups of the calendar list that are folded away under their headings.
     pub collapsed_calendar_groups: Vec<String>,
+    /// Which events the Outlook calendar displays. Independent of calendar visibility.
+    pub calendar_filter: calendar_view::CalendarFilter,
     /// Whether MailCraft looks for new versions once a day ([`updates`]): off until the owner says.
     pub update_check: updates::UpdateCheck,
     /// How many starts the owner was asked about it at, without an answer.
@@ -1345,6 +1350,7 @@ impl Default for UiState {
             attachment_previews: false,
             attachment_preview_without_warning: Default::default(),
             collapsed_calendar_groups: Vec::new(),
+            calendar_filter: Default::default(),
             update_check: updates::UpdateCheck::default(),
             update_asked: 0,
             update_checked: 0,
@@ -1930,6 +1936,12 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "Make an Item from a Message",
         "Module bar",
         r#"{"module": "calendar"|"tasks"|"people", "ids": [number] (messages let go over its icon; the first that is still there is used)} — opens a new appointment, task or contact filled in from the message, as `mail.itemFromMessage` fills it in, in the window; nothing is made until it is saved there. A message of which only the server's short preview is here is downloaded first. Answers {"opened": "event"|"task"|"contact", "message"}"#,
+    ),
+    (
+        "ui.calendarFilter",
+        "Filter Calendar",
+        "Calendar",
+        r#"{"filter":"all"|"meetings"|"appointments"|"allDay"}"#,
     ),
     (
         "ui.toggleCalendarGroup",
@@ -6188,7 +6200,12 @@ impl MailApp {
         if self.session.date_region.as_deref() != region {
             self.session.date_region = region.map(str::to_string);
         }
-        self.session.prefs.follow_conventions(lang.conventions_in(region));
+        let mut conventions = lang.conventions_in(region);
+        if self.services.outlook_calendar_sample && self.ui.ribbon_mode == ribbon::Mode::Outlook {
+            conventions.week_start = mailcraft_time::Weekday::Mon.index();
+            conventions.twelve_hour = false;
+        }
+        self.session.prefs.follow_conventions(conventions);
         if self.applied_language != Some(lang) {
             self.applied_language = Some(lang);
             if let Some(tell) = &self.services.on_language {

@@ -18,7 +18,8 @@ pub(super) fn show(app: &mut MailApp, ui: &mut Ui) {
         let y = area.center().y;
         let home = app.session.view.module == Module::Mail && app.ui.tab == "Home";
         let mail = home && !app.ui.ribbon_collapsed;
-        let pane_switch = home && area.width() >= 360.0;
+        let calendar_home = app.session.view.module == Module::Calendar && app.ui.tab == "Home";
+        let pane_switch = (home || calendar_home) && area.width() >= 360.0;
         let right = if pane_switch {
             let item = Item::big("readingPane", "My Day", "ui.myDay", no()).checked(app.ui.my_day_open);
             let rect = button_rect(area.right() - CONTROL, y, CONTROL);
@@ -54,6 +55,8 @@ pub(super) fn show(app: &mut MailApp, ui: &mut Ui) {
                     overflow.push(item.clone());
                 }
             }
+        } else if calendar_home && !app.ui.ribbon_collapsed {
+            x = calendar_toolbar(app, ui, &t, area, right, &mut overflow);
         } else if !app.ui.ribbon_collapsed {
             // The very same descriptors as the other layouts, including compose, calendar,
             // contacts, tasks and attachment actions. Locale and available width drive overflow.
@@ -79,7 +82,7 @@ pub(super) fn show(app: &mut MailApp, ui: &mut Ui) {
         let label = if home { tl!("More commands") } else { tl!("Toolbar options") };
         res.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
         bg(ui, rect, &res, false, &t);
-        icons::paint(ui.painter(), Rect::from_center_size(rect.center(), vec2(20.0, 20.0)), if home { "more" } else { "ribbon" }, t.icon, t.icon);
+        icons::paint(ui.painter(), Rect::from_center_size(rect.center(), vec2(20.0, 20.0)), if home || calendar_home { "more" } else { "ribbon" }, t.icon, t.icon);
         if home {
             app.hit.add("ribbonMore", 0, rect);
         }
@@ -130,6 +133,75 @@ pub(super) fn show(app: &mut MailApp, ui: &mut Ui) {
             app.toolbar_editor = None;
         }
     });
+}
+
+/// Calendar navigation and the view picker share the top row with New Event.
+fn calendar_toolbar(app: &mut MailApp, ui: &mut Ui, t: &Tokens, area: Rect, right: f32, overflow: &mut Vec<Item>) -> f32 {
+    let y = area.center().y;
+    let wide = area.width() >= 700.0;
+    let mut x = area.left();
+    let folders = Item::big("menuLines", "Folder Pane", "view.folderPane", no());
+    draw(app, ui, t, &folders, false, button_rect(x, y, CONTROL));
+    x += CONTROL;
+    x = primary_action(app, ui, t, x, y, wide, ("calendar", "New Event", "calendar.new"));
+    if area.width() >= 880.0 && app.session.view.folder_pane {
+        x = x.max(area.left() + app.ui.folder_pane_width - 8.0);
+    }
+    let mode = app.session.view.calendar;
+    let days = mailcraft_engine::cmd::calendar_extra::days_shown(&app.session);
+    let view_name = if mode == CalView::Day && days == 3 { "Three Day" } else { mode.label() };
+    let picker = Item::big_menu("calendarViewMenu", "readingPane", view_name, "View", Menu::CalendarView);
+    let filter = Item::big_menu("calendarFilterMenu", "filter", "Filter", "Filter", Menu::CalendarFilter)
+        .checked(app.ui.calendar_filter != crate::calendar_view::CalendarFilter::All);
+    let mut end = right;
+    for (item, hit, reserved) in [(picker, "calendarViewMenu", 0.0), (filter, "calendarFilterMenu", 120.0)] {
+        let w = if wide { label_width(ui, t, &item) + 60.0 } else { 48.0 };
+        if end - w - CONTROL >= x + reserved {
+            let rect = button_rect(end - w, y, w);
+            draw(app, ui, t, &item, wide, rect);
+            app.hit.add(hit, 0, rect);
+            end = rect.left();
+        } else {
+            overflow.push(item);
+        }
+    }
+    let more_x = end - CONTROL;
+    end = more_x;
+    for (icon, label, cmd) in [("today", "Today", "view.today"), ("previous", "Back", "view.previous"), ("next", "Forward", "view.next")] {
+        let item = Item::big(icon, label, cmd, no());
+        let named = wide && cmd == "view.today";
+        let width = if named { label_width(ui, t, &item) + 42.0 } else { 28.0 };
+        if x + width <= end {
+            draw(app, ui, t, &item, named, button_rect(x, y, width));
+            x += width;
+        } else {
+            overflow.push(item);
+        }
+    }
+    let (from, to) = mailcraft_engine::cmd::view::calendar_range(&app.session);
+    let title = if from == to || mode == CalView::Month || from.year != to.year {
+        let month = (mode == CalView::Month && app.session.view.selected_weeks().is_none()).then_some(app.session.view.date);
+        crate::calendar_view::range_title(month, from, to)
+    } else {
+        format!("{} - {}", crate::dates::month_day_long(from), crate::dates::long_without_weekday(to))
+    };
+    // A real mailbox has no weather provider. Only the ephemeral sample has this forecast.
+    if app.services.outlook_calendar_sample && end - x > 500.0 {
+        let city = "New York, NY  8°C";
+        let font = semibold(13.0);
+        let width = crate::theme::text_width(ui.painter(), city, &font, 0.0, t.text) + 32.0;
+        let left = x + (end - x - width) * 0.63;
+        let rect = button_rect(left, y, width);
+        ui.painter().circle_filled(pos2(left + 10.0, y), 10.0, t.orange);
+        ui.painter().text(pos2(left + 29.0, y), Align2::LEFT_CENTER, city, font, t.text);
+        ui.interact(rect, ui.scope_id().with("calendar_sample_weather"), Sense::hover()).on_hover_text(tl!("Sample weather"));
+        app.hit.add("calendarSampleWeather", 0, rect);
+        end = left;
+    }
+    if end > x + 20.0 {
+        paint_clipped(ui.painter(), pos2(x + 8.0, y), end - x - 12.0, &title, semibold(14.0), t.text);
+    }
+    more_x
 }
 
 fn primary_action(

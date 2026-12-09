@@ -101,6 +101,16 @@ pub fn start() {
                             Some(ui) => app.apply_prefs(ui),
                             None => app.fresh_prefs(),
                         }
+                        let q = query();
+                        if !named
+                            && page::has_flag(&q, "sample")
+                            && !page::has_flag(&q, "empty")
+                            && app.ui.ribbon_mode == mailcraft_ui_egui::ribbon::Mode::Outlook
+                        {
+                            let today = app.session.today();
+                            app.services.outlook_calendar_sample = true;
+                            page::configure_calendar_sample(&mut app.session.mailbox, today);
+                        }
                         if let Some(hook) = &hook {
                             hook.add_accounts(&mut app);
                         }

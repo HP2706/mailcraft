@@ -70,3 +70,21 @@ fn a_fetched_face_is_capped_at_one_megabyte() {
     assert!(face_size_ok(1_000_000));
     assert!(!face_size_ok(1_000_001));
 }
+
+#[test]
+fn modern_sample_puts_the_all_day_absence_on_the_visible_calendar() {
+    let now = 1_791_993_600;
+    let today = mailcraft_time::DateTime::from_timestamp(now, 0).date;
+    let mut mailbox = mailcraft_engine::sample::mailbox(now, 0);
+    configure_calendar_sample(&mut mailbox, today);
+    let primary = mailbox.default_calendar().unwrap();
+    let calendar = mailbox.calendar(primary).unwrap();
+    assert!(calendar.visible);
+    let absence = mailbox.events.values().find(|event| event.title == "Out of Office").unwrap();
+    assert!(absence.all_day && absence.calendar == primary);
+    assert_eq!(absence.show_as, mailcraft_model::ShowAs::OutOfOffice);
+    assert_eq!((absence.start.date, absence.end.date), (today, today.add_days(1)));
+    let birthdays = mailbox.calendars.iter().find(|c| c.name == "Birthdays").unwrap();
+    assert!(!birthdays.visible);
+    assert!(mailbox.events.values().any(|e| e.calendar == birthdays.id && e.title == "Dev's birthday"));
+}

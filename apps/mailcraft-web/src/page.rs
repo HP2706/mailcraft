@@ -53,3 +53,43 @@ pub const FACE_MAX_BYTES: u64 = 1_000_000;
 pub fn face_size_ok(len: u64) -> bool {
     len <= FACE_MAX_BYTES
 }
+
+/// Additional calendars for the modern browser demo, all local to its throwaway mailbox.
+pub fn configure_calendar_sample(mailbox: &mut mailcraft_model::Mailbox, today: mailcraft_time::Date) {
+    use mailcraft_model::{Calendar, Event, Rgb, ShowAs};
+    let start = mailcraft_time::DateTime::at_midnight(today);
+    let Some(primary) = mailbox.default_calendar() else { return };
+    if let Some(calendar) = mailbox.calendars.iter_mut().find(|calendar| calendar.id == primary) {
+        calendar.color = Rgb(245, 104, 13);
+    }
+    let _ = mailbox.add_event(Event {
+        calendar: primary,
+        title: "Out of Office".into(),
+        all_day: true,
+        start,
+        end: start.add_days(1),
+        show_as: ShowAs::OutOfOffice,
+        ..Default::default()
+    });
+    for (name, color) in [("Birthdays", Rgb(38, 193, 128)), ("United States holidays", Rgb(234, 185, 0))] {
+        let id = mailbox.alloc_id();
+        mailbox.calendars.push(Calendar { id, name: name.into(), color, visible: false, ..Default::default() });
+        if name == "Birthdays" {
+            if let Some(birthday) = mailbox.events.values_mut().find(|event| event.title == "Dev's birthday") {
+                std::sync::Arc::make_mut(birthday).calendar = id;
+            }
+        } else if let Some(day) = mailcraft_time::Date::new(start.date.year, 1, 1) {
+            let day = mailcraft_time::DateTime::at_midnight(day);
+            let _ = mailbox.add_event(Event {
+                calendar: id,
+                title: "New Year's Day".into(),
+                all_day: true,
+                start: day,
+                end: day.add_days(1),
+                recurrence: Some(mailcraft_model::Recurrence::every(mailcraft_model::Freq::Yearly)),
+                show_as: ShowAs::Free,
+                ..Default::default()
+            });
+        }
+    }
+}
