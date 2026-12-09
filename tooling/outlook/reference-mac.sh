@@ -51,34 +51,46 @@ launch() {
     done
 }
 
-# Record the same first-launch gate in both appearances before attempting any navigation.
+# System appearance alone can leave Outlook light. Confirm each mode on Outlook's own
+# Appearance radio before capturing its windows. A sheet's desktop-independent image
+# may be composited by macOS with its parent; capture the full named parent at native size.
 failures=0
-for theme in light dark; do
-    launch "$theme"
-    capture "first-$theme" || failures=$((failures+1))
-    if jq -e 'any(.windows[];.title=="Untitled")' "$out/first-$theme.json" >/dev/null; then
-        capture "main-$theme-with-onboarding" "Untitled" || failures=$((failures+1))
-    fi
+launch light
+for theme in Light Dark; do
+    suffix=$(tr '[:upper:]' '[:lower:]' <<< "$theme")
+    "$helper" settings >> "$out/probe.txt"
+    sleep 1
+    "$helper" category Appearance >> "$out/probe.txt"
+    "$helper" theme "$theme" >> "$out/probe.txt"
+    for category in Appearance Accounts Reading "Message List" Composing Signatures "My Day" Profiles "Notifications & Sounds" Copilot \
+                    "Automatic Replies" Junk Rules Viewing "Work Schedule" System; do
+        if "$helper" category "$category" >> "$out/probe.txt"; then
+            slug=$(tr '[:upper:]' '[:lower:]' <<< "$category" | sed -E 's/[^a-z]+/-/g;s/-$//')
+            capture "settings-$slug-$suffix" || failures=$((failures+1))
+        else
+            "$helper" inspect > "$out/settings-missing-$category-$suffix.json"
+        fi
+    done
+    "$helper" close-settings
+    sleep 1
+    capture "first-$suffix" Untitled || failures=$((failures+1))
+    mkdir "$out/menus-$suffix"
+    "$helper" menus "$out/menus-$suffix" > "$out/menu-bar-$suffix.json"
 done
-"$helper" menus > "$out/menu-bar.json"
 for attempt in 1 2 3; do
     if "$helper" skip >> "$out/probe.txt"; then
-        sleep 3
+        sleep 1
         capture "after-skip-$attempt" || failures=$((failures+1))
     else
         break
     fi
 done
-if "$helper" settings >> "$out/probe.txt"; then
-    sleep 3
-    capture settings || failures=$((failures+1))
-    for category in "Reading" "Message List" "Appearance" "Composing" "Signatures" "My Day" "Profiles" "Notifications & Sounds" "Copilot" \
-                    "Automatic Replies" "Junk" "Rules" "Viewing" "Work Schedule" "System"; do
-        if "$helper" category "$category" >> "$out/probe.txt"; then
-            slug=$(tr '[:upper:]' '[:lower:]' <<< "$category" | sed -E 's/[^a-z]+/-/g;s/-$//')
-            capture "settings-$slug" "$category" || failures=$((failures+1))
-        fi
-    done
+if "$helper" escape-setup >> "$out/probe.txt"; then
+    capture after-escape Untitled || failures=$((failures+1))
+fi
+if "$helper" offline >> "$out/probe.txt"; then
+    sleep 1
+    capture after-work-offline Untitled || failures=$((failures+1))
 fi
 printf 'Failed required or opened-state captures: %s\n' "$failures" >> "$out/probe.txt"
 [[ $failures == 0 ]]

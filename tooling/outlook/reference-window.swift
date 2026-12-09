@@ -5,6 +5,7 @@ import AppKit
 import ApplicationServices
 import ImageIO
 import ScreenCaptureKit
+import Carbon.HIToolbox
 
 let bundle = "com.microsoft.Outlook"
 func app() -> NSRunningApplication? { NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first }
@@ -24,6 +25,9 @@ func describe(_ element: AXUIElement) -> [String: String] {
     var item = ["role": role]
     for (key, ax) in [("title", kAXTitleAttribute), ("description", kAXDescriptionAttribute), ("subrole", kAXSubroleAttribute)] {
         if let text = attribute(element, ax as CFString) as? String, !text.isEmpty { item[key] = String(text.prefix(240)) }
+    }
+    if ["AXRadioButton", "AXCheckBox"].contains(role), let value = attribute(element, kAXValueAttribute as CFString) as? Int {
+        item["value"] = String(value)
     }
     // Read visible static captions only. Editable fields and secure text fields are never read.
     if role == "AXStaticText", let text = attribute(element, kAXValueAttribute as CFString) as? String {
@@ -163,7 +167,10 @@ func sampledPixels(_ url: URL) throws -> SampledPixels {
 func mainWindowBounds(pid: pid_t) -> CGRect? {
     guard AXIsProcessTrusted(), let window = attribute(AXUIElementCreateApplication(pid), kAXMainWindowAttribute as CFString),
           CFGetTypeID(window) == AXUIElementGetTypeID() else { return nil }
-    let element = window as! AXUIElement
+    return boundsAX(window as! AXUIElement)
+}
+
+func boundsAX(_ element: AXUIElement) -> CGRect? {
     guard let rawPosition = attribute(element, kAXPositionAttribute as CFString),
           let rawSize = attribute(element, kAXSizeAttribute as CFString),
           CFGetTypeID(rawPosition) == AXValueGetTypeID(), CFGetTypeID(rawSize) == AXValueGetTypeID() else { return nil }
@@ -263,6 +270,43 @@ func captureWindow(_ arguments: [String]) async throws -> [String: Any] {
     return evidence
 }
 
+// A native drop-down is a transient WindowServer layer. Capture only the active AXMenu's
+// on-screen rectangle once AppKit has opened it for the current Outlook process.
+@available(macOS 14.0, *)
+func captureMenu(_ menu: AXUIElement, _ file: URL) async throws -> [String: Any] {
+    guard app()?.isActive == true, CGPreflightScreenCaptureAccess(), let box = boundsAX(menu),
+          box.width > 25 && box.height > 15 else { throw CaptureFailure("no-active-menu-bounds") }
+    let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
+    guard let display = content.displays.first(where: { $0.frame.contains(box) }),
+          let screen = NSScreen.screens.first(where: {
+              ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == display.displayID
+          }) else { throw CaptureFailure("menu-outside-display") }
+    let config = SCStreamConfiguration()
+    config.sourceRect = box.offsetBy(dx: -display.frame.minX, dy: -display.frame.minY)
+    config.width = Int((box.width * screen.backingScaleFactor).rounded())
+    config.height = Int((box.height * screen.backingScaleFactor).rounded())
+    config.showsCursor = false
+    let filter = SCContentFilter(display: display, excludingWindows: [])
+    let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+    guard !FileManager.default.fileExists(atPath: file.path),
+          let dest = CGImageDestinationCreateWithURL(file as CFURL, "public.png" as CFString, 1, nil) else {
+        throw CaptureFailure("no-menu-png-destination")
+    }
+    CGImageDestinationAddImage(dest, image, nil)
+    guard CGImageDestinationFinalize(dest) else { throw CaptureFailure("could-not-encode-menu") }
+    return ["file": file.lastPathComponent, "width": image.width, "height": image.height, "backingScale": screen.backingScaleFactor]
+}
+
+func openOutlookMenu() async throws -> AXUIElement? {
+    guard let root = appElement(), let raw = attribute(root, kAXMenuBarAttribute as CFString),
+          CFGetTypeID(raw) == AXUIElementGetTypeID() else { return nil }
+    let menus = elements(raw as! AXUIElement, kAXChildrenAttribute as CFString)
+    guard let menu = menus.first(where: { ["outlook", "microsoft outlook"].contains(describe($0)["title"]?.lowercased() ?? "") }),
+          AXUIElementPerformAction(menu, kAXPressAction as CFString) == .success else { return nil }
+    try await Task.sleep(nanoseconds: 400_000_000)
+    return menu
+}
+
 let args = Array(CommandLine.arguments.dropFirst())
 switch args.first {
 case "appearance":
@@ -303,7 +347,14 @@ case "menus":
         let opened = AXUIElementPerformAction(item, kAXPressAction as CFString) == .success
         try await Task.sleep(nanoseconds: 120_000_000)
         let menus = elements(item, kAXChildrenAttribute as CFString).filter { describe($0)["role"] == "AXMenu" }
-        results.append(["label": label, "opened": opened, "items": menus.flatMap { menuEntries($0) }])
+        var tree: [String: Any] = ["label": label, "opened": opened, "items": menus.flatMap { menuEntries($0) }]
+        if #available(macOS 14.0, *), args.count == 2, opened, let shown = menus.first {
+            let filename = "menu-" + label.lowercased().filter { $0.isLetter } + ".png"
+            let path = URL(fileURLWithPath: args[1]).appendingPathComponent(filename)
+            do { tree["capture"] = try await captureMenu(shown, path) }
+            catch { tree["captureError"] = String(describing: error) }
+        }
+        results.append(tree)
         // AXCancel dismisses only this menu, without choosing its highlighted item.
         for menu in menus { _ = AXUIElementPerformAction(menu, kAXCancelAction as CFString) }
     }
@@ -315,16 +366,41 @@ case "skip":
         exit(1)
     }
 case "settings":
-    guard let root = appElement(), let raw = attribute(root, kAXMenuBarAttribute as CFString) else { print("Outlook menu unavailable."); exit(1) }
-    let menus = elements(raw as! AXUIElement, kAXChildrenAttribute as CFString)
-    guard let menu = menus.first(where: { ["outlook", "microsoft outlook"].contains(describe($0)["title"]?.lowercased() ?? "") }) else {
-        print("Outlook application menu unavailable."); exit(1)
-    }
-    guard AXUIElementPerformAction(menu, kAXPressAction as CFString) == .success else { print("Outlook application menu could not open."); exit(1) }
-    try await Task.sleep(nanoseconds: 400_000_000)
+    guard let menu = try await openOutlookMenu() else { print("Outlook application menu unavailable."); exit(1) }
     if !press(["settings…", "settings...", "preferences…", "preferences...", "settings", "preferences"], in: descendants([menu]), roles: ["AXMenuItem"]) {
         print("Settings/Preferences unavailable or disabled on the current screen."); exit(1)
     }
+case "theme":
+    guard let name = args.dropFirst().first, ["Light","Dark"].contains(name),
+          let window = windowsAX().first(where: { describe($0)["title"] == "Appearance" }),
+          let radio = descendants([window]).first(where: {
+              let item = describe($0)
+              return item["role"] == "AXRadioButton" && item["description"] == name
+          }) else { print("Appearance radio unavailable."); exit(1) }
+    if (attribute(radio, kAXValueAttribute as CFString) as? Int) != 1 {
+        guard AXUIElementPerformAction(radio, kAXPressAction as CFString) == .success else { exit(1) }
+    }
+    try await Task.sleep(nanoseconds: 1_000_000_000)
+    guard (attribute(radio, kAXValueAttribute as CFString) as? Int) == 1 else { print("Unconfirmed Outlook theme: \(name)"); exit(1) }
+    print("Confirmed Outlook Appearance radio: \(name)")
+case "close-settings":
+    guard let title = windowsCG().first?["title"] as? String, !["", "Untitled", "Add Account"].contains(title),
+          let window = windowsAX().first(where: { describe($0)["title"] == title }),
+          let button = attribute(window, kAXCloseButtonAttribute as CFString), CFGetTypeID(button) == AXUIElementGetTypeID(),
+          AXUIElementPerformAction(button as! AXUIElement, kAXPressAction as CFString) == .success else { exit(1) }
+case "escape-setup":
+    guard windowsCG().first?["title"] as? String == "Add Account", let instance = app(), instance.isActive,
+          descendants(windowsAX()).contains(where: { describe($0)["role"] == "AXSheet" }) else { exit(1) }
+    // Standard user-level Escape key, targeted only at the frontmost Outlook account sheet.
+    for down in [true, false] {
+        CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_Escape), keyDown: down)?.postToPid(instance.processIdentifier)
+    }
+    try await Task.sleep(nanoseconds: 700_000_000)
+    print(windowsCG().contains(where: { $0["title"] as? String == "Add Account" }) ? "Escape left Add Account open." : "Escape dismissed Add Account.")
+case "offline":
+    guard windowsCG().contains(where: { $0["title"] as? String == "Add Account" }),
+          let menu = try await openOutlookMenu() else { exit(1) }
+    if !press(["work offline"], in: descendants([menu]), roles: ["AXMenuItem"]) { print("Work Offline unavailable."); exit(1) }
 case "category":
     guard let name = args.dropFirst().first,
           let sidebar = descendants(windowsAX()).first(where: {
@@ -344,7 +420,15 @@ case "category":
         if windowsCG().first?["title"] as? String == name { print("Opened Settings > \(name)"); exit(0) }
         try await Task.sleep(nanoseconds: 200_000_000)
     }
-    print("Selected \(name), but Outlook did not confirm the requested category.")
+    // Some labels and pane titles differ. A selected sidebar row and a change to the
+    // foreground settings pane are independent evidence. The shell saves its actual title.
+    let actual = windowsCG().first?["title"] as? String ?? ""
+    if (attribute(row, kAXSelectedAttribute as CFString) as? Bool) == true &&
+        !actual.isEmpty && !["Add Account","Untitled"].contains(actual) {
+        print("Selected Settings > \(name); window title: \(actual)")
+        exit(0)
+    }
+    print("Selected \(name) without a confirmed pane; window title: \(actual)")
     exit(1)
 case "pixels":
     guard args.count == 2, let pixels = try? sampledPixels(URL(fileURLWithPath: args[1])) else { exit(1) }
