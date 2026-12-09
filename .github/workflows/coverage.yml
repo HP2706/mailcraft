@@ -12,6 +12,12 @@ on:
   schedule:
     - cron: '41 3 * * *'
   workflow_dispatch:
+    inputs:
+      measurement:
+        description: Coverage instrumentation
+        type: choice
+        options: [lines, branches]
+        default: lines
 
 permissions:
   contents: read
@@ -21,7 +27,7 @@ env:
   CARGO_NET_RETRY: 10
 
 concurrency:
-  group: coverage-${{ github.ref }}
+  group: coverage-${{ github.ref }}-${{ inputs.measurement || 'lines' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -34,12 +40,12 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master (no releases; pinned by hash) # zizmor: ignore[ref-version-mismatch]
         with:
-          toolchain: 1.98.1
+          toolchain: ${{ inputs.measurement == 'branches' && 'nightly-2026-11-25' || '1.98.1' }}
           components: llvm-tools-preview
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         # Instrumented builds differ from `ci`'s, so they have a cache of their own, written by the default branch only.
         with:
-          shared-key: coverage
+          shared-key: coverage-${{ inputs.measurement || 'lines' }}
           save-if: ${{ github.ref_name == github.event.repository.default_branch }}
           cache-on-failure: false
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
@@ -48,16 +54,27 @@ jobs:
       # Windowing and file-dialog headers the desktop app links against.
       - name: Linux build dependencies
         run: .github/scripts/apt-mirrors.sh && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgtk-3-dev
-      # The same tests as `cargo xtask ci` runs (the whole workspace); the doc-tests aren't counted.
-      # A test that fails here still gives its coverage: the instrumented build is several times
-      # slower, so timing bounds meant for a debug build can trip, and whether tests pass is
-      # `ci`'s to say, not this report's.
-      - name: Run the tests with coverage
-        run: cargo llvm-cov --workspace --locked --ignore-run-fail --lcov --output-path lcov.info
+      - name: Run all workspace tests with coverage
+        id: tests
+        env:
+          MEASUREMENT: ${{ inputs.measurement || 'lines' }}
+        run: |
+          cargo llvm-cov clean --workspace
+          options=()
+          if [[ "$MEASUREMENT" == branches ]]; then options+=(--branch); fi
+          cargo llvm-cov "${options[@]}" --workspace --locked --no-report --no-fail-fast
+      - name: Export coverage including any failed tests
+        if: "!cancelled() && steps.tests.outcome != 'skipped'"
+        run: |
+          cargo llvm-cov report --lcov --output-path lcov.info
+          git rev-parse HEAD > coverage-commit.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: "!cancelled() && steps.tests.outcome != 'skipped'"
         with:
           name: lcov
-          path: lcov.info
+          path: |
+            lcov.info
+            coverage-commit.txt
           if-no-files-found: error
           retention-days: 3
 
