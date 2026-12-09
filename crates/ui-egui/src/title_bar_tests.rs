@@ -13,6 +13,7 @@ fn the_title_row_is_compact_and_the_tabs_follow_it() {
     for theme in ["light", "dark"] {
         let mut h = testing::window("view.mail");
         let _ = h.state_mut().execute("ui.dismissReminder", json!({"all": true}));
+        h.state_mut().execute("ui.ribbonMode", json!({"value": "simplified"})).unwrap();
         h.state_mut().execute("ui.theme", json!({"value": theme})).unwrap();
         h.run_steps(4);
         if let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") {
@@ -30,4 +31,50 @@ fn the_title_row_is_compact_and_the_tabs_follow_it() {
         let below = new_mail.min.y - row_bottom;
         assert!((40.0..46.0).contains(&below), "{theme}: New Email {below} points under the row");
     }
+}
+
+/// Geometry measured from the sanitized 1512×949 Outlook for Mac reference in logical points.
+#[test]
+fn outlook_title_and_command_bar_match_the_reference_geometry() {
+    let mut h = testing::window("view.mail");
+    h.state_mut().execute("ui.dismissReminder", json!({"all": true})).unwrap();
+    h.set_size(egui::vec2(1512.0, 949.0));
+    h.run_steps(4);
+    let search = h.state().hit.rect("searchBox", 0).unwrap();
+    assert!(search.center().distance(egui::pos2(756.0, 26.0)) < 1.0, "{search:?}");
+    assert!((search.width() - 605.0).abs() < 1.0 && (search.height() - 36.0).abs() < 0.5);
+    let bar = h.state().hit.rect("ribbonBand", 0).unwrap();
+    assert!((bar.top() - 52.0).abs() < 0.5 && (bar.bottom() - 104.0).abs() < 0.5, "{bar:?}");
+    for key in [
+        "view.folderPane",
+        "mail.new",
+        "mail.delete",
+        "mail.archive",
+        "moveMessages",
+        "mail.toggleFlag",
+        "mail.toggleRead",
+        "ui.sync",
+        "junk.blockSender",
+    ] {
+        let control = h.state().hit.rect("ribbon", crate::ribbon::hit_id(key)).unwrap_or_else(|| panic!("{key}"));
+        assert!(bar.contains_rect(control), "{key} {control:?}");
+    }
+}
+
+#[test]
+fn outlook_toolbar_can_collapse_folders_and_compose_at_a_narrow_width() {
+    let mut h = testing::window("view.mail");
+    h.state_mut().execute("ui.dismissReminder", json!({"all": true})).unwrap();
+    h.set_size(egui::vec2(640.0, 700.0));
+    h.run_steps(4);
+    let control = |h: &testing::Window, key: &str| h.state().hit.rect("ribbon", crate::ribbon::hit_id(key)).unwrap().center();
+    let before = h.state().session.view.folder_pane;
+    let toggle = control(&h, "view.folderPane");
+    testing::click(&mut h, toggle, egui::PointerButton::Primary, 1);
+    assert_ne!(h.state().session.view.folder_pane, before);
+    let compose = control(&h, "mail.new");
+    testing::click(&mut h, compose, egui::PointerButton::Primary, 1);
+    assert!(h.state().session.compose_id().is_some());
+    assert_eq!(h.state().ui.tab, "Message");
+    assert!(h.state().hit.rect("outlookToolbarMenu", 0).is_some());
 }

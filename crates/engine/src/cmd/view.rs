@@ -49,6 +49,7 @@ pub fn specs() -> Vec<CommandSpec> {
             .reads()
             .params(r#"{"enabled"?: bool, "items"?: [{"column": "from"|"subject"|"date"|"size"|"importance"|"attachments"|"flag"|"categories"|"folder", "width": 36-800}]} — omit fields to read; Subject stays visible; items sets order"#),
         CommandSpec::new("view.reverseSort", "Reverse Sort", "View › Arrangement", reverse_sort).reads(),
+        CommandSpec::new("view.inboxTab", "Inbox Tab", "View › Layout", inbox_tab).reads().params(r#"{"value":"focused"|"other"} — show this partition of a Microsoft or local inbox; the unread filter still applies"#),
         CommandSpec::new("view.filter", "Filter Email", "Home › Find", filter)
             .reads()
             .params(r#"{"value": "all"|"unread"|"flagged"|"attachments"|"toMe"}"#),
@@ -221,6 +222,17 @@ fn sort(s: &mut Session, v: &Value) -> CmdResult {
 fn reverse_sort(s: &mut Session, _: &Value) -> CmdResult {
     s.view.sort_descending = !s.view.sort_descending;
     Ok(json!({"by": s.view.sort, "descending": s.view.sort_descending}))
+}
+
+fn inbox_tab(s: &mut Session, v: &Value) -> CmdResult {
+    let class = parse_enum::<mailcraft_model::InboxClass>(p::req_str(v, "value")?).ok_or_else(|| bad("`value` is focused or other"))?;
+    if s.view.inbox_tab != Some(class) {
+        s.view.inbox_tab = Some(class);
+        if s.inbox_tab().is_some() {
+            s.sel.messages.clear();
+        }
+    }
+    Ok(json!({"value": class}))
 }
 
 fn filter(s: &mut Session, v: &Value) -> CmdResult {

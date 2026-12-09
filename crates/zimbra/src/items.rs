@@ -212,6 +212,7 @@ pub fn message(m: &Value) -> Option<GraphMessage> {
         ..ServerMessage::default()
     };
     Some(GraphMessage {
+        inference_classification: None,
         server,
         message_id: json::text(m.get("mid")).unwrap_or_default().trim().trim_matches(['<', '>']).to_string(),
         subject: json::line(m.get("su")),

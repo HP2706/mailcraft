@@ -21,6 +21,7 @@ mod forwarded_logo_tests;
 pub(crate) mod from_list;
 #[cfg(test)]
 mod from_list_tests;
+mod inline_tools;
 mod picture_size;
 #[cfg(test)]
 mod picture_tests;
@@ -32,6 +33,8 @@ mod signature_room_tests;
 mod tests;
 
 const MIN_LABEL_WIDTH: f32 = 62.0;
+const FIELD_HEIGHT: f32 = 34.0;
+const INLINE_REPLY_ROOM: f32 = 3.0 * 19.0;
 
 fn header_id(compose: u64, field: &str) -> egui::Id {
     egui::Id::unique("mailcraft-compose-header").with((compose, field))
@@ -64,11 +67,11 @@ fn subject_field(app: &mut MailApp, ui: &mut Ui, label: &str, text: &str, label_
 /// A labelled line, with the rule under it; where its text goes.
 fn line(ui: &mut Ui, label: &str, label_width: f32) -> Rect {
     let t = Tokens::get(ui.ctx());
-    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::hover());
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), FIELD_HEIGHT), Sense::hover());
     let end = r.max.x - 12.0;
     let start = (r.min.x + 16.0 + label_width).min(end);
     paint_clipped(ui.painter(), pos2(r.min.x + 16.0, r.center().y), (start - r.min.x - 24.0).max(0.0), label, regular(12.0), t.text_dim);
-    ui.painter().line_segment([pos2(r.min.x + 16.0, r.max.y), pos2(r.max.x - 12.0, r.max.y)], Stroke::new(1.0, t.border));
+    ui.painter().line_segment([pos2(start, r.max.y), pos2(end, r.max.y)], Stroke::new(1.0, t.border));
     Rect::from_min_max(pos2(start, r.min.y + 3.0), pos2(end, r.max.y - 3.0))
 }
 
@@ -183,7 +186,10 @@ fn suggestions(ctx: &egui::Context, s: &mailcraft_engine::Session, id: egui::Id,
 /// A recipient line, with the recipient suggestions under it ([`recipient_line`]).
 fn recipient_field(app: &mut MailApp, ui: &mut Ui, key: &str, label: &str, text: &str, label_width: f32, focus: bool) {
     let id = header_id(app.session.compose_id().unwrap_or_default(), key);
-    let at = line(ui, label, label_width);
+    let mut at = line(ui, label, label_width);
+    if key == "to" {
+        at = inline_tools::copy_fields(app, ui, at);
+    }
     let mut buf = text.to_string();
     let edit = line_edit(&mut buf, id, tl!("Names or addresses, separated by ;"), at.width());
     let layout = egui::Layout::centered_and_justified(egui::Direction::TopDown);
@@ -324,6 +330,10 @@ pub(crate) fn show_in(app: &mut MailApp, ui: &mut Ui, window: Option<u64>, keybo
         ui.painter().line_segment([pos2(r.min.x + 16.0, r.min.y), pos2(r.max.x - 12.0, r.min.y)], Stroke::new(1.0, t.border));
     }
 
+    if window.is_none() && app.ui.ribbon_mode == crate::ribbon::Mode::Outlook {
+        inline_tools::format_bar(app, ui);
+    }
+
     picture_size::show(app, ui);
 
     if app.session.enabled("compose.removeForwardHeaders") {
@@ -345,6 +355,8 @@ pub(crate) fn show_in(app: &mut MailApp, ui: &mut Ui, window: Option<u64>, keybo
             // blank lines under a short signature that the message doesn't have.
             let room = if editor::signature_in_text(app) && c.quote {
                 0.0
+            } else if c.quote && window.is_none() && app.ui.ribbon_mode == crate::ribbon::Mode::Outlook {
+                INLINE_REPLY_ROOM
             } else if below {
                 8.0 * 19.0
             } else {
@@ -518,7 +530,7 @@ fn attachment_chip(app: &mut MailApp, ui: &mut Ui, t: &Tokens, compose: u64, ind
 /// What the message is and its actions, over its lines in the reading pane. The actions use
 /// icons when their labels don't fit, and the status can have a line below them.
 fn action_bar(app: &mut MailApp, ui: &mut Ui, c: &Shown, window: Option<u64>) {
-    use crate::widgets::{icon_button, icon_text_button, icon_text_width, primary_button, primary_button_width};
+    use crate::widgets::{icon_button, icon_text_button, icon_text_width};
 
     const ACTION_ICON: f32 = 16.0;
     const WINDOW_ICON: f32 = 14.0;
@@ -545,16 +557,17 @@ fn action_bar(app: &mut MailApp, ui: &mut Ui, c: &Shown, window: Option<u64>) {
         None => status,
     };
     let tools = [
-        ("attach", tl!("Attach"), "ui.attach", true),
-        ("saveDraft", tl!("Save draft"), "compose.saveDraft", c.dirty || !c.draft),
-        ("discard", tl!("Discard"), "compose.discard", true),
+        ("discard", tl!("Discard"), Some("compose.discard"), true),
+        ("attach", tl!("Attach"), Some("ui.attach"), true),
+        ("signature", tl!("Signature"), None, true),
+        ("saveDraft", tl!("Save draft"), Some("compose.saveDraft"), c.dirty || !c.draft),
     ];
     let send = tl!("Send");
-    let bar = egui::Frame::NONE.inner_margin(egui::Margin::symmetric(12, 9)).show(ui, |ui| {
+    let bar = egui::Frame::NONE.fill(t.canvas).inner_margin(egui::Margin::symmetric(12, 8)).show(ui, |ui| {
         let room = ui.available_width();
         ui.set_min_width(room);
         ui.spacing_mut().item_spacing = vec2(GAP, 4.0);
-        let send_width = primary_button_width(ui, send) + 10.0 + 8.0 + GAP;
+        let send_width = icon_text_width(ui, send) + 18.0 + GAP;
         let status_width = ui.painter().layout_no_wrap(status.clone(), regular(11.5), t.text_dim).size().x;
         let right_width = status_width + GAP + if window.is_none() { 2.0 * (WINDOW_ICON + 8.0 + GAP) } else { 0.0 };
         let recent_width = if app.services.recent_attachments.is_some() { crate::recent_attachments::ARROW + 8.0 + GAP } else { 0.0 };
@@ -564,17 +577,28 @@ fn action_bar(app: &mut MailApp, ui: &mut Ui, c: &Shown, window: Option<u64>) {
 
         let actions = |app: &mut MailApp, ui: &mut Ui| {
             let shortcut = crate::widgets::shortcut_text(app, "compose.send");
-            if primary_button(ui, send, true).on_hover_text(format!("{send} ({shortcut})")).clicked() {
-                let _ = app.run("compose.send", json!({}));
-            }
-            crate::send_later::arrow(ui, app);
+            egui::Frame::NONE.corner_radius(7.0).fill(t.accent_soft).show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 0.0;
+                    let response = icon_text_button(ui, "send", send, true).on_hover_text(format!("{send} ({shortcut})"));
+                    app.hit.add("composeSend", 0, response.rect);
+                    if response.clicked() {
+                        let _ = app.run("compose.send", json!({}));
+                    }
+                    crate::send_later::arrow(ui, app);
+                });
+            });
             for (icon, label, command, enabled) in tools {
                 let button = if labeled { icon_text_button(ui, icon, label, enabled) } else { icon_button(ui, icon, label, ACTION_ICON, enabled) };
                 button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
-                if enabled && button.clicked() {
-                    let _ = app.run(command, json!({}));
+                if let Some(command) = command {
+                    if enabled && button.clicked() {
+                        let _ = app.run(command, json!({}));
+                    }
+                } else {
+                    egui::Popup::menu(&button).show(|ui| crate::ribbon::menu_contents(ui, app, crate::ribbon::Menu::Signature));
                 }
-                if command == "ui.attach" && app.services.recent_attachments.is_some() {
+                if command == Some("ui.attach") && app.services.recent_attachments.is_some() {
                     crate::recent_attachments::arrow(ui, app);
                 }
             }
@@ -633,7 +657,9 @@ fn header(app: &mut MailApp, ui: &mut Ui, c: &Shown, focus_to: bool) {
     // Ribbon tabs and menus are tools for the text being edited. Clicking through them should
     // leave the field and its selection in place until the chosen action runs.
     let ctx = ui.ctx().clone();
-    let keeps_focus = ctx.input(|i| i.pointer.interact_pos()).is_some_and(|pos| app.hit.contains(&["ribbonBand", "ribbonTab", "ribbonPopup"], pos));
+    let keeps_focus = ctx
+        .input(|i| i.pointer.interact_pos())
+        .is_some_and(|pos| app.hit.contains(&["ribbonBand", "ribbonTab", "ribbonPopup", "composeFormatBar"], pos));
     let was = ctx.options(|o| o.input_options.surrender_focus_on);
     if keeps_focus {
         ctx.options_mut(|o| o.input_options.surrender_focus_on = egui::SurrenderFocusOn::Never);
@@ -656,12 +682,9 @@ fn header_fields(app: &mut MailApp, ui: &mut Ui, c: &Shown, focus_to: bool) {
         .min(label_limit);
     // From, when there is a choice: another account, or another address of one (#797).
     let choice = from_list::has_choice(&app.session.mailbox);
+    let current = from_list::current(&app.session.mailbox, c.account, &c.from);
+    let pick = line(ui, from, label_width);
     if choice {
-        let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::hover());
-        paint_clipped(ui.painter(), pos2(r.min.x + 16.0, r.center().y), (label_width - 8.0).max(0.0), from, regular(12.0), t.text_dim);
-        let current = from_list::current(&app.session.mailbox, c.account, &c.from);
-        let end = r.max.x - 12.0;
-        let pick = Rect::from_min_max(pos2((r.min.x + 16.0 + label_width).min(end), r.min.y + 4.0), pos2(end, r.max.y - 4.0));
         app.hit.add("composeFrom", 0, pick);
         let resp = ui.interact(pick, ui.scope_id().with("compose_from"), Sense::click());
         if resp.hovered() {
@@ -694,7 +717,8 @@ fn header_fields(app: &mut MailApp, ui: &mut Ui, c: &Shown, focus_to: bool) {
             });
             app.hit.add("composeFromMenu", 0, out.inner_rect);
         });
-        ui.painter().line_segment([pos2(r.min.x + 16.0, r.max.y), pos2(r.max.x - 12.0, r.max.y)], Stroke::new(1.0, t.border));
+    } else {
+        ui.put(pick, egui::Label::new(egui::RichText::new(current).font(regular(13.0)).color(t.text_dim)).truncate());
     }
     // Cc and Bcc are shown when asked for (Options › Show Fields), when the message has such
     // recipients, or while the line is edited.

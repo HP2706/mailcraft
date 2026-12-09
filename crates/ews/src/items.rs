@@ -293,6 +293,7 @@ fn read_item_as(item: &Node, known: Option<&str>) -> Option<GraphMessage> {
         || line(subject, MAX_SUBJECT + 1).chars().count() > MAX_SUBJECT;
     let categories_cut = listed("Categories") > MAX_CATEGORIES;
     Some(GraphMessage {
+        inference_classification: None,
         server: ServerMessage {
             id: id.to_owned(),
             read: flag(item, "IsRead"),

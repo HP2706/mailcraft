@@ -107,7 +107,7 @@ pub use mailbox::{
 };
 pub use mailcraft_time as time;
 pub use message::{
-    Answers, Attachment, Body, ContentRef, FlagStatus, Importance, KeptBody, MAX_HIDDEN_TEXT, MAX_ORIGINAL, MAX_ORIGINALS, MAX_READ_HEADER, Message,
+    Answers, Attachment, Body, ContentRef, FlagStatus, Importance, InboxClass, KeptBody, MAX_HIDDEN_TEXT, MAX_ORIGINAL, MAX_ORIGINALS, MAX_READ_HEADER, Message,
     NOT_DOWNLOADED, NOT_DOWNLOADED_NOTE, ORIGINAL_PATIENCE, ORIGINAL_TRIES, Original, PREVIEW_CHARS, RETURNED_LISTINGS, Sensitivity,
     normalize_subject, size_label, size_label_in, text_hash,
 };

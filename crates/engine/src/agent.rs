@@ -326,6 +326,7 @@ const SAFE: &[&str] = &[
     "view.columns",
     "view.reverseSort",
     "view.filter",
+    "view.inboxTab",
     "view.search",
     "view.clearSearch",
     "view.searchSuggestions",

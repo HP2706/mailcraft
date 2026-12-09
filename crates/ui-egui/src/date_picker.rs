@@ -121,6 +121,25 @@ impl Calendar<'_> {
         picked
     }
 
+    /// Embed the same navigable month in an agenda. Browsing to another month keeps the
+    /// selection until the user picks a day. Opening the agenda leaves keyboard focus alone.
+    pub(crate) fn inline(&self, ui: &mut Ui) -> Option<Picked> {
+        let state = self.field.with("inline_month");
+        let followed = state.with("selection");
+        let day = self.current.unwrap_or(self.today);
+        if ui.data(|d| d.get_temp::<Date>(followed)) != Some(day) {
+            ui.data_mut(|d| {
+                d.insert_temp(state, Open { month: day.start_of_month(), active: day, focused: false, fresh: false });
+                d.insert_temp(followed, day);
+            });
+        }
+        let picked = self.month(ui, state, grid_id(self.field));
+        if picked.is_some() {
+            ui.data_mut(|d| d.remove::<Date>(followed));
+        }
+        picked
+    }
+
     /// The open calendar: the month's heading with its arrows, the weekdays, the days, Today and
     /// None.
     fn month(&self, ui: &mut Ui, state_id: Id, grid: Id) -> Option<Picked> {

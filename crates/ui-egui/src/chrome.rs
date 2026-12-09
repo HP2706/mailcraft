@@ -101,11 +101,23 @@ fn search_box(app: &mut MailApp, ui: &mut Ui, rect: Rect) {
     // A box in the ribbon's colour on the window's, with an edge that shows on both: a bright one
     // on the near-black of the dark window, a quiet one on the light.
     let outlook = app.ui.ribbon_mode == crate::ribbon::Mode::Outlook;
-    let rest = outlook && !focused && app.session.view.search.is_empty()
-        && (app.session.view.module != Module::People || app.session.view.people_search.is_empty())
-        && app.advanced_search.is_none() && !ui.rect_contains_pointer(rect);
-    let fill = if focused { t.input } else if outlook { t.pill_quiet } else { t.ribbon };
-    let stroke = if focused { Stroke::new(1.0, t.accent) } else if outlook { Stroke::NONE } else { Stroke::new(1.0, t.field_edge) };
+    let query_empty =
+        if app.session.view.module == Module::People { app.session.view.people_search.is_empty() } else { app.session.view.search.is_empty() };
+    let rest = outlook && !focused && query_empty && app.advanced_search.is_none() && !ui.rect_contains_pointer(rect);
+    let fill = if focused {
+        t.input
+    } else if outlook {
+        t.pill_quiet
+    } else {
+        t.ribbon
+    };
+    let stroke = if focused {
+        Stroke::new(1.0, t.accent)
+    } else if outlook {
+        Stroke::NONE
+    } else {
+        Stroke::new(1.0, t.field_edge)
+    };
     ui.painter().rect(rect, if outlook { 18.0 } else { 4.0 }, fill, stroke, egui::StrokeKind::Inside);
     let icon_x = if rest {
         let label = tl!("Search");
@@ -145,7 +157,14 @@ fn search_box(app: &mut MailApp, ui: &mut Ui, rect: Rect) {
     // A dialog over the window takes the keys, Escape first.
     let free = crate::keys::takes_commands(app);
     // The scope menu is about mail folders, so People (which searches contacts) goes without it.
-    let scope_w = if mail_search { scope_width(ui, rect.width()) } else { 0.0 };
+    let compact_scope = outlook && rect.width() < 300.0;
+    let scope_w = if !mail_search {
+        0.0
+    } else if compact_scope {
+        30.0
+    } else {
+        scope_width(ui, rect.width())
+    };
     // Advanced Search's button, at the right of the text as in Outlook: Mail's alone.
     let in_mail = app.session.view.module == Module::Mail;
     let advanced_w = if in_mail { 28.0 } else { 0.0 };
@@ -295,10 +314,12 @@ fn search_box(app: &mut MailApp, ui: &mut Ui, rect: Rect) {
         ui.painter().rect_filled(scope_rect, 4.0, t.hover);
     }
     // Elided to the button when it is at its cap, with the whole name on hover.
-    let mut job = egui::text::LayoutJob::simple_singleline(format!("{label} ▾"), TypeRung::Caption.regular(), t.text_dim);
+    let scope_label = if compact_scope { "▾".to_owned() } else { format!("{label} ▾") };
+    let mut job = egui::text::LayoutJob::simple_singleline(scope_label, TypeRung::Caption.regular(), t.text_dim);
     job.wrap = egui::text::TextWrapping::truncate_at_width(scope_rect.width() - 8.0);
     let galley = ui.painter().layout_job(job);
-    let sresp = if galley.elided { sresp.on_hover_text(label) } else { sresp };
+    sresp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+    let sresp = if compact_scope || galley.elided { sresp.on_hover_text(label) } else { sresp };
     if !rest {
         ui.painter().galley(scope_rect.center() - galley.size() / 2.0, galley, t.text_dim);
     }

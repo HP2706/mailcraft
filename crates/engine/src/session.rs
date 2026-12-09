@@ -311,6 +311,9 @@ pub struct ViewState {
     #[serde(skip)]
     pub open: Vec<(Id, mailcraft_model::ThreadKey)>,
     pub filter: Filter,
+    /// A chosen inbox partition. Engine-only clients default to the entire inbox.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub inbox_tab: Option<mailcraft_model::InboxClass>,
     /// The Gmail category of the folder in view the list shows (#911): that Inbox's mail Gmail
     /// put in it. Only while that folder is in view (`folder.select` with `gmail`); `None` for
     /// the whole folder. Not kept between sessions: the window opens on the whole folder.
@@ -398,6 +401,7 @@ impl Default for ViewState {
             conversations: false,
             open: Vec::new(),
             filter: Filter::All,
+            inbox_tab: None,
             gmail: None,
             gmail_tabs: false,
             unified: None,
@@ -543,6 +547,7 @@ pub(crate) struct ListOf {
     /// Every account's folder of a kind (#625).
     unified: Option<mailcraft_model::FolderKind>,
     filter: Filter,
+    inbox_tab: Option<mailcraft_model::InboxClass>,
     /// The Gmail category it shows, if any (#911).
     gmail: Option<(Id, mailcraft_model::GmailCategory)>,
     search: Option<(mailcraft_model::search::Query, Scope)>,
@@ -558,7 +563,7 @@ impl ListOf {
         let query = mailcraft_model::search::Query::parse(&view.search);
         let when = query.has_dates().then(when);
         let search = (!query.is_empty()).then_some((query, view.scope));
-        ListOf { folder: view.folder, unified: view.unified, filter: view.filter, gmail: view.gmail, search, when }
+        ListOf { folder: view.folder, unified: view.unified, filter: view.filter, inbox_tab: view.inbox_tab, gmail: view.gmail, search, when }
     }
 }
 
@@ -2114,6 +2119,18 @@ impl Session {
 
     // ---- state ----
 
+    /// The chosen partition applies to a single Microsoft or local Inbox. Searches and the
+    /// combined mailbox always cover both tabs. Providers such as Gmail retain their own tabs.
+    pub fn inbox_tab(&self) -> Option<mailcraft_model::InboxClass> {
+        let tab = self.view.inbox_tab?;
+        if self.view.module != Module::Mail || self.view.unified.is_some() || !self.view.search.trim().is_empty() {
+            return None;
+        }
+        let folder = self.mailbox.folder(self.view.folder)?;
+        let account = self.mailbox.account(folder.account)?;
+        (folder.kind == mailcraft_model::FolderKind::Inbox && matches!(account.kind, mailcraft_model::AccountKind::Microsoft | mailcraft_model::AccountKind::Local)).then_some(tab)
+    }
+
     /// Counts every change to the mailbox (caches key on it).
     pub fn rev(&self) -> u64 {
         self.rev
@@ -2491,8 +2508,8 @@ impl Session {
             return None;
         }
         let same = |a: &Message, b: &Message| {
-            (a.folder, a.account, a.received, a.date, a.pinned, a.importance, a.unfetched, a.gmail_category)
-                == (b.folder, b.account, b.received, b.date, b.pinned, b.importance, b.unfetched, b.gmail_category)
+            (a.folder, a.account, a.received, a.date, a.pinned, a.importance, a.unfetched, a.gmail_category, a.inference_classification)
+                == (b.folder, b.account, b.received, b.date, b.pinned, b.importance, b.unfetched, b.gmail_category, b.inference_classification)
                 && a.subject == b.subject
                 && a.from == b.from
                 && a.categories == b.categories

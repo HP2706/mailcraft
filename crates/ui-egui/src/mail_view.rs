@@ -24,18 +24,17 @@ mod server_rows;
 /// let go over (`nav::folder_row` takes them).
 pub(crate) struct MessageDrag(pub Vec<Id>);
 
-/// A group heading in the list (Today, Yesterday…): a box with a line round it.
+/// Height of the date heading above its messages.
 const GROUP_H: f32 = 30.0;
 /// A group heading's text: 9 pt.
 const GROUP_TEXT: f32 = 12.0;
-/// The sender's name, and the tabs above the list: 11 pt.
+/// Sender name in the first line of a message.
 const SENDER_TEXT: f32 = 15.0;
-/// Subject, time and preview: 8 pt.
+/// Timestamp and preview size.
 const LIST_TEXT: f32 = 12.0;
-/// How the list is arranged, in its header: 9 pt.
+/// Horizontal inset at each end of a filter segment.
 const TAB_PAD: f32 = 12.0;
-/// The list's header (the filter's tabs, the arrangement). Its last pixel row is the line under
-/// the tab in use.
+/// Space above the rows for the filter segments and sort controls.
 const HEADER_H: f32 = 51.0;
 /// From one tab in the header to the next.
 const TAB_GAP: f32 = 1.0;
@@ -187,8 +186,7 @@ fn splitter_asked(ui: &Ui, id: egui::Id) -> bool {
     ui.input(|i| [Action::Increment, Action::Decrement, Action::SetValue].into_iter().any(|a| i.has_accesskit_action_request(id, a)))
 }
 
-/// A row and the line under it: 72 with one line of preview (15 clear above the sender's
-/// capitals and 15 under the preview's), 13 more for each further line, 57 with none. It depends
+/// A row and its separator, adjusted for each preview line. Its height depends
 /// on nothing but the number of preview lines, so where a row is can be worked out without
 /// laying out the rows before it.
 fn row_height(preview_lines: u8) -> f32 {
@@ -363,6 +361,7 @@ fn list_header(app: &mut MailApp, ui: &mut Ui) {
     // A, the largest), down once it is turned over.
     let (sort, descending) = (app.session.view.sort, app.session.view.sort_descending);
     let arrow = Rect::from_center_size(pos2(rows_end - 13.0, r.center().y), vec2(22.0, 30.0));
+    if app.session.inbox_tab().is_none() {
     let arrow_resp = ui.interact(arrow, ui.scope_id().with("list_direction"), Sense::click()).on_hover_text(direction_label(sort, descending));
     arrow_resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, direction_label(sort, descending)));
     app.hit.add("listSort", 1, arrow);
@@ -374,13 +373,15 @@ fn list_header(app: &mut MailApp, ui: &mut Ui) {
         let _ = app.run("view.reverseSort", json!({}));
     }
 
+    }
     // The arrangement and its menu.
     let label = sort_label(sort);
-    let sr = Rect::from_center_size(pos2(arrow.min.x - 15.0, r.center().y), vec2(28.0, 30.0));
+    let sort_x = if app.session.inbox_tab().is_some() { rows_end - 19.0 } else { arrow.min.x - 15.0 };
+    let sr = Rect::from_center_size(pos2(sort_x, r.center().y), vec2(28.0, 30.0));
     let sresp = ui.interact(sr, ui.scope_id().with("list_sort"), Sense::click()).on_hover_text(label);
     sresp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     app.hit.add("listSort", 0, sr);
-    if sresp.hovered() {
+    if sresp.hovered() || (app.session.inbox_tab().is_some() && app.session.view.filter != Filter::All) {
         ui.painter().rect_filled(sr, 8.0, t.hover);
     }
     icons::paint(ui.painter(), Rect::from_center_size(sr.center(), vec2(18.0, 18.0)), "filter", t.icon, t.icon);
@@ -403,24 +404,35 @@ fn list_header(app: &mut MailApp, ui: &mut Ui) {
 
     // The tabs. A filter that has none (Flagged, Has Attachments, To Me) shows as a third one
     // while it is in use.
-    let width = |f: Filter| ui.ctx().fonts_mut(|fonts| fonts.layout_no_wrap(tl!(f.label()).to_string(), regular(SENDER_TEXT), t.text).size().x);
-    let mut tabs = vec![(Filter::All, 0u64, width(Filter::All)), (Filter::Unread, 1, width(Filter::Unread))];
-    if !matches!(filter, Filter::All | Filter::Unread) {
-        tabs.push((filter, 2, width(filter)));
+    let inbox = app.session.inbox_tab();
+    let command = if inbox.is_some() { "view.inboxTab" } else { "view.filter" };
+    let kind = if inbox.is_some() { "inboxTab" } else { "listTab" };
+    let mut choices = Vec::new();
+    if let Some(selected) = inbox {
+        for (class, label) in [(mailcraft_model::InboxClass::Focused, tl!("Focused")), (mailcraft_model::InboxClass::Other, tl!("Other"))] {
+            choices.push((class == selected, label, json!(class)));
+        }
+    } else {
+        for entry in [Filter::All, Filter::Unread].into_iter().chain(Some(filter).filter(|f| !matches!(f, Filter::All | Filter::Unread))) {
+            choices.push((entry == filter, tl!(entry.label()), json!(entry)));
+        }
     }
-    // A tab is its text with a little either side (the line under it is that wide), and the
-    // next one starts 14 further on.
+    let mut tabs: Vec<_> = choices.into_iter().enumerate().map(|(index, (on, label, value))| {
+        let w = crate::theme::text_width(ui.painter(), label, &semibold(13.0), 0.0, t.text);
+        (on, label, value, index as u64, w)
+    }).collect();
+    // Reserve room for each label and its two rounded ends.
     let mut x = r.min.x + 12.0;
     // In a list too narrow for them all, the tab in use is the last to give: the others are
     // cut short, then left out (the arrangement's menu has every filter), then it is cut too.
     let mut over = tabs.iter().map(|(.., w)| w + 2.0 * TAB_PAD).sum::<f32>() + TAB_GAP * tabs.len().saturating_sub(1) as f32 - (sr.min.x - 8.0 - x);
-    for (.., w) in tabs.iter_mut().rev().filter(|(f, ..)| *f != filter) {
+    for (.., w) in tabs.iter_mut().rev().filter(|(on, ..)| !on) {
         let cut = over.clamp(0.0, (*w - TAB_MIN).max(0.0));
         *w -= cut;
         over -= cut;
     }
     while over > 0.0 {
-        let Some(i) = tabs.iter().rposition(|(f, ..)| *f != filter) else { break };
+        let Some(i) = tabs.iter().rposition(|(on, ..)| !on) else { break };
         let (.., w) = tabs.remove(i);
         over -= w + 2.0 * TAB_PAD + TAB_GAP;
     }
@@ -429,9 +441,7 @@ fn list_header(app: &mut MailApp, ui: &mut Ui) {
         let track = Rect::from_min_size(pos2(x, r.center().y - 17.0), vec2(total, 34.0));
         ui.painter().rect_filled(track, 17.0, t.hover);
     }
-    for (f, n, w) in tabs {
-        let on = f == filter;
-        let label = tl!(f.label());
+    for (on, label, value, n, w) in tabs {
         let w = if on { w - over.max(0.0) } else { w };
         if w < TAB_MIN / 2.0 {
             continue;
@@ -439,7 +449,7 @@ fn list_header(app: &mut MailApp, ui: &mut Ui) {
         let tab = Rect::from_min_size(pos2(x, r.center().y - 17.0), vec2(w + 2.0 * TAB_PAD, 34.0));
         let resp = ui.interact(tab, ui.scope_id().with(("list_tab", n)), Sense::click());
         resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::RadioButton, true, on, label));
-        app.hit.add("listTab", n, tab);
+        app.hit.add(kind, n, tab);
         if on || resp.hovered() {
             ui.painter().rect_filled(tab, 17.0, if on { t.pressed } else { t.hover_nav });
         }
@@ -448,7 +458,7 @@ fn list_header(app: &mut MailApp, ui: &mut Ui) {
         }
         paint_clipped(ui.painter(), pos2(x + TAB_PAD, tab.center().y), w + 1.0, label, semibold(13.0), if on { t.accent_text } else { t.text });
         if resp.clicked() && !on {
-            let _ = app.run("view.filter", json!({"value": f}));
+            let _ = app.run(command, json!({"value": value}));
         }
         x = tab.max.x + TAB_GAP;
     }
@@ -1187,7 +1197,7 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     let follow_up = FollowUp::of(&m, &app.session);
     let flag_tint = matches!(follow_up, FollowUp::Flagged | FollowUp::Overdue);
     let hovered = resp.hovered() || read_hovered || arrow.as_ref().is_some_and(egui::Response::hovered) || quick.is_some();
-    // The row's layers, bottom up; its coloured text (an unread sender in the accent's colour, an
+    // The row's layers, bottom up; its coloured text (an unread subject in the accent's colour, an
     // overdue one in red, "[Draft]") is fitted to what they make, which no one colour of the
     // palette is (#1657).
     let layers = t.list_row_layers(shade, flag_tint, selected.then_some(focus), hovered);
@@ -1534,13 +1544,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         let w = paint_clipped(p, pos2(left, line1), (who_end - left).max(0.0), tl!("[Draft]"), regular(SENDER_TEXT), ink(t.red));
         who_x += w + 5.0;
     }
-    // An unread sender is in the accent's text colour as well as heavier, so that unread mail
-    // stands out from read mail down the list (#1657).
-    let who_color = match (overdue, unread) {
-        (true, _) => ink(t.overdue),
-        (false, true) => t.text,
-        (false, false) => t.text,
-    };
+    let who_color = if overdue { ink(t.overdue) } else { t.text };
     let w = paint_clipped(p, pos2(who_x, line1), (who_end - who_x).max(0.0), &who, who_font, who_color);
     app.hit.add("messageSender", row.id, Rect::from_min_max(pos2(left, line1 - 7.0), pos2(who_x + w, line1 + 7.0)));
 
@@ -1620,7 +1624,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     let subject_x = if one { who_end + 10.0 } else { left };
     paint_clipped(p, pos2(subject_x, line2), (subject_end - subject_x).max(0.0), subject, sfont, scolor);
 
-    // Then the preview: whole words, as many lines as asked for, and no mark where it stops.
+    // The preview uses the requested number of lines, with an ellipsis where text continues.
     let preview_end = text_end.min(sx - 6.0);
     if let Some(said) = said.as_deref().filter(|s| !s.trim().is_empty())
         && preview_end - left > 4.0
@@ -1803,6 +1807,7 @@ mod tests {
     fn app() -> MailApp {
         let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
         app.autosave = false;
+        app.execute("ui.ribbonMode", json!({"value": "simplified"})).unwrap();
         app.session.driver.set_auto_sync(false);
         // The lane and its arrows, on a Mac too (`overlay_scroll_tests` has the bar that floats).
         app.overlay_scroll_bars = false;
@@ -1862,9 +1867,7 @@ mod tests {
 
     #[test]
     fn a_rows_height_is_its_preview_lines_and_nothing_else() {
-        // One line of preview: 15 clear above the sender's capitals (11 tall), 7 to the subject's
-        // (8 tall), 7 to the preview's (8 tall), 15 under them, and the line under the row.
-        assert_eq!(row_height(1), 15.0 + 11.0 + 7.0 + 8.0 + 7.0 + 8.0 + 15.0 + 1.0);
+        // One 67.5-point row in the standard view. Extra preview lines add their line pitch.
         assert_eq!([row_height(0), row_height(1), row_height(2), row_height(3)], [52.5, 67.5, 80.5, 93.5]);
         assert_eq!(row_height(200), row_height(3));
         assert_eq!(SCROLL_LANE, 29.0);

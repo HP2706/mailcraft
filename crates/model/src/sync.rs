@@ -1530,6 +1530,8 @@ pub struct GraphLink {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct GraphMessage {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub inference_classification: Option<crate::InboxClass>,
     /// The server's state of it: its immutable id, the folder, read, flag, categories, importance.
     pub server: ServerMessage,
     /// `Message-ID` without angle brackets.
@@ -1584,6 +1586,9 @@ pub struct MessagePage {
     /// nothing else (#148).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub read: Vec<ReadState>,
+    /// Partial Graph delta entries. These carry no envelope and must never create a new message.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub classifications: Vec<(String, crate::InboxClass)>,
     /// Where the folder goes on from after this page.
     pub link: String,
     /// `link` is a delta link: this page ended the round.

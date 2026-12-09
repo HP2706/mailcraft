@@ -46,7 +46,9 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
         crate::nav::module_foot(app, ui);
         list(app, ui, &layout);
     });
-    egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.surface)).show(ui, |ui| card(app, ui, layout.total));
+    egui::CentralPanel::default()
+        .frame(t.content_sheet(app.ui.ribbon_mode == crate::ribbon::Mode::Outlook))
+        .show(ui, |ui| card(app, ui, layout.total));
 }
 
 /// The contacts picked together are those still there and in the list, and only while the

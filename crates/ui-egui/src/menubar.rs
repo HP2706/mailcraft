@@ -94,7 +94,8 @@ impl Own {
         match self {
             Own::Edit(k) => Action::Edit(k),
             Own::Info => Action::Command { id: "ui.backstage", params: r#"{"value": true, "page": "info"}"# },
-            Own::Options | Own::Settings => Action::Command { id: "ui.backstage", params: r#"{"value": true, "page": "options"}"# },
+            Own::Settings => Action::Command { id: "ui.backstage", params: r#"{"value": true, "page": "settings"}"# },
+            Own::Options => Action::Command { id: "ui.backstage", params: r#"{"value": true, "page": "options"}"# },
             Own::About => Action::Command { id: "ui.backstage", params: r#"{"value": true, "page": "about"}"# },
             Own::HelpTab => Action::Command { id: "ui.tab", params: r#"{"tab": "Help"}"# },
         }

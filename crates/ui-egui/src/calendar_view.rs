@@ -115,7 +115,7 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
     if app.session.view.folder_pane {
         side_pane(app, ui);
     }
-    egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.surface)).show(ui, |ui| {
+    egui::CentralPanel::default().frame(t.content_sheet(app.ui.ribbon_mode == crate::ribbon::Mode::Outlook)).show(ui, |ui| {
         ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
         let mut frame = Frame::begin(ui);
         header(app, ui);
@@ -1138,12 +1138,14 @@ impl Blocks {
 
 fn side_pane(app: &mut MailApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
-    let width = if app.ui.folder_pane_width.is_finite() { app.ui.folder_pane_width.clamp(200.0, 360.0) } else { 230.0 };
+    let width = app.ui.folder_pane_width.clamp(200.0, 360.0);
+    let outlook = app.ui.ribbon_mode == crate::ribbon::Mode::Outlook;
     let panel = egui::Panel::left("calendar_side")
         .default_size(width)
         .size_range(200.0..=360.0)
         .resizable(true)
-        .frame(egui::Frame::NONE.fill(t.panel).stroke(Stroke::new(1.0, t.border)));
+        .show_separator_line(!outlook)
+        .frame(egui::Frame::NONE.fill(t.panel).stroke(if outlook { Stroke::NONE } else { Stroke::new(1.0, t.border) }));
     panel.show(ui, |ui| {
         crate::nav::module_foot(app, ui);
         ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
@@ -2190,7 +2192,28 @@ fn header(app: &mut MailApp, ui: &mut Ui) {
     let view = &app.session.view;
     let month = (view.calendar == CalView::Month && view.selected_weeks().is_none()).then_some(view.date);
     let title = range_title(month, from, to);
-    paint_clipped(&p, pos2(x, r.center().y), (r.max.x - x - 16.0).max(0.0), &title, semibold(17.0), t.text);
+    let mut end = r.right() - 16.0;
+    if app.ui.ribbon_mode == crate::ribbon::Mode::Outlook && r.width() > 270.0 {
+        let rect = Rect::from_min_size(pos2(end - 70.0, r.center().y - 14.0), vec2(70.0, 28.0));
+        let button = ui.put(rect, egui::Button::new(tl!("View")));
+        app.hit.add("calendarViewMenu", 0, rect);
+        egui::Popup::menu(&button).show(|ui| {
+            let mode = app.session.view.calendar;
+            let days = mailcraft_engine::cmd::calendar_extra::days_shown(&app.session);
+            for (name, command, checked, params) in [
+                ("Day", "view.day", mode == CalView::Day && days == 1, json!({})),
+                ("Three Day", "view.days", mode == CalView::Day && days == 3, json!({"count":3})),
+                ("Work Week", "view.workWeek", mode == CalView::WorkWeek, json!({})),
+                ("Week", "view.week", mode == CalView::Week, json!({})),
+                ("Month", "view.month", mode == CalView::Month, json!({})),
+            ] {
+                crate::widgets::mi_check(ui, app, name, checked, command, params);
+            }
+            ui.menu_button(tl!("Time Scale"), |ui| time_scale_menu(ui, app));
+        });
+        end = rect.left() - 8.0;
+    }
+    paint_clipped(&p, pos2(x, r.center().y), (end - x).max(0.0), &title, semibold(17.0), t.text);
     p.hline(r.x_range(), r.max.y - 0.5, Stroke::new(1.0, t.border));
 }
 

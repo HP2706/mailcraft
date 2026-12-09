@@ -61,7 +61,7 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
             .frame(frame)
             .show(ui, |ui| details(app, ui, &task));
     }
-    egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.surface)).show(ui, |ui| list(app, ui, &lists));
+    egui::CentralPanel::default().frame(t.content_sheet(app.ui.ribbon_mode == crate::ribbon::Mode::Outlook)).show(ui, |ui| list(app, ui, &lists));
 }
 
 // ---- grouping ----

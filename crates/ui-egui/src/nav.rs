@@ -402,7 +402,7 @@ impl Count {
         }
     }
 
-    /// The number alone, as the pill shows it.
+    /// Number shown at the trailing edge of the folder row.
     fn digits(self) -> String {
         match self {
             Count::Nothing => String::new(),
@@ -437,7 +437,7 @@ fn highlight(r: Rect) -> Rect {
 }
 
 /// A heading of the pane (Favorites, an account): a chevron and the name, `height` tall with the
-/// name's line centred `text_y` under the top, and a rule above it when `ruled`. A click folds or
+/// name's line centred `text_y` under the top. A click folds or
 /// unfolds what is under it; `true` when that shows. A `movable` one (an account of the owner's
 /// own, beside another, #702) is dragged up or down the pane by it. While it is folded it shows
 /// `folded`, the unread mail of the rows it hides (#1950), flush right as a folder's count is.
@@ -476,18 +476,12 @@ fn heading(app: &mut MailApp, ui: &mut Ui, id: Id, name: &str, height: f32, text
     // Folded, the unread mail under it, on the line of the name; open, its rows show it (#1950).
     let count = if open { Count::Nothing } else { folded };
     let line = Rect::from_center_size(pos2(target.center().x, y), vec2(target.width(), ROW_H));
-    let name_end = if count == Count::Nothing { target.max.x - 8.0 } else { count_pill(ui, &t, line, count, false) };
+    let name_end = if count == Count::Nothing { target.max.x - 8.0 } else { count_end(ui, &t, line, count, false) };
     if count != Count::Nothing {
         app.hit.add("headingCount", id, Rect::from_min_max(pos2(name_end, line.min.y), pos2(r.max.x, line.max.y)));
     }
-    let w = paint_clipped(
-        ui.painter(),
-        pos2(r.min.x + NAME_LEFT, y),
-        (name_end - r.min.x - NAME_LEFT - room).max(0.0),
-        name,
-        bold(HEADING_SIZE),
-        t.text,
-    );
+    let w =
+        paint_clipped(ui.painter(), pos2(r.min.x + NAME_LEFT, y), (name_end - r.min.x - NAME_LEFT - room).max(0.0), name, bold(HEADING_SIZE), t.text);
     if let Some(color) = color {
         let center = pos2(r.min.x + NAME_LEFT + w + ACCOUNT_DOT_ROOM / 2.0 + 1.0, y + 1.0);
         ui.painter().circle_filled(center, ACCOUNT_DOT_RADIUS, crate::theme::c32(color));
@@ -783,7 +777,7 @@ fn folder_row(app: &mut MailApp, ui: &mut Ui, f: &Folder, depth: usize, has_chil
         }
     }
     let y = r.center().y;
-    let name_end = count_pill(ui, &t, r, count, selected);
+    let name_end = count_end(ui, &t, r, count, selected);
     draw_folder_name(ui, &t, f.kind, pos2(x, y), name_end, &name, count, selected);
     if resp.clicked() {
         ui.data_mut(|d| d.insert_temp(egui::Id::unique("folder_picked_in_list"), key == "tree"));
@@ -990,27 +984,11 @@ fn gmail_row(app: &mut MailApp, ui: &mut Ui, inbox: Id, depth: usize, category: 
     row_backdrop(ui, &t, row, selected, &resp);
     let x = r.min.x + depth.min(MAX_INDENT_DEPTH) as f32 * INDENT;
     let y = r.center().y;
-    let mut name_end = r.max.x - COUNT_RIGHT;
-    if unread > 0 {
-        let fill = if selected { t.surface } else { t.accent_soft };
-        let galley = ui.painter().layout_no_wrap(unread.to_string(), bold(NAME_SIZE - 1.0), t.accent_soft_text);
-        let w = (galley.size().x + 12.0).max(20.0);
-        let pill = Rect::from_center_size(pos2(r.max.x - COUNT_RIGHT + 4.0 - w / 2.0, r.center().y), vec2(w, 18.0));
-        ui.painter().rect_filled(pill, 9.0, fill);
-        ui.painter().galley(pill.center() - galley.size() / 2.0, galley, t.accent_soft_text);
-        name_end = pill.min.x - 6.0;
-    }
+    let count = if unread > 0 { Count::Unread(unread) } else { Count::Nothing };
+    let end = count_end(ui, &t, r, count, selected);
     let name = gmail_name(category);
-    let font = name_font(Count::Unread(unread), selected);
-    paint_clipped(
-        ui.painter(),
-        pos2(x + NAME_LEFT, y),
-        (name_end - x - NAME_LEFT).max(0.0),
-        name,
-        font,
-        if selected { t.accent_soft_text } else { t.text },
-    );
-    // Read out as its name and how many of its messages are unread.
+    draw_folder_name(ui, &t, FolderKind::Custom, pos2(x, y), end, name, count, selected);
+    // Read out as its name and how many messages are unread.
     let said = if unread > 0 { format!("{name}, {}", tln!(unread, "{n} unread", "{n} unread")) } else { name.to_string() };
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::TreeItem, true, selected, &said));
     if resp.clicked() {
@@ -1041,7 +1019,7 @@ fn unified_row(app: &mut MailApp, ui: &mut Ui, kind: FolderKind, count: Count, s
     let row = highlight(r).shrink2(vec2(0.0, ROW_HIGHLIGHT_INSET));
     row_backdrop(ui, &t, row, selected, &resp);
     let x = r.min.x;
-    let name_end = count_pill(ui, &t, r, count, selected);
+    let name_end = count_end(ui, &t, r, count, selected);
     let name = unified_name(kind);
     draw_folder_name(ui, &t, kind, pos2(x, r.center().y), name_end, name, count, selected);
     let said = match count {
@@ -1257,7 +1235,7 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
             let own = owners(&app.session.mailbox);
             let movable: HashSet<Id> = if own.len() > 1 { own.into_iter().collect() } else { HashSet::new() };
             // The first heading sits right under the top of the pane; each later one starts a
-            // new block, with a rule above it.
+            // new block with additional space above it.
             let pane_top = ui.cursor().min.y;
             let mut first = true;
             let mut head = |app: &mut MailApp, ui: &mut Ui, id: Id, name: &str, folded: Count| {
@@ -1541,9 +1519,8 @@ fn row_backdrop(ui: &Ui, t: &Tokens, row: Rect, selected: bool, resp: &egui::Res
     }
 }
 
-/// The count, flush right, in a pill: an unread count in the accent's soft colour, a total
-/// (Drafts, Junk) in a quiet grey one. Answers where the name must end.
-fn count_pill(ui: &Ui, t: &Tokens, r: Rect, count: Count, selected: bool) -> f32 {
+/// Paint the count at the trailing edge and return the space left for the folder name.
+fn count_end(ui: &Ui, t: &Tokens, r: Rect, count: Count, selected: bool) -> f32 {
     if count == Count::Nothing {
         return r.max.x - COUNT_RIGHT;
     }

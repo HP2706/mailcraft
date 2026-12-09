@@ -85,6 +85,15 @@ pub enum FlagStatus {
     Complete,
 }
 
+/// The Inbox partition that Microsoft Graph assigned to a message.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum InboxClass {
+    #[default]
+    Focused,
+    Other,
+}
+
 /// Where the bytes of a part of a message are while they aren't in memory: a content file beside
 /// the mailbox file, named by the SHA-256 of its bytes and checked against its length (the
 /// engine's `store`). A mailbox a program works on keeps attachments, and the bodies of older
@@ -315,6 +324,9 @@ pub struct Message {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub attachments: Vec<Attachment>,
     pub read: bool,
+    /// Absent for older stores and mail from providers that do not classify messages.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub inference_classification: Option<InboxClass>,
     pub flag: FlagStatus,
     /// Follow-up due date of a flagged message.
     #[serde(skip_serializing_if = "Option::is_none")]

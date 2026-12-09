@@ -25,6 +25,7 @@ fn a_long_scope_name_stays_in_its_button_beside_the_edit_area() {
     let mut w = testing::window("view.mail");
     // Georgian's "Current Folder" is the longest of the four, and wider than the old 104 points.
     w.state_mut().execute("ui.language", json!({"language": "ka"})).unwrap();
+    w.state_mut().execute("ui.focusSearch", json!({})).unwrap();
     w.run_steps(4);
     let shapes: Vec<Shape> = w.output().shapes.iter().map(|c| c.shape.clone()).collect();
     let mut found = Vec::new();

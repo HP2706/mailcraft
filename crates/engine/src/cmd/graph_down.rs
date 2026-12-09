@@ -233,6 +233,16 @@ pub fn take_page(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, page: &
             }
         }
     }
+    for (remote, class) in &page.classifications {
+        let Some(id) = index.find(mb, account, remote) else { continue };
+        if let Ok(m) = mb.message_mut(id)
+            && m.server.as_ref().is_some_and(|s| s.folder == page.folder && !s.gone)
+            && m.inference_classification != Some(*class)
+        {
+            m.inference_classification = Some(*class);
+            down.changed += 1;
+        }
+    }
     for there in &page.read {
         let Some(m) = index.find(mb, account, &there.id) else { continue };
         if let Ok(m) = mb.message_mut(m)
@@ -469,6 +479,7 @@ pub(crate) fn new_message(folder: Id, server_folder: &str, there: &GraphMessage)
         received: there.received,
         body: Body { text: there.preview.clone(), html: None },
         read: server.read,
+        inference_classification: there.inference_classification,
         answered: server.answered,
         forwarded: server.forwarded,
         flag: server.flag,
@@ -538,6 +549,7 @@ fn update(mb: &mut Mailbox, account: Id, id: Id, folder: Id, server_folder: &str
     // Only of a JMAP account: a Microsoft server keeps a follow-up's dates and "complete" itself.
     let flag_bit_alone = mb.account(account).is_some_and(|a| a.kind == AccountKind::Jmap);
     let Ok(m) = mb.message_mut(id) else { return false };
+    if let Some(class) = there.inference_classification { m.inference_classification = Some(class); }
     let now = &there.server;
     if m.read == last.read {
         m.read = now.read;

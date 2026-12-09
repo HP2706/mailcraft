@@ -182,6 +182,7 @@ pub fn mailbox(now: Timestamp, offset: i32) -> Mailbox {
         "New on our shelves this month\n\n• A field guide to coastal birds\n• Bread, slowly: a baking notebook\n• Maps of places that never were\n• The night ferry (a novel)\n• Letters from a lighthouse keeper\n\nMembers get ten percent off through the end of the month.\n\nHarbor Books, 12 Quay Street",
     );
     b.edit(id, |m| {
+        m.inference_classification = Some(mailcraft_model::InboxClass::Other);
         m.body.html = Some(
             "<h1>New on our shelves this month</h1><ul><li>A field guide to coastal birds</li><li>Bread, slowly: a baking notebook</li><li>Maps of places that never were</li><li><i>The night ferry</i> (a novel)</li><li>Letters from a lighthouse keeper</li></ul><p>Members get <b>ten percent off</b> through the end of the month.</p><p><a href=\"https://harborbooks.example/october\">See them all</a></p><p>Harbor Books, 12 Quay Street</p>"
                 .into(),

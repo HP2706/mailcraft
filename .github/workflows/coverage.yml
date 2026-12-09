@@ -64,6 +64,7 @@ jobs:
   # The upload is a job of its own: the one with the token builds nothing and runs nothing that
   # was built (`cargo xtask workflows`, docs/releasing.md). A failed upload never fails the run.
   upload:
+    if: github.repository == 'UCSLabs/mailcraft'
     needs: coverage
     runs-on: ubuntu-24.04
     timeout-minutes: 10

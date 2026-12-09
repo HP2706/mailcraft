@@ -260,7 +260,7 @@ fn the_panel_closes_when_what_it_was_opened_for_goes() {
     assert!(!is_open(&w));
     // The window became too narrow for the search box.
     open(&mut w);
-    w.set_size(egui::vec2(420.0, 600.0));
+    w.set_size(egui::vec2(190.0, 600.0));
     w.run_steps(3);
     assert!(!w.state().search_box_shown && !is_open(&w));
     w.set_size(egui::vec2(1280.0, 800.0));

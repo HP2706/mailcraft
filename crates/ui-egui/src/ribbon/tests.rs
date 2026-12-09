@@ -15,6 +15,7 @@ type Window = egui_kittest::Harness<'static, MailApp>;
 fn app() -> MailApp {
     let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
+    app.ui.ribbon_mode = Mode::Simplified;
     app
 }
 
@@ -375,7 +376,7 @@ fn check_row(harness: &Window, name: &str) -> Vec<&'static str> {
 /// nothing scrolls; what doesn't fit is behind `…`.
 #[test]
 fn the_simplified_row_fits_at_every_width() {
-    assert_eq!(crate::UiState::default().ribbon_mode, Mode::Simplified);
+    assert_eq!(crate::UiState::default().ribbon_mode, Mode::Outlook);
     for width in [1200.0, 1000.0, 800.0] {
         let mut harness = window(app(), width);
         let mut most = 0;
@@ -490,7 +491,7 @@ fn the_row_runs_its_commands_and_so_does_what_is_behind_more() {
 }
 
 /// The layout is chosen at the right end of the band, in View and by command; it is kept with
-/// the settings, and settings that say nothing of it (or nonsense) mean the simplified one.
+/// the settings, and settings that say nothing of it (or nonsense) get the current default.
 #[test]
 fn the_layout_is_chosen_and_kept() {
     let mut harness = window(app(), 1200.0);
@@ -511,9 +512,9 @@ fn the_layout_is_chosen_and_kept() {
     let restored: crate::UiState = serde_json::from_value(saved).unwrap();
     assert_eq!(restored.ribbon_mode, Mode::Classic);
     let old: crate::UiState = serde_json::from_value(json!({"tab": "Home"})).unwrap();
-    assert_eq!(old.ribbon_mode, Mode::Simplified);
+    assert_eq!(old.ribbon_mode, Mode::Outlook);
     let odd: crate::UiState = serde_json::from_value(json!({"ribbonMode": "sideways", "tab": "View"})).unwrap();
-    assert_eq!((odd.ribbon_mode, odd.tab.as_str()), (Mode::Simplified, "View"));
+    assert_eq!((odd.ribbon_mode, odd.tab.as_str()), (Mode::Outlook, "View"));
 
     // By command, and from the button again.
     let a = harness.state_mut();

@@ -10,6 +10,8 @@ use serde_json::json;
 use crate::theme::{Tokens, regular, semibold};
 use crate::{MailApp, icons};
 
+pub(crate) mod settings;
+
 /// The pages: code, label, icon.
 pub const PAGES: &[(&str, &str, &str)] = &[
     ("info", "Info", "info"),
@@ -236,6 +238,73 @@ const CARD_BUTTON_SHARE: f32 = 0.2;
 fn info(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     heading(ui, tl!("Info"), t);
     section(ui, tl!("Accounts"), t);
+    accounts_list(app, ui, t);
+    // The calendar of an account that signs in with Microsoft is kept on its server: the owner
+    // can see for himself that what is changed here arrives there.
+    let microsoft = |a: &mailcraft_model::Account| a.oauth.as_ref().is_some_and(|o| o.provider == mailcraft_model::OAuthProvider::Microsoft);
+    if app.services.check_calendar.is_some() && app.session.mailbox.accounts.iter().any(microsoft) {
+        section(ui, tl!("Calendar"), t);
+        let detail = if app.checking_calendar() {
+            tl!("Checking: the report comes in a moment…")
+        } else {
+            tl!(
+                "Makes one test appointment a year from today in your account's calendar, changes it and deletes it again, and shows what the server answered"
+            )
+        };
+        if tile(ui, "calendar", tl!("Check Calendar Connection"), detail, t)
+            && let Err(e) = app.run("ui.checkCalendar", json!({}))
+        {
+            app.status(e);
+        }
+    }
+    subscribed_calendars(app, ui, t);
+    section(ui, tl!("Mailbox"), t);
+    if let Ok(v) = app.session.run("file.info", &json!({})) {
+        let n = |k: &str| v.get(k).and_then(serde_json::Value::as_u64).unwrap_or(0);
+        let line = format!(
+            "{} · {} · {} · {} · {}",
+            tln!(n("messages"), "{n} message", "{n} messages"),
+            tln!(n("unread"), "{n} unread", "{n} unread"),
+            tln!(n("contacts"), "{n} contact", "{n} contacts"),
+            tln!(n("events"), "{n} event", "{n} events"),
+            tln!(n("tasks"), "{n} task", "{n} tasks"),
+        );
+        ui.label(egui::RichText::new(line).color(t.text));
+        // The browser's storage that won't take it says why, with what the owner can do.
+        let unkept = crate::opening::stored_state(app).and_then(crate::opening::unkept_text);
+        // (A look around, `?sample` or `?empty`, saves nothing: autosave is off.)
+        let place = match (&app.session.path, app.services.persist.is_some() && app.autosave, unkept) {
+            (Some(p), ..) => crate::i18n::fmt(tl!("Kept in {path}, saved as you go."), &[("path", &p.to_string_lossy())]),
+            (None, true, Some(why)) => why,
+            (None, true, None) => tl!("Kept in this browser's storage, saved as you go. Use Open & Export to keep a copy as a file.").to_string(),
+            (None, false, _) => tl!("Not kept anywhere yet: use Open & Export › Save Mailbox As.").to_string(),
+        };
+        ui.label(egui::RichText::new(place).color(t.text_dim));
+    }
+    if app.enabled("ui.downloadStoredMailbox")
+        && tile(ui, "export", tl!("Download the Stored Mailbox"), tl!("What is kept in this browser now, as it is"), t)
+        && let Err(e) = app.run("ui.downloadStoredMailbox", json!({}))
+    {
+        app.status(e);
+    }
+    if app.enabled("ui.replaceStoredMailbox")
+        && tile(ui, "replace", tl!("Replace the Stored Mailbox"), tl!("Keep this window's mailbox in this browser in its place, from now on"), t)
+        && let Err(e) = app.run("ui.replaceStoredMailbox", json!({}))
+    {
+        app.status(e);
+    }
+    section(ui, tl!("Rules and Categories"), t);
+    if tile(ui, "rules", tl!("Manage Rules"), tl!("What happens to mail as it arrives"), t) {
+        let _ = app.run("ui.dialog", json!({"name": "rules"}));
+    }
+    if tile(ui, "categorize", tl!("Categories"), tl!("Names and colours for sorting mail, events, people and tasks"), t) {
+        let _ = app.run("ui.dialog", json!({"name": "categories"}));
+    }
+    // Everything MailCraft keeps here, gone (#177).
+    crate::data_removal::section(app, ui, t);
+}
+
+fn accounts_list(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     // (Each shared mailbox right under the account it is opened through, a little in: #70.)
     let accounts: Vec<mailcraft_model::Account> = app.session.mailbox.accounts_in_order().into_iter().cloned().collect();
     let own_accounts = accounts.iter().filter(|a| !a.is_shared()).count();
@@ -482,69 +551,6 @@ fn info(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
         let _ = app.run("ui.dialog", json!({"name": "gnomeAccounts"}));
     }
     crate::auto_replies::info_tiles(app, ui, t);
-    // The calendar of an account that signs in with Microsoft is kept on its server: the owner
-    // can see for himself that what is changed here arrives there.
-    let microsoft = |a: &&mailcraft_model::Account| a.oauth.as_ref().is_some_and(|o| o.provider == mailcraft_model::OAuthProvider::Microsoft);
-    if app.services.check_calendar.is_some() && accounts.iter().any(|a| microsoft(&a)) {
-        section(ui, tl!("Calendar"), t);
-        let detail = if app.checking_calendar() {
-            tl!("Checking: the report comes in a moment…")
-        } else {
-            tl!(
-                "Makes one test appointment a year from today in your account's calendar, changes it and deletes it again, and shows what the server answered"
-            )
-        };
-        if tile(ui, "calendar", tl!("Check Calendar Connection"), detail, t)
-            && let Err(e) = app.run("ui.checkCalendar", json!({}))
-        {
-            app.status(e);
-        }
-    }
-    subscribed_calendars(app, ui, t);
-    section(ui, tl!("Mailbox"), t);
-    if let Ok(v) = app.session.run("file.info", &json!({})) {
-        let n = |k: &str| v.get(k).and_then(serde_json::Value::as_u64).unwrap_or(0);
-        let line = format!(
-            "{} · {} · {} · {} · {}",
-            tln!(n("messages"), "{n} message", "{n} messages"),
-            tln!(n("unread"), "{n} unread", "{n} unread"),
-            tln!(n("contacts"), "{n} contact", "{n} contacts"),
-            tln!(n("events"), "{n} event", "{n} events"),
-            tln!(n("tasks"), "{n} task", "{n} tasks"),
-        );
-        ui.label(egui::RichText::new(line).color(t.text));
-        // The browser's storage that won't take it says why, with what the owner can do.
-        let unkept = crate::opening::stored_state(app).and_then(crate::opening::unkept_text);
-        // (A look around, `?sample` or `?empty`, saves nothing: autosave is off.)
-        let place = match (&app.session.path, app.services.persist.is_some() && app.autosave, unkept) {
-            (Some(p), ..) => crate::i18n::fmt(tl!("Kept in {path}, saved as you go."), &[("path", &p.to_string_lossy())]),
-            (None, true, Some(why)) => why,
-            (None, true, None) => tl!("Kept in this browser's storage, saved as you go. Use Open & Export to keep a copy as a file.").to_string(),
-            (None, false, _) => tl!("Not kept anywhere yet: use Open & Export › Save Mailbox As.").to_string(),
-        };
-        ui.label(egui::RichText::new(place).color(t.text_dim));
-    }
-    if app.enabled("ui.downloadStoredMailbox")
-        && tile(ui, "export", tl!("Download the Stored Mailbox"), tl!("What is kept in this browser now, as it is"), t)
-        && let Err(e) = app.run("ui.downloadStoredMailbox", json!({}))
-    {
-        app.status(e);
-    }
-    if app.enabled("ui.replaceStoredMailbox")
-        && tile(ui, "replace", tl!("Replace the Stored Mailbox"), tl!("Keep this window's mailbox in this browser in its place, from now on"), t)
-        && let Err(e) = app.run("ui.replaceStoredMailbox", json!({}))
-    {
-        app.status(e);
-    }
-    section(ui, tl!("Rules and Categories"), t);
-    if tile(ui, "rules", tl!("Manage Rules"), tl!("What happens to mail as it arrives"), t) {
-        let _ = app.run("ui.dialog", json!({"name": "rules"}));
-    }
-    if tile(ui, "categorize", tl!("Categories"), tl!("Names and colours for sorting mail, events, people and tasks"), t) {
-        let _ = app.run("ui.dialog", json!({"name": "categories"}));
-    }
-    // Everything MailCraft keeps here, gone (#177).
-    crate::data_removal::section(app, ui, t);
 }
 
 /// The calendars subscribed to (#209): where each is read from, how it is doing, and what the
@@ -997,6 +1003,41 @@ fn spelling_options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
 fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     heading(ui, tl!("Options"), t);
     section(ui, tl!("General"), t);
+    general_options(app, ui, t);
+    light_message_option(app, ui);
+    language_option(app, ui);
+    font_size_option(app, ui);
+    section(ui, tl!("Mail"), t);
+    swipe_options(app, ui);
+    read_option(app, ui);
+    reply_option(app, ui);
+    autocorrect_options(app, ui);
+    reply_window_option(app, ui);
+    preview_option(app, ui);
+    download_option(app, ui);
+    undo_send_option(app, ui);
+    crate::favorites_sync::options(app, ui, t);
+    section(ui, tl!("Spelling"), t);
+    spelling_options(app, ui, t);
+    if app.services.alert.is_some() {
+        section(ui, tl!("Desktop alerts"), t);
+        crate::alerts::options(app, ui, t);
+    }
+    section(ui, tl!("Pictures in mail"), t);
+    picture_options(app, ui, t);
+    section(ui, tl!("Accounts"), t);
+    account_options(app, ui, t);
+    section(ui, tl!("Security"), t);
+    crate::security::options(app, ui, t);
+    section(ui, tl!("Calendar"), t);
+    calendar_options(app, ui);
+}
+
+fn set_options(app: &mut MailApp, params: serde_json::Value) {
+    let _ = app.run("file.options", params);
+}
+
+fn general_options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let mut on = app.ui.close_to_tray;
@@ -1067,6 +1108,9 @@ fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
         ui.painter().text(pos2(crate::rtl::x_at(r, 0.0), r.center().y), crate::rtl::anchor(), tl!("Accent"), regular(12.5), t.text);
         accent_swatches(app, ui, t);
     });
+}
+
+fn light_message_option(app: &mut MailApp, ui: &mut Ui) {
     let mut light = app.ui.light_messages;
     if ui
         .checkbox(&mut light, tl!("Show messages on a light background in the dark theme"))
@@ -1075,6 +1119,9 @@ fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     {
         let _ = app.run("ui.lightMessages", json!({"value": light}));
     }
+}
+
+fn language_option(app: &mut MailApp, ui: &mut Ui) {
     row(ui, tl!("Language"), |ui| {
         // Each language by its own name, so the owner finds theirs whatever the window speaks.
         let name = |l: crate::i18n::Lang| l.picker_name();
@@ -1092,6 +1139,9 @@ fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
             }
         });
     });
+}
+
+fn font_size_option(app: &mut MailApp, ui: &mut Ui) {
     row(ui, tl!("Interface size"), |ui| {
         let cur = app.ui.interface_size.percent();
         egui::ComboBox::from_id_salt("opt_size").selected_text(format!("{cur}%")).show_ui(ui, |ui| {
@@ -1102,11 +1152,9 @@ fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
             }
         });
     });
-    let prefs = app.session.prefs.clone();
-    let set = |app: &mut MailApp, params: serde_json::Value| {
-        let _ = app.run("file.options", params);
-    };
-    section(ui, tl!("Mail"), t);
+}
+
+fn swipe_options(app: &mut MailApp, ui: &mut Ui) {
     ui.label(tl!("Swipe horizontally over a message to run its chosen action. On Windows, a horizontal mouse wheel can also trigger it."));
     for (direction, label, current) in
         [("left", tl!("Swipe to the left"), app.ui.swipe_left), ("right", tl!("Swipe to the right"), app.ui.swipe_right)]
@@ -1126,15 +1174,27 @@ fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
             });
         });
     }
-    let mut mark = prefs.mark_read_on_open;
+}
+
+fn read_option(app: &mut MailApp, ui: &mut Ui) {
+    let mark_read_on_open = app.session.prefs.mark_read_on_open;
+    let mut mark = mark_read_on_open;
     if ui.checkbox(&mut mark, tl!("Mark a message as read when it is opened in the reading pane")).changed() {
-        set(app, json!({"markReadOnOpen": mark}));
+        set_options(app, json!({"markReadOnOpen": mark}));
     }
-    let mut quote = prefs.quote_on_reply;
+}
+
+fn reply_option(app: &mut MailApp, ui: &mut Ui) {
+    let quote_on_reply = app.session.prefs.quote_on_reply;
+    let mut quote = quote_on_reply;
     if ui.checkbox(&mut quote, tl!("Include the original message when replying")).changed() {
-        set(app, json!({"quoteOnReply": quote}));
+        set_options(app, json!({"quoteOnReply": quote}));
     }
-    let mut lists = prefs.auto_lists;
+}
+
+fn autocorrect_options(app: &mut MailApp, ui: &mut Ui) {
+    let auto_lists = app.session.prefs.auto_lists;
+    let mut lists = auto_lists;
     if ui
         .checkbox(&mut lists, tl!("Automatic bulleted and numbered lists"))
         .on_hover_text(tl!(
@@ -1142,16 +1202,19 @@ fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
         ))
         .changed()
     {
-        set(app, json!({"autoLists": lists}));
+        set_options(app, json!({"autoLists": lists}));
     }
-    let mut capitalize = prefs.auto_capitalize;
+    let mut capitalize = app.session.prefs.auto_capitalize;
     if ui
         .checkbox(&mut capitalize, tl!("Capitalize the first word of sentences"))
         .on_hover_text(tl!("Capitalizes after you finish typing a word. Undo restores what you typed."))
         .changed()
     {
-        set(app, json!({"autoCapitalize": capitalize}));
+        set_options(app, json!({"autoCapitalize": capitalize}));
     }
+}
+
+fn reply_window_option(app: &mut MailApp, ui: &mut Ui) {
     let mut in_window = app.ui.replies_in_window;
     let switch = ui
         .checkbox(&mut in_window, tl!("Open new messages, replies and forwards in a new window"))
@@ -1160,28 +1223,40 @@ fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     if switch.changed() {
         let _ = app.run("ui.repliesInWindow", json!({"value": in_window}));
     }
+}
+
+fn preview_option(app: &mut MailApp, ui: &mut Ui) {
+    let preview_lines = app.session.prefs.preview_lines;
     row(ui, tl!("Preview lines in the message list"), |ui| {
-        egui::ComboBox::from_id_salt("opt_preview").selected_text(prefs.preview_lines.to_string()).show_ui(ui, |ui| {
+        egui::ComboBox::from_id_salt("opt_preview").selected_text(preview_lines.to_string()).show_ui(ui, |ui| {
             for n in 0u8..=3 {
-                if ui.selectable_label(n == prefs.preview_lines, n.to_string()).clicked() {
-                    set(app, json!({"previewLines": n}));
+                if ui.selectable_label(n == preview_lines, n.to_string()).clicked() {
+                    set_options(app, json!({"previewLines": n}));
                 }
             }
         });
     });
+}
+
+fn download_option(app: &mut MailApp, ui: &mut Ui) {
+    let sync_limit = app.session.prefs.sync_limit;
     row(ui, tl!("Messages to download per folder"), |ui| {
         egui::ComboBox::from_id_salt("opt_sync")
-            .selected_text(if prefs.sync_limit == 0 { tl!("All").to_string() } else { prefs.sync_limit.to_string() })
+            .selected_text(if sync_limit == 0 { tl!("All").to_string() } else { sync_limit.to_string() })
             .show_ui(ui, |ui| {
                 for n in [100u32, 500, 2000, 10_000, 0] {
-                    if ui.selectable_label(n == prefs.sync_limit, if n == 0 { tl!("All").to_string() } else { n.to_string() }).clicked() {
-                        set(app, json!({"syncLimit": n}));
+                    if ui.selectable_label(n == sync_limit, if n == 0 { tl!("All").to_string() } else { n.to_string() }).clicked() {
+                        set_options(app, json!({"syncLimit": n}));
                     }
                 }
             })
             .response
             .on_hover_text(tl!("For IMAP accounts. Microsoft and Exchange server accounts keep mail by Mail to keep offline, in File › Info."));
     });
+}
+
+fn undo_send_option(app: &mut MailApp, ui: &mut Ui) {
+    let wait_time = app.session.prefs.undo_send();
     // Undo Send (#950): how long a message waits in the Outbox after Send, so that it can still be taken back.
     row(ui, tl!("Wait before sending"), |ui| {
         let wait = |n: u8| match n {
@@ -1191,10 +1266,10 @@ fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
             n => tln!(u64::from(n), "{n} second", "{n} seconds"),
         };
         egui::ComboBox::from_id_salt("opt_wait_before_sending")
-            .selected_text(wait(prefs.undo_send()))
+            .selected_text(wait(wait_time))
             .show_ui(ui, |ui| {
                 for n in mailcraft_engine::Prefs::UNDO_SEND_CHOICES {
-                    if ui.selectable_label(n == prefs.undo_send(), wait(n)).clicked() {
+                    if ui.selectable_label(n == wait_time, wait(n)).clicked() {
                         let _ = app.run("sync.waitBeforeSending", json!({"seconds": n}));
                     }
                 }
@@ -1202,21 +1277,17 @@ fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
             .response
             .on_hover_text(tl!("After Send, a message waits in the Outbox for this long and shows Undo. Off sends it with the next Send/Receive."));
     });
-    // (Whose Favorites the folder pane shows, for an account that signs in with Microsoft.)
-    crate::favorites_sync::options(app, ui, t);
-    section(ui, tl!("Spelling"), t);
-    spelling_options(app, ui, t);
-    // Where the system can show them (not in the browser).
-    if app.services.alert.is_some() {
-        section(ui, tl!("Desktop alerts"), t);
-        crate::alerts::options(app, ui, t);
-    }
-    section(ui, tl!("Pictures in mail"), t);
+}
+
+fn picture_options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     crate::reading::remote::options(app, ui, t);
     crate::sender_images::options(app, ui, t);
     crate::reading::attachment_pictures::options(app, ui);
     crate::attachment_preview::options(app, ui);
-    section(ui, tl!("Accounts"), t);
+}
+
+fn account_options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
+    let sync_minutes = app.session.prefs.sync_minutes;
     let mut remember = app.ui.remember_sign_in;
     if ui
         .checkbox(&mut remember, tl!("Remember passwords and sign-ins on this computer"))
@@ -1259,22 +1330,23 @@ fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
             1 => tl!("Every minute").to_string(),
             n => crate::i18n::fmt(tl!("Every {n} minutes"), &[("n", &n.to_string())]),
         };
-        egui::ComboBox::from_id_salt("opt_sync_minutes").selected_text(label(prefs.sync_minutes)).show_ui(ui, |ui| {
+        egui::ComboBox::from_id_salt("opt_sync_minutes").selected_text(label(sync_minutes)).show_ui(ui, |ui| {
             for n in [1u32, 5, 15, 30, 60, 0] {
-                if ui.selectable_label(n == prefs.sync_minutes, label(n)).clicked() {
-                    set(app, json!({"syncMinutes": n}));
+                if ui.selectable_label(n == sync_minutes, label(n)).clicked() {
+                    set_options(app, json!({"syncMinutes": n}));
                 }
             }
         });
     });
-    section(ui, tl!("Security"), t);
-    crate::security::options(app, ui, t);
-    section(ui, tl!("Calendar"), t);
+}
+
+fn calendar_options(app: &mut MailApp, ui: &mut Ui) {
+    let prefs = app.session.prefs.clone();
     row(ui, tl!("Week starts on"), |ui| {
         egui::ComboBox::from_id_salt("opt_week").selected_text(tl!(prefs.week_start.name())).show_ui(ui, |ui| {
             for d in [Weekday::Sun, Weekday::Mon, Weekday::Sat] {
                 if ui.selectable_label(d == prefs.week_start, tl!(d.name())).clicked() {
-                    set(app, json!({"weekStart": d.name()}));
+                    set_options(app, json!({"weekStart": d.name()}));
                 }
             }
         });
@@ -1284,7 +1356,7 @@ fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
         egui::ComboBox::from_id_salt("opt_work_start").selected_text(hour(prefs.work_start)).show_ui(ui, |ui| {
             for h in 0u8..prefs.work_end.min(23) {
                 if ui.selectable_label(h == prefs.work_start, hour(h)).clicked() {
-                    set(app, json!({"workStart": h}));
+                    set_options(app, json!({"workStart": h}));
                 }
             }
         });
@@ -1292,7 +1364,7 @@ fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
         egui::ComboBox::from_id_salt("opt_work_end").selected_text(hour(prefs.work_end)).show_ui(ui, |ui| {
             for h in (prefs.work_start + 1)..=24 {
                 if ui.selectable_label(h == prefs.work_end, hour(h)).clicked() {
-                    set(app, json!({"workEnd": h}));
+                    set_options(app, json!({"workEnd": h}));
                 }
             }
         });
@@ -1308,7 +1380,7 @@ fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
         egui::ComboBox::from_id_salt("opt_reminder").selected_text(label(prefs.default_reminder)).show_ui(ui, |ui| {
             for m in [None, Some(0u32), Some(5), Some(10), Some(15), Some(30), Some(60)] {
                 if ui.selectable_label(m == prefs.default_reminder, label(m)).clicked() {
-                    set(app, json!({"defaultReminder": m}));
+                    set_options(app, json!({"defaultReminder": m}));
                 }
             }
         });

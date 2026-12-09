@@ -246,6 +246,7 @@ mod move_contacts;
 mod move_items;
 #[cfg(test)]
 mod move_items_tests;
+mod my_day;
 pub mod nav;
 #[cfg(test)]
 mod on_top_tests;
@@ -1082,6 +1083,7 @@ pub struct UiState {
     pub ribbon_collapsed: bool,
     /// The ribbon's layout: one row of commands (simplified, the default), or three rows in groups.
     pub ribbon_mode: ribbon::Mode,
+    pub my_day_open: bool,
     /// Format Text › Show/Hide ¶ (#1278): paragraph marks, spaces, tabs and manual line breaks
     /// while a message or a signature is edited. Off until the owner turns it on, and kept with
     /// the other window settings. The marks are painted over the text; they are not part of the
@@ -1275,6 +1277,7 @@ impl Default for UiState {
             backstage_page: "info".into(),
             ribbon_collapsed: false,
             ribbon_mode: ribbon::Mode::default(),
+            my_day_open: false,
             show_formatting_marks: false,
             theme: theme::Appearance::default(),
             high_contrast: false,
@@ -1392,8 +1395,9 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         r#"{"name": string (signature; or "account": number for its default)} — desktop owner only; opens the system file picker"#,
     ),
     ("ui.tab", "Show Ribbon Tab", "Ribbon", r#"{"tab": "Home"|"Send / Receive"|"Folder"|"View"|"Help"}"#),
-    ("ui.backstage", "File", "Ribbon", r#"{"value"?: bool, "page"?: "info"|"open"|"options"|"about"}"#),
+    ("ui.backstage", "File", "Ribbon", r#"{"value"?: bool, "page"?: "info"|"open"|"options"|"settings"|"settings/<category>"|"signatures"|"about"}"#),
     ("ui.collapseRibbon", "Collapse the Ribbon", "Ribbon", r#"{"value"?: bool}"#),
+    ("ui.myDay", "My Day", "View › Layout", r#"{"value"?: bool} — show or hide the calendar agenda beside the main view"#),
     ("ui.ribbonMode", "Ribbon Layout", "View › Layout", r#"{"value": "outlook"|"simplified"|"classic"}"#),
     (
         "ui.showFormattingMarks",
@@ -1985,6 +1989,7 @@ pub struct MailApp {
     pub(crate) advanced_search_held: Option<advanced_search::Panel>,
     /// Whether the title bar had room for the search box when it was last drawn.
     pub(crate) search_box_shown: bool,
+    pub(crate) my_day_date: Option<mailcraft_time::Date>,
     /// The message being written whose body takes the keyboard back at its next frame (after a
     /// ribbon button or a dialog changed its text), by its id (#286).
     pub(crate) body_focus_wanted: Option<u64>,
@@ -2442,7 +2447,8 @@ pub(crate) enum MailRun {
 }
 
 impl MailApp {
-    pub fn new(session: Session, services: Services) -> Self {
+    pub fn new(mut session: Session, services: Services) -> Self {
+        session.view.inbox_tab = Some(mailcraft_model::InboxClass::Focused);
         let saved_rev = session.rev();
         let own_mailbox = session.path.as_ref().map(|p| unconfirmed::kept_path(&p.to_string_lossy()));
         MailApp {
@@ -2469,6 +2475,7 @@ impl MailApp {
             advanced_search: None,
             advanced_search_held: None,
             search_box_shown: false,
+            my_day_date: None,
             body_focus_wanted: None,
             recipient_focus_wanted: None,
             signature_focus_wanted: false,
@@ -2707,7 +2714,8 @@ impl MailApp {
         // where they want to start.
         self.ui.tab = "Home".into();
         self.ui.backstage_page = "info".into();
-        self.ui.folder_pane_width = if self.ui.folder_pane_width.is_finite() { self.ui.folder_pane_width.clamp(150.0, 500.0) } else { UiState::default().folder_pane_width };
+        self.ui.folder_pane_width =
+            if self.ui.folder_pane_width.is_finite() { self.ui.folder_pane_width.clamp(150.0, 500.0) } else { UiState::default().folder_pane_width };
         self.ui.list_width = if self.ui.list_width.is_finite() { self.ui.list_width.clamp(240.0, 900.0) } else { UiState::default().list_width };
         self.ui.list_height =
             if self.ui.list_height.is_finite() && self.ui.list_height > 0.0 { self.ui.list_height.clamp(120.0, 4000.0) } else { 0.0 };
@@ -2738,6 +2746,7 @@ impl MailApp {
         // Layout choices carry over; the folder, the day and the search start fresh.
         let saved = self.ui.view.clone();
         let v = &mut self.session.view;
+        v.inbox_tab = (self.ui.ribbon_mode == ribbon::Mode::Outlook).then(|| saved.inbox_tab.unwrap_or_default());
         // The module that was open when MailCraft was closed, when the owner chose it (#1400);
         // otherwise the run starts on Mail, as a new session does.
         if self.ui.start_view == start_view::StartView::Last {
@@ -3445,16 +3454,20 @@ impl MailApp {
                 Ok(json!({"tab": self.ui.tab}))
             }
             "ui.backstage" => {
+                let page = s("page");
+                if let Some(page) = page
+                    && !backstage::PAGES.iter().any(|(code, _, _)| *code == page)
+                    && !backstage::settings::is_page(page)
+                {
+                    return Some(Err(format!("no File page \"{page}\"")));
+                }
                 let was_open = self.ui.backstage;
                 self.ui.backstage = b("value").unwrap_or(!self.ui.backstage);
                 // As in Outlook, File opens on Info; a page is kept only while it stays open.
                 if self.ui.backstage && !was_open {
                     self.ui.backstage_page = "info".into();
                 }
-                if let Some(page) = s("page") {
-                    if !backstage::PAGES.iter().any(|(code, _, _)| *code == page) {
-                        return Some(Err(format!("no File page \"{page}\"")));
-                    }
+                if let Some(page) = page {
                     self.ui.backstage_page = page.to_string();
                 }
                 Ok(json!({"value": self.ui.backstage, "page": self.ui.backstage_page}))
@@ -3512,9 +3525,20 @@ impl MailApp {
                 self.ui.show_formatting_marks = value;
                 Ok(json!({"value": value}))
             }
+            "ui.myDay" => match switched(p, self.ui.my_day_open) {
+                Ok(open) => {
+                    self.ui.my_day_open = open;
+                    if !open {
+                        self.my_day_date = None;
+                    }
+                    Ok(json!({"value": open}))
+                }
+                Err(error) => Err(error),
+            },
             "ui.ribbonMode" => match s("value").and_then(ribbon::Mode::from_code) {
                 Some(mode) => {
                     self.ui.ribbon_mode = mode;
+                    self.session.view.inbox_tab = (mode == ribbon::Mode::Outlook).then(|| self.session.view.inbox_tab.unwrap_or_default());
                     Ok(json!({"value": mode.code()}))
                 }
                 None => Err("`value` is outlook, simplified or classic".into()),
@@ -6345,7 +6369,7 @@ impl MailApp {
             // something waits to go out.
             ctx.request_repaint_after(std::time::Duration::from_millis(1_500));
         }
-        let signatures = self.ui.backstage && self.ui.backstage_page == "signatures";
+        let signatures = self.ui.backstage && matches!(self.ui.backstage_page.as_str(), "signatures" | "settings/signatures");
         if std::mem::replace(&mut self.signatures_shown, signatures) && !signatures {
             self.leave_signature();
         }
@@ -6808,7 +6832,8 @@ impl MailApp {
         advanced_search::escape(self, &ctx);
         // Shortcuts first, so the frame shows what the key did.
         keys::global_shortcuts(self, &ctx);
-        if self.ui.backstage {
+        let settings_open = self.ui.backstage && backstage::settings::is_page(&self.ui.backstage_page);
+        if self.ui.backstage && !settings_open {
             backstage::show(self, ui);
         } else {
             // The module bar stands beside the tabs and the ribbon, from under the title bar down
@@ -6826,12 +6851,17 @@ impl MailApp {
             send_later::undo_bar(self, ui);
             nav::module_bar(self, ui);
             ribbon::show(self, ui);
-            egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.canvas)).show(ui, |ui| match self.session.view.module {
-                mailcraft_engine::Module::Mail => mail_view::show(self, ui),
-                mailcraft_engine::Module::Calendar => calendar_view::show(self, ui),
-                mailcraft_engine::Module::People => people_view::show(self, ui),
-                mailcraft_engine::Module::Tasks => tasks_view::show(self, ui),
-            });
+            if !my_day::show(self, ui) {
+                egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.canvas)).show(ui, |ui| match self.session.view.module {
+                    mailcraft_engine::Module::Mail => mail_view::show(self, ui),
+                    mailcraft_engine::Module::Calendar => calendar_view::show(self, ui),
+                    mailcraft_engine::Module::People => people_view::show(self, ui),
+                    mailcraft_engine::Module::Tasks => tasks_view::show(self, ui),
+                });
+            }
+        }
+        if settings_open {
+            backstage::settings::show(self, &ctx);
         }
         windows::compose_window::back(self, fronted);
         sync_panel::show(self, &ctx);

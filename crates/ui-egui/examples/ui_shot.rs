@@ -7,6 +7,7 @@
 //!
 //! The script is JSON lines: control-channel requests (`{"method": …, "params": …}`, see
 //! `docs/control-protocol.md`), `{"shot": "/abs/out.png"}` to save the window as PNG,
+//! `{"expectLabel": "Search commands"}` to check an accessibility label without clicking,
 //! `{"wheel": {"x": x, "y": y, "dx": dx, "dy": dy}}` to send a trackpad movement at a point,
 //! `{"open": "/abs/file.ics"}` (or a `mailto:` link) as a later start would hand it over (#505),
 //! `{"trust": "/abs/ca.der"}` to trust a certification authority as the system's are (#30),
@@ -1028,6 +1029,15 @@ fn main() {
             use egui_kittest::kittest::Queryable;
             harness.query_all_by_label(label).last().expect("something with that label").click();
             step_n(&mut harness, 2);
+        }
+        // A visible accessibility landmark distinguishes an open popup from a click that missed.
+        if let Some(label) = l.get("expectLabel").and_then(|v| v.as_str()) {
+            use egui_kittest::kittest::Queryable;
+            let found = harness.query_all_by_label(label).last().is_some();
+            println!("ui.assertLabel: {}", serde_json::json!({"ok": found, "result": {"label": label}}));
+            if !found {
+                std::process::exit(1);
+            }
         }
         // Text typed into the password field in front: `{"typePassword": "…"}`.
         if let Some(text) = l.get("typePassword").and_then(|v| v.as_str()) {

@@ -114,7 +114,7 @@ impl Mode {
     /// The English label (translated with `tl!` where shown).
     pub fn label(self) -> &'static str {
         match self {
-            Mode::Outlook => "Outlook Toolbar",
+            Mode::Outlook => "Compact Toolbar",
             Mode::Simplified => "Simplified Ribbon",
             Mode::Classic => "Classic Ribbon",
         }
@@ -2594,14 +2594,15 @@ fn simple_button(app: &mut MailApp, ui: &mut Ui, t: &Tokens, b: &Button<'_>, lab
     if on {
         bg(ui, main_rect, &main, item.checked, t);
     }
-    if item.toggle {
-        main.widget_info(|| item.widget_info(on));
-    }
+    main.widget_info(|| item.widget_info(on));
     let (ink, accent, text) = if on { (t.icon, t.accent, t.text) } else { (t.text_disabled, t.text_disabled, t.text_disabled) };
-    let icon = Rect::from_center_size(pos2(rect.min.x + sizes.pad + ICON / 2.0, rect.center().y), vec2(ICON, ICON));
-    icons::paint(ui.painter(), icon, item.icon, ink, accent);
+    let outlook = app.ui.ribbon_mode == Mode::Outlook;
+    let x = if outlook && !labelled && !b.has_drop() { main_rect.center().x } else { rect.min.x + sizes.pad + ICON / 2.0 };
+    let icon = Rect::from_center_size(pos2(x, rect.center().y), vec2(ICON, ICON));
+    icons::paint(ui.painter(), icon, item.icon, ink, if outlook { ink } else { accent });
     if labelled {
-        ui.painter().text(pos2(icon.max.x + sizes.label_gap, rect.center().y), Align2::LEFT_CENTER, item.name(), regular(sizes.label), text);
+        let font = if outlook { medium(14.0) } else { regular(sizes.label) };
+        ui.painter().text(pos2(icon.max.x + sizes.label_gap, rect.center().y), Align2::LEFT_CENTER, item.name(), font, text);
     }
     let Some((command, params)) = &item.command else {
         // The whole button opens its menu.
@@ -2754,7 +2755,7 @@ fn classic_big(app: &mut MailApp, ui: &mut Ui, item: &Item) {
 }
 
 /// A small button of the classic layout. The icon keeps its tooltip even without a visible label.
-fn classic_small(app: &mut MailApp, ui: &mut Ui, item: &Item, labelled: bool, width: Option<f32>) {
+pub(crate) fn classic_small(app: &mut MailApp, ui: &mut Ui, item: &Item, labelled: bool, width: Option<f32>) {
     let name = item.name();
     let label = labelled.then_some(name.as_str());
     let on = usable(app, ui.ctx(), item) && !item.pending;
@@ -2797,7 +2798,7 @@ fn show_classic_menu(app: &mut MailApp, resp: egui::Response, menu: Menu, on: bo
 }
 
 /// The values of an Outlook-style font or size picker, using the selection or the typing style.
-fn classic_picker(app: &mut MailApp, ui: &mut Ui, item: &Item, menu: Menu, width: f32) {
+pub(crate) fn classic_picker(app: &mut MailApp, ui: &mut Ui, item: &Item, menu: Menu, width: f32) {
     let look = look_now(app);
     let value = match menu {
         Menu::Font => match look.font {

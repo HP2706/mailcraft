@@ -72,7 +72,7 @@ fn utc(t: mailcraft_model::time::Timestamp) -> String {
 }
 
 /// What is asked for of each message: what the message list needs (R3 spec S9).
-pub(super) const FIELDS: &str = "receivedDateTime,sentDateTime,subject,from,toRecipients,ccRecipients,bodyPreview,isRead,flag,categories,importance,parentFolderId,internetMessageId,hasAttachments,isDraft,isDeliveryReceiptRequested,changeKey,conversationId";
+pub(super) const FIELDS: &str = "receivedDateTime,sentDateTime,subject,from,toRecipients,ccRecipients,bodyPreview,isRead,flag,categories,importance,parentFolderId,internetMessageId,hasAttachments,isDraft,isDeliveryReceiptRequested,changeKey,conversationId,inferenceClassification";
 /// A message's size on the server (`PidTagMessageSize`), which Graph gives only as an extended
 /// property: what "Download messages in full" is held against. Asked for of a message by its id,
 /// never of a delta, which refuses it.
@@ -472,6 +472,7 @@ fn page(
     let afresh = std::mem::take(&mut one.afresh);
     let relist_gen = if afresh { std::mem::take(&mut one.relist_gen) } else { 0 };
     let mut taken = MessagePage { folder: one.folder.id.clone(), afresh, relist_gen, caught_up, ..Default::default() };
+    let mut classifications_only = 0u32;
     for entry in entries.iter().take(1_000) {
         match entry_of(entry, &one.folder.id) {
             Some(Entry::Message(message)) => {
@@ -483,7 +484,17 @@ fn page(
                 }
             }
             Some(Entry::Removed(id)) => taken.removed.push(id),
+            Some(Entry::Classification(id, class, read)) => {
+                one.counted = one.counted.saturating_add(1);
+                if let Some(read) = read {
+                    taken.read.push(ReadState { id: id.clone(), read });
+                } else {
+                    classifications_only += 1;
+                }
+                taken.classifications.push((id, class));
+            }
             Some(Entry::Read(id, read)) => {
+
                 // (Graph's limit counts every change key, a read state's too.)
                 one.counted = one.counted.saturating_add(1);
                 taken.read.push(ReadState { id, read });
@@ -493,7 +504,7 @@ fn page(
     }
     let read_alone = u32::try_from(taken.read.len()).unwrap_or(u32::MAX);
     one.read_alone = one.read_alone.saturating_add(read_alone);
-    one.read = one.read.saturating_add(u32::try_from(taken.messages.len() + taken.removed.len()).unwrap_or(u32::MAX)).saturating_add(read_alone);
+    one.read = one.read.saturating_add(u32::try_from(taken.messages.len() + taken.removed.len()).unwrap_or(u32::MAX)).saturating_add(read_alone).saturating_add(classifications_only);
     // A window's round that Graph may have cut at its limit (or that was begun before this run,
     // so that its count is lost) is read again by a plain list before the folder is current; the
     // round's delta link waits for that, and this page doesn't carry it.
@@ -533,7 +544,7 @@ fn page(
         && !taken.afresh
         && taken.messages.is_empty()
         && taken.removed.is_empty()
-        && taken.read.is_empty()
+        && taken.read.is_empty() && taken.classifications.is_empty()
         && taken.counts.is_some()
         && taken.counts == one.kept;
     one.link = Some(link);
@@ -589,6 +600,7 @@ enum Entry {
     Removed(String),
     /// Its read state alone.
     Read(String, bool),
+    Classification(String, mailcraft_model::InboxClass, Option<bool>),
 }
 
 fn capped(value: &Value, name: &str, most: usize) -> String {
@@ -617,7 +629,7 @@ pub(super) fn message_of(value: &Value) -> Option<GraphMessage> {
     let folder = id_of(text(value, "parentFolderId"))?;
     match entry_of(value, &folder)? {
         Entry::Message(message) => Some(*message),
-        Entry::Removed(_) | Entry::Read(..) => None,
+        Entry::Removed(_) | Entry::Read(..) | Entry::Classification(..) => None,
     }
 }
 
@@ -640,9 +652,19 @@ fn entry_of(value: &Value, folder: &str) -> Option<Entry> {
         return Some(Entry::Removed(id));
     }
     let read = is_read(value);
+    let classification = match text(value, "inferenceClassification") {
+        "focused" => Some(mailcraft_model::InboxClass::Focused),
+        "other" => Some(mailcraft_model::InboxClass::Other),
+        _ => None,
+    };
     let when = |name: &str| mailcraft_time::iso_to_timestamp(text(value, name), 0);
     // Without what a message is (when it arrived), it is a change of its read state alone.
-    let Some(received) = when("receivedDateTime") else { return read.map(|read| Entry::Read(id, read)) };
+    let Some(received) = when("receivedDateTime") else {
+        return match classification {
+            Some(class) => Some(Entry::Classification(id, class, read)),
+            None => read.map(|read| Entry::Read(id, read)),
+        };
+    };
     let flag = match value.get("flag").map(|f| text(f, "flagStatus")) {
         Some("flagged") => FlagStatus::Flagged,
         Some("complete") => FlagStatus::Complete,
@@ -691,6 +713,7 @@ fn entry_of(value: &Value, folder: &str) -> Option<Entry> {
         thread_tries: 0,
     };
     Some(Entry::Message(Box::new(GraphMessage {
+        inference_classification: classification,
         server,
         message_id: capped(value, "internetMessageId", MAX_TEXT),
         subject: capped(value, "subject", MAX_TEXT),

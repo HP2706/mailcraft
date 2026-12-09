@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: outlook-mac-${{ github.ref }}
+  group: outlook-validation-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   mac:
@@ -25,24 +25,30 @@ jobs:
           toolchain: 1.98.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
       - name: Build the Mac client and offscreen renderer
+        id: build
         run: |
           cargo build --locked -p mailcraft
           cargo build --locked -p mailcraft-ui-egui --example ui_shot
-      - name: Render the sample mailbox
-        run: |
-          mkdir -p captures
-          cat > "$RUNNER_TEMP/capture.jsonl" <<'JSONL'
-          {"width":1512,"height":949,"scale":2}
-          {"method":"engine.execute","params":{"command":"ui.theme","params":{"value":"dark"}}}
-          {"method":"engine.execute","params":{"command":"ui.dismissReminder","params":{"all":true}}}
-          {"steps":5}
-          {"shot":"captures/inbox.png"}
-          JSONL
-          target/debug/examples/ui_shot "$RUNNER_TEMP/capture.jsonl"
+      - name: Archive the runnable Mac binary
+        run: tar -czf mailcraft-mac.tar.gz -C target/debug mailcraft
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: mac-inbox
-          path: captures/
+          name: mac-client
+          path: mailcraft-mac.tar.gz
           if-no-files-found: error
+      - name: Exercise the UI using the synthetic mailbox
+        run: |
+          bash tooling/outlook/check.sh capture "$PWD/target/debug/examples/ui_shot" "$PWD/captures"
+          mkdir empty-reference
+          bash tooling/outlook/check.sh report captures empty-reference state-report
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: mac-ui-captures
+          path: |
+            captures/
+            state-report/
+          if-no-files-found: warn
       - name: Run workspace tests
+        if: "!cancelled() && steps.build.outcome == 'success'"
         run: cargo test --workspace --locked

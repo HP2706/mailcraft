@@ -114,7 +114,7 @@ fn switching_from_a_long_signature_to_a_short_one_leaves_no_blank_lines() {
 fn a_reply_without_a_signature_keeps_its_room_to_write() {
     let h = reply("");
     assert!(!h.state().session.compose.as_ref().unwrap().body.text().paragraphs().iter().any(|p| p.signature));
-    assert!(rect(&h, "composeBody").height() >= ROOM, "{:?}", rect(&h, "composeBody"));
+    assert!(rect(&h, "composeBody").height() >= super::INLINE_REPLY_ROOM, "{:?}", rect(&h, "composeBody"));
 }
 
 #[test]
@@ -128,7 +128,7 @@ fn a_reply_under_an_html_signature_shown_as_designed_keeps_its_room() {
     h.run_steps(3);
     assert!(super::editor::html_signature(h.state()).is_some(), "the signature is shown as it goes out");
     assert!(h.state().hit.rect("composeSignature", 0).is_some());
-    assert!(rect(&h, "composeBody").height() >= ROOM, "{:?}", rect(&h, "composeBody"));
+    assert!(rect(&h, "composeBody").height() >= super::INLINE_REPLY_ROOM, "{:?}", rect(&h, "composeBody"));
 }
 
 /// An HTML signature edited as its simpler copy: the copy is laid out in the text, as any

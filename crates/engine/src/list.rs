@@ -397,8 +397,9 @@ pub(crate) fn lists(s: &Session, ids: &[Id]) -> std::collections::HashSet<Id> {
     let kept = s.kept();
     // (The folder's messages are looked through only for conversations of a Gmail category.)
     let gmail = crate::gmail::Shown::of(s, s.mailbox.messages.values().map(|m| m.as_ref()));
+    let tab = s.inbox_tab();
     let shows = |m: &Message| {
-        in_view(m) && ((gmail.as_ref().is_none_or(|g| g.keeps(m)) && filtered(s, m, &me)) || kept.as_ref().is_some_and(|kept| kept.contains(&m.id)))
+        in_view(m) && tab.is_none_or(|class| m.inference_classification.unwrap_or_default() == class) && ((gmail.as_ref().is_none_or(|g| g.keeps(m)) && filtered(s, m, &me)) || kept.as_ref().is_some_and(|kept| kept.contains(&m.id)))
     };
     ids.iter().copied().filter(|id| s.mailbox.message(*id).is_some_and(shows)).collect()
 }
@@ -427,6 +428,7 @@ pub(crate) fn listing(
     let kept = s.kept();
     let mut kept_only = Vec::new();
     let mut unfetched = 0usize;
+    let tab = s.inbox_tab();
     let looked = looked_at(s, everywhere, &folders);
     // A Gmail category of the Inbox shows the Inbox's mail Gmail put in it (#911).
     let gmail = crate::gmail::Shown::of(s, looked.iter().copied());
@@ -435,6 +437,7 @@ pub(crate) fn listing(
     // still to do).
     let mut judged: Vec<(&Message, Option<bool>)> = looked
         .into_iter()
+        .filter(|m| tab.is_none_or(|class| m.inference_classification.unwrap_or_default() == class))
         .map(|m| {
             unfetched = unfetched.saturating_add(usize::from(m.unfetched));
             let hit = if !(gmail.as_ref().is_none_or(|g| g.keeps(m)) && filtered(s, m, &me)) {

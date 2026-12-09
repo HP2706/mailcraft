@@ -6,7 +6,9 @@
 
 **An open-source mail, calendar, contacts and tasks program, written from scratch in Rust.**
 
-MailCraft has been developed here since 12 October 2026; this repository and [mailcraft.work](https://mailcraft.work) are the project's only official homes.
+This fork adapts the desktop interface to Outlook for Mac. The compact toolbar is the default for new profiles.
+
+Run `cargo run --locked -p mailcraft -- --sample` for a fictional mailbox that discards changes on exit. The [UI comparison guide](tooling/outlook/README.md) explains how to replay interactions and compare captures against local reference images. The original project is maintained at [UCSLabs/mailcraft](https://github.com/UCSLabs/mailcraft).
 
 <!-- Quality and security -->
 [![CI](https://github.com/UCSLabs/mailcraft/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/UCSLabs/mailcraft/actions/workflows/ci.yml)

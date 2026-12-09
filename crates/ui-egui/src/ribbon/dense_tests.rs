@@ -19,6 +19,7 @@ type Window = egui_kittest::Harness<'static, MailApp>;
 fn window(theme: &str, width: f32) -> Window {
     let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
+    app.ui.ribbon_mode = Mode::Simplified;
     app.execute("ui.theme", json!({"value": theme})).unwrap();
     let mut harness =
         egui_kittest::Harness::builder().with_accessibility_check(false).allow_missing_glyphs().with_size(vec2(width, 700.0)).build_ui_state(
