@@ -4,14 +4,18 @@ on:
     branches: [new-outlook]
   workflow_dispatch:
     inputs:
-      intel:
-        description: Run the native checks on an Intel Mac
-        type: boolean
-        default: false
+      platform:
+        description: Verification environment
+        type: choice
+        options:
+          - full
+          - macos-26-intel
+          - linux-replay
+        default: full
 permissions:
   contents: read
 concurrency:
-  group: outlook-validation-${{ github.ref }}-${{ inputs.intel && 'intel' || 'default' }}
+  group: outlook-validation-${{ github.ref }}-${{ inputs.platform || 'full' }}
   cancel-in-progress: false
 jobs:
   verify:
@@ -19,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.intel && '["macos-26-intel"]' || '["macos-15","ubuntu-24.04"]') }}
+        os: ${{ fromJSON(inputs.platform == 'macos-26-intel' && '["macos-26-intel"]' || inputs.platform == 'linux-replay' && '["ubuntu-24.04"]' || '["macos-15","ubuntu-24.04"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 100
     env:
@@ -57,8 +61,17 @@ jobs:
         if: runner.os == 'macOS'
         with:
           name: mac-client
-          path: dist/release/*.dmg
+          path: |
+            dist/release/*.dmg
+            dist/release/mailcraft-cli-*.zip
           if-no-files-found: error
+      - name: Archive the comparison renderer
+        run: tar -czf ui-shot.tgz -C target/debug/examples ui_shot
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ui-shot-${{ matrix.os }}
+          path: ui-shot.tgz
+          retention-days: 7
       - name: Exercise the UI using the synthetic mailbox
         if: "!cancelled() && steps.build.outcome == 'success'"
         run: |
@@ -83,5 +96,5 @@ jobs:
           path: native-mac-evidence/
           if-no-files-found: warn
       - name: Run workspace tests
-        if: "!cancelled() && steps.build.outcome == 'success'"
+        if: "!cancelled() && inputs.platform != 'linux-replay' && steps.build.outcome == 'success'"
         run: cargo test --workspace --locked --no-fail-fast

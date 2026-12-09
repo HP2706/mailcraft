@@ -1033,7 +1033,10 @@ fn main() {
         // A visible accessibility landmark distinguishes an open popup from a click that missed.
         if let Some(label) = l.get("expectLabel").and_then(|v| v.as_str()) {
             use egui_kittest::kittest::Queryable;
-            let found = harness.query_all_by_label(label).last().is_some();
+            // Static text is the value of an AccessKit Label. Buttons and other controls
+            // expose a label instead. A matching editable field value is not a landmark.
+            let found = harness.query_all_by_label(label).next().is_some()
+                || harness.query_all_by_value(label).any(|node| node.accesskit_node().role() == egui::accesskit::Role::Label);
             println!("ui.assertLabel: {}", serde_json::json!({"ok": found, "result": {"label": label}}));
             if !found {
                 std::process::exit(1);
@@ -1093,16 +1096,25 @@ fn main() {
                     break;
                 }
             }
+            // A successful control reply can mean only that the input was queued. Send every
+            // pointer phase (including release and all intermediate drag positions) before
+            // asking the next control for a hit target. A popup needs a sizing pass followed
+            // by a visible pass before its accessible labels and composed targets are ready.
+            while step(&mut harness) {}
             step_n(&mut harness, 2);
         }
     }
 }
 
-fn step(harness: &mut egui_kittest::Harness<'_, MailApp>) {
+/// Advance a frame and report whether the control channel delivered input to it.
+fn step(harness: &mut egui_kittest::Harness<'_, MailApp>) -> bool {
     let mut raw = std::mem::take(harness.input_mut());
+    let before = raw.events.len();
     harness.state_mut().raw_input_hook(&mut raw);
+    let delivered = raw.events.len() > before;
     *harness.input_mut() = raw;
     harness.step();
+    delivered
 }
 
 fn step_n(harness: &mut egui_kittest::Harness<'_, MailApp>, n: usize) {

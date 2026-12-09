@@ -157,7 +157,8 @@ pub fn show_file_message(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place
     ui.scope_builder(egui::UiBuilder::new().max_rect(room), |ui| {
         view::page(app, place, ui).show(ui, |ui| {
             egui::ScrollArea::both().auto_shrink([false, false]).id_salt(("body", place)).show(ui, |ui| {
-                egui::Frame::NONE.inner_margin(egui::Margin { left: 20, right: 20, top: 12, bottom: 24 }).show(ui, |ui| {
+                let inset = if place == Place::Pane && app.ui.ribbon_mode == crate::ribbon::Mode::Outlook { 33 } else { 20 };
+                egui::Frame::NONE.inner_margin(egui::Margin { left: inset, right: inset, top: 12, bottom: 24 }).show(ui, |ui| {
                     view::show(app, ui, m, place, access);
                 });
                 keyed_scroll(app, ui, place);
@@ -301,7 +302,8 @@ pub fn show_message(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Pla
         view::page(app, place, ui).show(ui, |ui| {
             // Sideways too: a data table is never squeezed below its words, so a wide one scrolls.
             egui::ScrollArea::both().auto_shrink([false, false]).id_salt(("body", m.id)).show(ui, |ui| {
-                egui::Frame::NONE.inner_margin(egui::Margin { left: 20, right: 20, top: 12, bottom: 24 }).show(ui, |ui| {
+                let inset = if place == Place::Pane && app.ui.ribbon_mode == crate::ribbon::Mode::Outlook { 33 } else { 20 };
+                egui::Frame::NONE.inner_margin(egui::Margin { left: inset, right: inset, top: 12, bottom: 24 }).show(ui, |ui| {
                     view::show(app, ui, m, place, access);
                 });
                 keyed_scroll(app, ui, place);
@@ -551,7 +553,9 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
     // The texts that can be selected are laid out here and painted once the pointer has had its
     // say ([`select::header`]).
     let mut fields = select::Fields::default();
-    let around = egui::Frame::NONE.inner_margin(egui::Margin { left: 22, right: 18, top: 10, bottom: 14 }).show(ui, |ui| {
+    let outlook = place == Place::Pane && app.ui.ribbon_mode == crate::ribbon::Mode::Outlook;
+    let top = if outlook { 14 } else { 10 };
+    let around = egui::Frame::NONE.inner_margin(egui::Margin { left: 22, right: 18, top, bottom: 14 }).show(ui, |ui| {
         ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
         // What may not be what it seems about it, above everything else (#508).
         warnings::banner(app, ui, m, place, &t);
@@ -612,6 +616,9 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
                 crate::widgets::avatar(ui, r.center(), 24.0, &m.from);
             } else {
                 crate::sender_images::avatar(app, ui, r.center(), 24.0, m, &m.from);
+            }
+            if outlook {
+                ui.add_space(12.0);
             }
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing = vec2(0.0, 1.0);

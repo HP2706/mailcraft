@@ -66,6 +66,11 @@ fn the_toolbar_accepts_add_reorder_remove_and_restores_the_saved_commands() {
     assert!(reopened.state().hit.rect("ribbon", hit_id("mail.delete")).is_none());
     edit(&mut reopened);
     click(&mut reopened, "toolbarRestore", 0);
+    testing::key(&mut reopened, egui::Key::Escape);
+    assert!(reopened.state().toolbar_editor.is_none());
+    assert!(reopened.state().hit.rect("ribbon", hit_id("mail.delete")).is_none());
+    edit(&mut reopened);
+    click(&mut reopened, "toolbarRestore", 0);
     click(&mut reopened, "toolbarDone", 0);
     assert!(reopened.state().prefs().outlook_toolbar.is_none());
     assert!(reopened.state().hit.rect("ribbon", hit_id("mail.delete")).is_some());

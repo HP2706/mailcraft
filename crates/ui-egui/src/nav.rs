@@ -459,6 +459,9 @@ fn highlight(r: Rect) -> Rect {
 fn heading(app: &mut MailApp, ui: &mut Ui, id: Id, name: &str, height: f32, text_y: f32, movable: bool, folded: Count) -> bool {
     let t = Tokens::get(ui.ctx());
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
+    let outlook = app.ui.ribbon_mode == crate::ribbon::Mode::Outlook;
+    let name_left = if outlook { 41.0 } else { NAME_LEFT };
+    let chevron_x = if outlook { 25.0 } else { CHEVRON_X };
     let first = height == ROW_H;
     let target = if first { Rect::from_min_max(r.min, r.max - vec2(30.0, 0.0)) } else { r };
     let resp = ui.interact(target, ui.scope_id().with(("heading", id)), if movable { Sense::click_and_drag() } else { Sense::click() });
@@ -483,7 +486,7 @@ fn heading(app: &mut MailApp, ui: &mut Ui, id: Id, name: &str, height: f32, text
     }
     let open = if id == SAVED_SEARCHES { app.ui.saved_searches_open } else { !app.ui.collapsed_folders.contains(&id) };
     let y = r.min.y + text_y;
-    chevron(ui.painter(), pos2(r.min.x + CHEVRON_X, y), HEADING_CHEVRON, open, if resp.hovered() { t.accent_text } else { t.text });
+    chevron(ui.painter(), pos2(r.min.x + chevron_x, y), HEADING_CHEVRON, open, if resp.hovered() { t.accent_text } else { t.text });
     // An account's colour (#893): a dot after its name, which leaves room for it.
     let account = app.session.mailbox.account(id);
     let is_account = account.is_some();
@@ -497,9 +500,9 @@ fn heading(app: &mut MailApp, ui: &mut Ui, id: Id, name: &str, height: f32, text
         app.hit.add("headingCount", id, Rect::from_min_max(pos2(name_end, line.min.y), pos2(r.max.x, line.max.y)));
     }
     let w =
-        paint_clipped(ui.painter(), pos2(r.min.x + NAME_LEFT, y), (name_end - r.min.x - NAME_LEFT - room).max(0.0), name, bold(HEADING_SIZE), t.text);
+        paint_clipped(ui.painter(), pos2(r.min.x + name_left, y), (name_end - r.min.x - name_left - room).max(0.0), name, bold(HEADING_SIZE), t.text);
     if let Some(color) = color {
-        let center = pos2(r.min.x + NAME_LEFT + w + ACCOUNT_DOT_ROOM / 2.0 + 1.0, y + 1.0);
+        let center = pos2(r.min.x + name_left + w + ACCOUNT_DOT_ROOM / 2.0 + 1.0, y + 1.0);
         ui.painter().circle_filled(center, ACCOUNT_DOT_RADIUS, crate::theme::c32(color));
         // (In High Contrast a ring in the text's colour, so that a mid-tone stays in sight.)
         if t.high_contrast {
@@ -793,7 +796,8 @@ fn folder_row(app: &mut MailApp, ui: &mut Ui, f: &Folder, depth: usize, has_chil
     }
     let y = r.center().y;
     let name_end = count_end(ui, &t, r, count, selected);
-    draw_folder_name(ui, &t, f.kind, pos2(x, y), name_end, &name, count, selected);
+    let indent = if app.ui.ribbon_mode == crate::ribbon::Mode::Outlook { 8.0 } else { 0.0 };
+    draw_folder_name(ui, &t, f.kind, pos2(x + indent, y), name_end, &name, count, selected);
     if resp.clicked() {
         ui.data_mut(|d| d.insert_temp(egui::Id::unique("folder_picked_in_list"), key == "tree"));
         let _ = app.run("folder.select", json!({"id": f.id}));

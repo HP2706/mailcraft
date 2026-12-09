@@ -316,7 +316,7 @@ fn compact_saved_searches_reopens_the_saved_query_and_keeps_its_disclosure() {
     assert!(section.top() > w.state().hit.rect("folderHeading", account).unwrap().bottom());
     assert!(!w.state().ui.saved_searches_open);
     click(&mut w, section.center());
-    assert!(w.query_by_label(tl!("No saved searches")).is_some());
+    assert!(w.query_by_value(tl!("No saved searches")).is_some());
 
     let saved = w.state_mut().execute("search.favorite", json!({"name":"From Ada","query":"from:ada","scope":"everywhere"})).unwrap();
     let id = saved["id"].as_u64().unwrap();
@@ -331,7 +331,7 @@ fn compact_saved_searches_reopens_the_saved_query_and_keeps_its_disclosure() {
     let mut again = window();
     again.state_mut().apply_prefs(reopened);
     again.run_steps(3);
-    assert!(again.query_by_label(tl!("No saved searches")).is_some());
+    assert!(again.query_by_value(tl!("No saved searches")).is_some());
     let section = heading(&w);
     click(&mut w, section.center());
     assert!(w.state().hit.rect("searchFavorite", id).is_none());

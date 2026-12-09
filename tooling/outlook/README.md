@@ -11,6 +11,8 @@ cargo build --locked -p mailcraft-ui-egui --example ui_shot
 bash tooling/outlook/check.sh capture "$PWD/target/debug/examples/ui_shot" /tmp/mailcraft-shots
 ```
 
+The fork's Outlook for Mac verification workflow also publishes `ui-shot-<runner>` with a prebuilt renderer for that runner's CPU. Extract `ui-shot.tgz` and pass the path to `ui_shot` to the capture command. To run just the interaction captures on a hosted Linux machine, dispatch the workflow with the `linux-replay` option.
+
 Append a state ID such as `inbox` to capture a single state. List IDs and actions with `bash tooling/outlook/check.sh list`. Capture requires Bash, jq and shasum. Use a fresh output directory for each run. Each state gets its input script, transcript, diagnostics, process exit code and screenshot when the renderer produces one. The run records the executable hash and the harness checkout revision. Bring the capture directory back from a remote build host as a unit.
 
 ## Pair an Outlook reference

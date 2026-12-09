@@ -23,7 +23,7 @@ def category_page($slug;$label):
   state("settings-"+$slug; "Open "+$label+" from Settings";
         settings+[{click:$label}]; ".ui.backstage and .ui.backstagePage == "+("settings/"+$slug|tojson));
 [
- state("inbox";"Select a conversation and read it";[reader];".view.module == \"mail\" and (.selection.messages | index(13) != null)"),
+ state("inbox";"Select a conversation and read it";[reader,{method:"ui.move",params:{x:100,y:12}},{steps:30}];".view.module == \"mail\" and (.selection.messages | index(13) != null)"),
  state("new-mail";"Create a message with the keyboard";[shortcut("N")];".composing == true"),
  state("reply";"Reply to the selected conversation";[reader,shortcut("R")];".composing and .beingWritten[0].mode == \"reply\""),
  state("search-results";"Search by typing and submitting a query";[tap("searchBox";0),{method:"ui.text",params:{text:"roadmap"}},key("Enter")];".view.search == \"roadmap\""),
@@ -54,9 +54,9 @@ def category_page($slug;$label):
  state("folders-hidden";"Collapse the folder pane";[tap("folderPaneHide";0)];".view.folderPane == false"),
  state("folder-navigation";"Select the Archive folder and fold Favorites";[tap("folder";6),tap("folderHeading";0)];".view.folder == 6 and (.ui.collapsedFolders | index(0)!=null)"),
  state("saved-searches";"Expand Saved Searches in the folder pane";[tap("folderHeading";18014398509481984),landmark("No saved searches")];".ui.savedSearchesOpen == true"),
- state("search-suggestions";"Inspect field suggestions while typing";[tap("searchBox";0),input("is:un"),landmark("unread")];".view.module == \"mail\""),
+ state("search-suggestions";"Inspect field suggestions while typing";[tap("searchBox";0),input("is:un"),landmark("unread")];".view.module == \"mail\" and .view.search == \"is:un\""),
  state("my-day";"Open My Day from the window header";[tap("myDay";0)];"any(.items[]; .kind == \"myDayPane\")"),
- state("my-day-agenda";"Navigate forward and back in My Day and open a recurring event";[tap("myDay";0),tap("myDayDateNext";0),tap("myDayDatePrevious";0),tap("myDayEvent";series)];"any(.windows[];.kind==\"event\")"),
+ state("my-day-agenda";"Navigate forward and back in My Day and open a recurring event";[tap("myDay";0),tap("myDayDateNext";0),landmark("Thu, Oct 15"),tap("myDayDatePrevious";0),landmark("Wed, Oct 14"),tap("myDayEvent";series)];"any(.windows[];.kind==\"event\" and (.title|startswith(\"Team stand-up\")))"),
  state("drafts";"Save and reopen a draft";[
    shortcut("N"),command("compose.set";{subject:"QA draft 4711",body:"Synthetic draft body."}),
    command("compose.saveDraft";{}),command("compose.close";{}),folder("drafts"),

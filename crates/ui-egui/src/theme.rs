@@ -521,7 +521,7 @@ impl Tokens {
     /// A content sheet beside its neighbour. The margin is outside the painted surface.
     pub(crate) fn content_sheet(&self, outlook: bool) -> egui::Frame {
         let frame = egui::Frame::NONE.fill(self.surface);
-        if outlook { frame.corner_radius(14).outer_margin(egui::Margin { left: 0, right: 8, top: 0, bottom: 8 }) } else { frame }
+        if outlook { frame.corner_radius(16).outer_margin(egui::Margin { left: 0, right: 8, top: 0, bottom: 8 }) } else { frame }
     }
 
     /// The tokens in force: the palette last installed in `ctx` ([`apply`]), its dark half or its

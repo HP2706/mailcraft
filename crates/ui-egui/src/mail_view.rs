@@ -113,6 +113,8 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
     let outlook = app.ui.ribbon_mode == crate::ribbon::Mode::Outlook;
     let sheet = t.content_sheet(outlook);
+    // Keep virtualized rows and their selection fills inside the curved lower corners.
+    let list_sheet = if outlook { sheet.inner_margin(egui::Margin { bottom: 5, ..egui::Margin::ZERO }) } else { sheet };
     drag_ghost(ui);
     if app.session.view.folder_pane {
         crate::nav::folder_pane(app, ui);
@@ -125,10 +127,10 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
     let pane = app.session.view.reading_pane;
     // The list takes the whole width when the reading pane is off, unless a message is being written.
     if pane == Pane::Off && !composing {
-        egui::CentralPanel::default().frame(sheet).show(ui, |ui| list(app, ui));
+        egui::CentralPanel::default().frame(list_sheet).show(ui, |ui| list(app, ui));
         return;
     }
-    let frame = if outlook { sheet } else { sheet.stroke(Stroke::new(1.0, t.border)) };
+    let frame = if outlook { list_sheet } else { sheet.stroke(Stroke::new(1.0, t.border)) };
     if pane == Pane::Bottom {
         let max = (ui.available_height() - 140.0).max(160.0);
         let h = if app.ui.list_height > 0.0 { app.ui.list_height } else { (ui.available_height() * 0.42).clamp(140.0, 520.0) };
@@ -1428,7 +1430,8 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     // The picture (or the initials) of who wrote it, or of who it went to.
     let pictured = !one;
     // A message under its open conversation starts a step further in (#503).
-    let text_left = TEXT_LEFT + if row.under.is_some() { UNDER_INDENT } else { 0.0 };
+    let gutter = if pictured && app.ui.ribbon_mode == crate::ribbon::Mode::Outlook { 34.0 } else { TEXT_LEFT };
+    let text_left = gutter + if row.under.is_some() { UNDER_INDENT } else { 0.0 };
     if pictured {
         let pictured_who = if outgoing(&app.session, &m, row.under.is_some()) { m.to.first().unwrap_or(&m.from) } else { &m.from };
         let center = pos2(rect.min.x + text_left + AVATAR_RADIUS, rect.min.y + AVATAR_Y.min(rect.height() / 2.0));

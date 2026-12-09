@@ -218,7 +218,8 @@ pub(crate) fn fold_frame(ui: &mut Ui, icon: &str, title: &str) -> Response {
 pub fn mi(ui: &mut Ui, app: &mut MailApp, label: &str, id: &str, params: Value) {
     let sc = shortcut_text(app, id);
     let enabled = app.enabled(id);
-    let resp = ui.add_enabled(enabled, egui::Button::new(tl!(label)).shortcut_text(sc).min_size(vec2(190.0, 0.0)));
+    let button = egui::Button::new(tl!(label)).min_size(vec2(190.0, 0.0));
+    let resp = ui.add_enabled(enabled, if sc.is_empty() { button } else { button.shortcut_text(sc) });
     if resp.clicked() {
         let _ = app.run(id, params);
         ui.close();
@@ -231,7 +232,11 @@ pub fn mi_check(ui: &mut Ui, app: &mut MailApp, label: &str, checked: bool, id: 
     let mark = egui::RichText::new("✓");
     let mark = if checked { mark } else { mark.color(Color32::TRANSPARENT) };
     let enabled = app.enabled(id);
-    let resp = ui.add_enabled(enabled, egui::Button::new((mark, tl!(label))).selected(checked).min_size(vec2(190.0, 0.0)));
+    let name = tl!(label);
+    let resp = ui.add_enabled(enabled, egui::Button::new((mark, name)).selected(checked).min_size(vec2(190.0, 0.0)));
+    // The paint-only tick also occupies space when transparent. A screen reader gets the
+    // choice's actual name and selection separately, including for an unchecked choice.
+    ui.ctx().accesskit_node_builder(resp.id, |node| node.set_label(name));
     if resp.clicked() {
         let _ = app.run(id, params);
         ui.close();

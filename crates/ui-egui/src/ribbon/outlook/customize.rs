@@ -68,7 +68,10 @@ fn tile(app: &mut MailApp, ui: &mut Ui, item: &Item, selected: bool) -> Rect {
         ui.painter().text(pos2(face.left() + 29.0, face.center().y), Align2::LEFT_CENTER, &name, regular(13.0), t.text);
     });
     row.response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &name));
-    app.hit.add(if selected { "toolbarCurrent" } else { "toolbarOption" }, hit_id(item.key), row.response.rect.intersect(ui.clip_rect()));
+    let visible = row.response.rect.intersect(ui.clip_rect());
+    if visible.is_positive() {
+        app.hit.add(if selected { "toolbarCurrent" } else { "toolbarOption" }, hit_id(item.key), visible);
+    }
     row.response.rect
 }
 
@@ -83,7 +86,7 @@ pub(super) fn editor(app: &mut MailApp, parent: &Ui, bar: Rect) {
     let offset = bar.min - ctx.content_rect().min;
     let area = egui::Modal::default_area(id).anchor(Align2::LEFT_TOP, offset);
     let mut done = false;
-    let modal = egui::Modal::new(id).area(area).frame(egui::Frame::popup(&parent.style()).fill(t.surface).inner_margin(10)).show(ctx, |ui| {
+    let modal = egui::Modal::new(id).area(area).frame(egui::Frame::popup(parent.style()).fill(t.surface).inner_margin(10)).show(ctx, |ui| {
         ui.set_width((bar.width() - 20.0).max(64.0));
         let drag = egui::DragAndDrop::payload::<ToolbarDrag>(ctx);
         let mut slots = Vec::new();
@@ -161,7 +164,7 @@ pub(super) fn editor(app: &mut MailApp, parent: &Ui, bar: Rect) {
     if done {
         let default = choices.iter().take(DEFAULT_COUNT).map(|(item, _)| item.key);
         app.ui.outlook_toolbar = (!draft.iter().copied().eq(default)).then(|| draft.into_iter().map(str::to_owned).collect());
-    } else if !modal.should_close() {
+    } else if !modal.backdrop_response.clicked() && !crate::keys::take_escape_any(ctx, modal.response.layer_id) {
         app.toolbar_editor = Some(draft);
     }
 }

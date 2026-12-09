@@ -2718,6 +2718,7 @@ impl MailApp {
 
     /// Restore preferences saved by [`MailApp::prefs`].
     pub fn apply_prefs(&mut self, ui: UiState) {
+        self.toolbar_editor = None;
         self.ui = UiState { window: ui.restored_window(), ..ui };
         self.ui.backstage = false;
         // As in Outlook, a run starts on Home, and File on Info: where the owner last was isn't
@@ -3548,6 +3549,7 @@ impl MailApp {
             "ui.ribbonMode" => match s("value").and_then(ribbon::Mode::from_code) {
                 Some(mode) => {
                     self.ui.ribbon_mode = mode;
+                    self.toolbar_editor = None;
                     self.session.view.inbox_tab = (mode == ribbon::Mode::Outlook).then(|| self.session.view.inbox_tab.unwrap_or_default());
                     Ok(json!({"value": mode.code()}))
                 }

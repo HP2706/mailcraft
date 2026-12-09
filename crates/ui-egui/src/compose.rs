@@ -729,7 +729,8 @@ fn header_fields(app: &mut MailApp, ui: &mut Ui, c: &Shown, focus_to: bool) {
             app.hit.add("composeFromMenu", 0, out.inner_rect);
         });
     } else {
-        ui.put(pick, egui::Label::new(egui::RichText::new(current).font(regular(13.0)).color(t.text_dim)).truncate());
+        ui.new_child(egui::UiBuilder::new().max_rect(pick).layout(egui::Layout::left_to_right(egui::Align::Center)))
+            .add(egui::Label::new(egui::RichText::new(current).font(regular(13.0)).color(t.text_dim)).truncate());
     }
     // Cc and Bcc are shown when asked for (Options › Show Fields), when the message has such
     // recipients, or while the line is edited.
