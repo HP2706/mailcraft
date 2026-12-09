@@ -95,6 +95,9 @@ pub fn module_bar(app: &mut MailApp, ui: &mut Ui) {
         }
         ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
         for (n, (m, icon, id)) in module_buttons().into_iter().enumerate() {
+            if outlook && m == Module::Tasks {
+                outlook_favorites(app, ui, &t, width, pitch);
+            }
             let (r, resp) = ui.allocate_exact_size(vec2(width, pitch), Sense::click());
             app.hit.add("module", n as u64, r);
             let active = app.session.view.module == m;
@@ -124,7 +127,13 @@ pub fn module_bar(app: &mut MailApp, ui: &mut Ui) {
                 _ => t.icon,
             };
             let size = if outlook { 20.0 } else { 24.0 };
-            let icon = if outlook && active && m == Module::Mail { "mailSelected" } else { icon };
+            let icon = match (outlook, m, active) {
+                (true, Module::Mail, true) => "mailSelected",
+                (true, Module::Calendar, true) => "calendarSelected",
+                (true, Module::People, _) => "railPeople",
+                (true, Module::Tasks, _) => "railToDo",
+                _ => icon,
+            };
             icons::paint(ui.painter(), Rect::from_center_size(center, vec2(size, size)), icon, ink, ink);
             resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!(m.label())));
             let sc = crate::widgets::shortcut_text(app, id);
@@ -136,6 +145,20 @@ pub fn module_bar(app: &mut MailApp, ui: &mut Ui) {
             }
         }
         if outlook {
+            // Hosted Microsoft services have no local mailbox implementation.
+            for (label, icon) in [(tl!("Org Explorer"), "railDirectory"), (tl!("OneDrive"), "railCloud")] {
+                let button = rail_button(ui, &t, width, pitch, label, icon, false);
+                button.on_hover_text(format!("{label} · {}", tl!("Unavailable")));
+            }
+            let more = rail_button(ui, &t, width, pitch, tl!("More Options"), "more", true);
+            app.hit.add("railMore", 0, more.rect);
+            egui::Popup::menu(&more).show(|ui| {
+                for (module, _, command) in module_buttons() {
+                    crate::widgets::mi_check(ui, app, module.label(), app.session.view.module == module, command, json!({}));
+                }
+                ui.separator();
+                crate::widgets::mi(ui, app, "Settings", "ui.backstage", json!({"value":true, "page":"settings"}));
+            });
             return;
         }
         // What a .pst file's notes and journal entries will be read in: kept, with no view yet.
@@ -144,6 +167,41 @@ pub fn module_bar(app: &mut MailApp, ui: &mut Ui) {
             let ink = t.icon.linear_multiply(0.45);
             icons::paint(ui.painter(), Rect::from_center_size(r.center(), vec2(24.0, 24.0)), icon, ink, ink);
             resp.on_hover_text(format!("{name}: {}", tl!("Pending development")));
+        }
+    });
+}
+
+fn rail_button(ui: &mut Ui, t: &Tokens, width: f32, pitch: f32, label: &str, icon: &str, enabled: bool) -> egui::Response {
+    let (rect, response) = ui.allocate_exact_size(vec2(width, pitch), if enabled { Sense::click() } else { Sense::hover() });
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
+    let center = rect.center() + vec2(1.0, 0.0);
+    if enabled && response.hovered() {
+        ui.painter().circle_filled(center, 18.0, t.rail_selection);
+    }
+    let ink = if enabled { t.icon } else { t.text_dim };
+    icons::paint(ui.painter(), Rect::from_center_size(center, vec2(20.0, 20.0)), icon, ink, ink);
+    response
+}
+
+fn outlook_favorites(app: &mut MailApp, ui: &mut Ui, t: &Tokens, width: f32, pitch: f32) {
+    let label = tl!("Favorites");
+    let button = rail_button(ui, t, width, pitch, label, "star", true).on_hover_text(label);
+    app.hit.add("railFavorites", 0, button.rect);
+    egui::Popup::menu(&button).show(|ui| {
+        ui.set_min_width(180.0);
+        ui.strong(label);
+        let favorites = mailcraft_engine::cmd::folder::favorites(&app.session);
+        if favorites.is_empty() {
+            ui.label(tl!("No favorites"));
+        }
+        for id in favorites {
+            if let Some(folder) = app.session.mailbox.folder(id) {
+                let label = result_folder_label(&app.session.mailbox, folder);
+                if ui.button(label).clicked() {
+                    let _ = app.run("folder.select", json!({"id":id}));
+                    ui.close();
+                }
+            }
         }
     });
 }

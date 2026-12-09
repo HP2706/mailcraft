@@ -4,7 +4,13 @@ The inventory in `scenes.jq` describes observable states at 1512 × 949 points i
 
 ## Independently review a browser build
 
-From a graphical Mac with Outlook installed and the local coding-agent CLI configured, pass the unpacked web bundle to the reviewer:
+From a graphical Mac with Outlook installed and the local coding-agent CLI configured, build the pushed development revision on GitHub Actions and review its downloaded bundle with one command.
+
+```sh
+bash tooling/outlook/review-build.sh --github
+```
+
+To review an already unpacked bundle, pass its directory.
 
 ```sh
 bash tooling/outlook/review-build.sh target/outlook-web/current

@@ -233,7 +233,9 @@ pub(crate) fn usable(app: &MailApp, ctx: &egui::Context, item: &Item) -> bool {
 
 /// Whether a menu can be opened now: the command it stands for can run, or it stands for none.
 fn menu_usable(app: &MailApp, menu: Menu) -> bool {
-    (menu != Menu::RecentAttachments || crate::recent_attachments::available(app)) && menu.command().is_none_or(|command| app.enabled(command))
+    (menu != Menu::RecentAttachments || crate::recent_attachments::available(app))
+        && (menu != Menu::CalendarFilter || app.enabled("ui.calendarFilter"))
+        && menu.command().is_none_or(|command| app.enabled(command))
 }
 
 /// Whether a menu holds a text field the owner clicks in and types into: the font menu's search

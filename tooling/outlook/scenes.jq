@@ -22,7 +22,8 @@ def reader: tap("message";13);
 def settings: [tap("outlookToolbarMenu";0),{click:"Settings"}];
 def category_page($slug;$label):
   state("settings-"+$slug; "Open "+$label+" from Settings";
-        settings+[button("settingsCategory";"settings/"+$slug)]; ".ui.backstage and .ui.backstagePage == "+("settings/"+$slug|tojson));
+        settings+(if $slug == "system" or $slug == "my-day" then [tap("settingsSearch";0),input($label)] else [] end)+
+        [button("settingsCategory";"settings/"+$slug)]; ".ui.backstage and .ui.backstagePage == "+("settings/"+$slug|tojson));
 [
  state("inbox";"Read the sanitized project review conversation";[
    {mailboxFixture:"outlook-inbox"},command("mail.select";{id:101}),
@@ -36,8 +37,12 @@ def category_page($slug;$label):
  state("calendar-three-day";"Choose Three Day from the calendar view menu";[open_module(1),tap("calendarViewMenu";0),{click:"Three Day"}];
        ".view.module == \"calendar\" and .view.calendar == \"day\" and .view.days == 3"),
  state("calendar-day";"Show the day grid";[open_module(1),tap("calendarViewMenu";0),{click:"Day"}];".view.module == \"calendar\" and .view.calendar == \"day\""),
+ state("calendar-work-week";"Show the work week grid";[open_module(1),tap("calendarViewMenu";0),{click:"Work Week"}];
+       ".view.module == \"calendar\" and .view.calendar == \"workWeek\""),
  state("calendar-week";"Show the week grid";[open_module(1),tap("calendarViewMenu";0),{click:"Week"}];".view.module == \"calendar\" and .view.calendar == \"week\""),
  state("calendar-month";"Show the month grid";[open_module(1),tap("calendarViewMenu";0),{click:"Month"}];".view.module == \"calendar\" and .view.calendar == \"month\""),
+ state("calendar-list";"Show the chronological agenda for this week";[open_module(1),tap("calendarViewMenu";0),{click:"Week"},tap("calendarViewMenu";0),{click:"List"}];
+       ".view.module == \"calendar\" and .view.calendar == \"week\" and .view.calendarList == true and any(.items[]; .kind == \"calendarList\")"),
  state("event-editor";"Open the event editor";[open_module(1),button("ribbon";"calendar.new")];"any(.windows[];.kind==\"newEvent\" and .form==\"event\")"),
  state("people";"Open People from the rail";[open_module(2)];".view.module == \"people\""),
  state("contact-editor";"Open a new contact";[open_module(2),button("ribbon";"people.new")];".dialog == \"contact\""),

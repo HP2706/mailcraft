@@ -27,6 +27,8 @@ use serde_json::{Value, json};
 use crate::theme::{Tokens, c32, medium, paint_clipped, regular, semibold};
 use crate::{MailApp, icons};
 
+mod work_plan;
+
 #[cfg(test)]
 mod event_color_tests;
 
@@ -103,6 +105,12 @@ const MIN_TAB_W: f32 = 30.0;
 const MAX_FOLDED: usize = 200;
 const MAX_HEADING: usize = 200;
 
+mod agenda;
+
+fn list_shown(app: &MailApp) -> bool {
+    app.ui.ribbon_mode == crate::ribbon::Mode::Outlook && app.session.view.calendar_list
+}
+
 pub fn show(app: &mut MailApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
     // A picked-out slot that wasn't drawn in the last frame (another view, other days) is
@@ -143,7 +151,10 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
             panes = pane_views(app);
             items = gather(app, from, to, &t, &panes);
         }
-        if app.session.view.calendar == CalView::Month {
+        if list_shown(app) {
+            store_slot(ui.ctx(), None);
+            agenda::show(app, ui, from, &items);
+        } else if app.session.view.calendar == CalView::Month {
             month_grid(app, ui, &mut frame, from, to, &items, &panes);
         } else {
             time_grid(app, ui, &mut frame, from, to, &items, &panes);
@@ -900,7 +911,7 @@ fn gather(app: &MailApp, from: Date, to: Date, t: &Tokens, panes: &[PaneView]) -
         .filter_map(|occ| {
             // The shared pointer, not a copy of the event.
             let ev = mailbox.events.get(&occ.event)?.clone();
-            if app.ui.ribbon_mode == crate::ribbon::Mode::Outlook && !app.ui.calendar_filter.includes(&ev) {
+            if app.ui.ribbon_mode == crate::ribbon::Mode::Outlook && !list_shown(app) && !app.ui.calendar_filter.includes(&ev) {
                 return None;
             }
             // An event is in its category's colour when it has one, else in its calendar's;
@@ -1062,17 +1073,25 @@ fn extend_to(app: &mut MailApp, items: &[Item], item: &Item) {
     let _ = app.run("calendar.select", json!({ "items": chosen }));
 }
 
-/// Equal columns of days.
+/// Day-column boundaries, shared by painting, selection, and dragging.
 #[derive(Clone, Copy, Debug)]
 struct Cols {
     left: f32,
+    /// Mean column width, also the width of every column in a uniform grid.
     width: f32,
     n: usize,
+    /// The current week can give the most room to today, and less to past days.
+    today: Option<usize>,
 }
 
 impl Cols {
     fn x(&self, i: usize) -> f32 {
-        self.left + self.width * i as f32
+        let Some(today) = self.today else { return self.left + self.width * i as f32 };
+        // The Mac week shows past, current and upcoming days in the observed ratio 10:18:15.
+        // Sum the first i column weights so every use of a boundary gets the same pixel.
+        let weight =
+            |end: usize| end.min(today) as f32 * 10.0 + f32::from(u8::from(end > today)) * 18.0 + end.saturating_sub(today + 1) as f32 * 15.0;
+        self.left + self.width * self.n as f32 * weight(i) / weight(self.n).max(1.0)
     }
 
     /// The rectangle over columns `first` to `last`.
@@ -1084,6 +1103,9 @@ impl Cols {
     fn index_at(&self, x: f32) -> usize {
         if !x.is_finite() || self.width <= 0.0 || self.width.is_nan() {
             return 0;
+        }
+        if self.today.is_some() {
+            return (1..self.n).position(|boundary| x < self.x(boundary)).unwrap_or(self.n.saturating_sub(1));
         }
         (((x - self.left) / self.width).floor().max(0.0) as usize).min(self.n.saturating_sub(1))
     }
@@ -1112,7 +1134,7 @@ impl Blocks {
         let gap = if count > 1 { PANE_GAP } else { 0.0 };
         let width = if width.is_finite() { width } else { 0.0 };
         let column = ((width - gap * (count - 1) as f32) / (count * days) as f32).max(1.0);
-        Blocks { first: Cols { left, width: column, n: days }, pitch: column * days as f32 + gap, count }
+        Blocks { first: Cols { left, width: column, n: days, today: None }, pitch: column * days as f32 + gap, count }
     }
 
     /// The columns of block number `block` (of the last one, for a number beyond it).
@@ -1587,6 +1609,9 @@ fn calendar_groups(app: &MailApp) -> Vec<ListGroup> {
 /// may ask the owner anything ([`Ask`]).
 pub(crate) fn ui_command(app: &mut MailApp, id: &str, p: &Value) -> Option<Result<Value, String>> {
     if id == "ui.calendarFilter" {
+        if !app.enabled(id) {
+            return Some(Err("Filter is unavailable in calendar List view".to_owned()));
+        }
         return Some(match p.get("filter").cloned().map(serde_json::from_value::<CalendarFilter>) {
             Some(Ok(filter)) => {
                 app.ui.calendar_filter = filter;
@@ -2291,10 +2316,10 @@ impl CalendarFilter {
 
 pub(crate) fn filter_menu(ui: &mut Ui, app: &mut MailApp) {
     for (name, filter) in [
-        ("All", CalendarFilter::All),
-        ("Meetings", CalendarFilter::Meetings),
-        ("Appointments", CalendarFilter::Appointments),
-        ("All day", CalendarFilter::AllDay),
+        (tl_later!("All"), CalendarFilter::All),
+        (tl_later!("Meetings"), CalendarFilter::Meetings),
+        (tl_later!("Appointments"), CalendarFilter::Appointments),
+        (tl_later!("All day"), CalendarFilter::AllDay),
     ] {
         crate::widgets::mi_check(ui, app, name, app.ui.calendar_filter == filter, "ui.calendarFilter", json!({"filter":filter}));
     }
@@ -2312,7 +2337,12 @@ pub(crate) fn view_menu(ui: &mut Ui, app: &mut MailApp) {
     ] {
         crate::widgets::mi_check(ui, app, name, checked, command, params);
     }
-    ui.menu_button(tl!("Time Scale"), |ui| time_scale_menu(ui, app));
+    if app.ui.ribbon_mode == crate::ribbon::Mode::Outlook {
+        ui.separator();
+        crate::widgets::mi_check(ui, app, tl_later!("List"), app.session.view.calendar_list, "view.calendarList", json!({}));
+    } else {
+        ui.menu_button(tl!("Time Scale"), |ui| time_scale_menu(ui, app));
+    }
 }
 
 fn header(app: &mut MailApp, ui: &mut Ui) {
@@ -2840,12 +2870,7 @@ fn event_input(app: &mut MailApp, resp: Response, item: &Item, items: &[Item], t
         ui.separator();
         if invited {
             ui.separator();
-            for (label, code, answer) in
-                [("Accept", "accepted", Reply::Accepted), ("Tentative", "tentative", Reply::Tentative), ("Decline", "declined", Reply::Declined)]
-            {
-                // (What the command refuses, the status bar says.)
-                mi_check(ui, app, label, answered == Some(answer), "calendar.respond", json!({"id": id, "response": code}));
-            }
+            agenda::responses(app, ui, id, answered);
             // Another time, for a meeting whose organizer takes proposals and whose server
             // carries them (its dialog says who is written to, and sends from its own buttons).
             if ui.add_enabled(proposable, egui::Button::new(tl!("Propose New Time…")).min_size(vec2(190.0, 0.0))).clicked() {
@@ -3195,6 +3220,7 @@ struct Zones {
     /// The first day drawn.
     from: Date,
     hours: Option<Hours>,
+    headers: Option<Rect>,
     /// The row of whole days over the hours: its columns and where it is.
     all_day: Option<(Blocks, Rect)>,
     month: Option<MonthCells>,
@@ -3232,7 +3258,7 @@ impl Zones {
             && pos.y < row.max.y
         {
             // The row of whole days, and the days' headings over it.
-            let inside = pos.y >= row.min.y - DAY_HEAD_H && pos.x >= left(cols);
+            let inside = pos.y >= self.headers.map_or(row.min.y, |header| header.top()) && pos.x >= row.left();
             return inside.then(|| Under::Day(day(cols.at(pos.x).index_at(pos.x))));
         }
         let h = self.hours.as_ref()?;
@@ -3538,6 +3564,9 @@ fn keyboard(app: &mut MailApp, ui: &Ui, frame: &mut Frame, items: &[Item]) -> bo
             egui::Event::Copy => clip(app, &ctx, false),
             egui::Event::Cut => clip(app, &ctx, true),
             egui::Event::Paste(text) => paste_keys(app, &ctx, Some(&text)),
+            egui::Event::Key { key: key @ (egui::Key::ArrowUp | egui::Key::ArrowDown), modifiers, .. } if list_shown(app) && modifiers.is_none() => {
+                step_selection(app, &ctx, frame, items, key == egui::Key::ArrowDown);
+            }
             egui::Event::Key { key, modifiers, .. } => moved |= key_pressed(app, &ctx, frame, key, modifiers),
             _ => {}
         }
@@ -3578,6 +3607,9 @@ fn key_pressed(app: &mut MailApp, ctx: &egui::Context, frame: &mut Frame, key: e
             false
         }
         Key::ArrowUp | Key::ArrowDown | Key::ArrowLeft | Key::ArrowRight | Key::Home | Key::End | Key::PageUp | Key::PageDown if !alt && !command => {
+            if list_shown(app) {
+                return false;
+            }
             move_pick(app, ctx, frame, key, shift)
         }
         _ => false,
@@ -3643,7 +3675,8 @@ fn move_pick(app: &mut MailApp, ctx: &egui::Context, frame: &mut Frame, key: egu
         let step = scale.slot;
         let at = i64::from(slot.cursor.minutes_of_day());
         // A screen of rows, less one so the eye keeps its place.
-        let screen = frame.before.hours.map_or(8, |hours| ((hours.seen.height() / ROW_H).floor() as i64 - 1).clamp(1, 24 * 60));
+        let screen =
+            frame.before.hours.map_or(8, |hours| ((hours.seen.height() / hours.scale.y(hours.scale.slot)).floor() as i64 - 1).clamp(1, 24 * 60));
         let target = match key {
             // Up out of the hours: the row of whole days.
             Key::ArrowUp if at == 0 && !shift => return place(app, ctx, frame, Slot::day(day).in_calendar(slot.calendar)),
@@ -3758,7 +3791,9 @@ fn step_selection(app: &mut MailApp, ctx: &egui::Context, frame: &mut Frame, ite
     let Some(item) = items.get(next) else { return };
     let _ = app.execute("calendar.select", json!({"id": item.ev.id, "day": item.occ.start.date.iso()}));
     store_slot(ctx, None);
-    if !item.is_bar() {
+    if list_shown(app) {
+        agenda::reveal(ctx, item);
+    } else if !item.is_bar() {
         let at = i64::from(item.occ.start.minutes_of_day());
         frame.reveal = Some((at, at.saturating_add(item.minutes()).min(DAY_MINUTES)));
     }
@@ -4328,9 +4363,19 @@ fn fronts(panes: &[PaneView]) -> [Id; MAX_PANES] {
 fn calendar_tokens(ui: &Ui, outlook: bool) -> Tokens {
     let mut t = Tokens::get(ui.ctx());
     if outlook && !t.high_contrast {
-        t.data_soft = if t.dark { 0.68 } else { 0.25 };
+        t.data_soft = if t.dark { 0.56 } else { 0.25 };
+        if t.dark {
+            t.accent = t.rail_ink;
+            t.surface = mix(t.surface, t.text, 0.01);
+            t.border = mix(t.surface, t.text, 0.15);
+        }
     }
     t
+}
+
+/// The Mac calendar gives remaining days a subtly brighter header, down through the all-day lane.
+fn header_fill(g: &Grid, day: Date) -> Color32 {
+    if day >= g.today && !g.t.high_contrast { mix(g.t.surface, g.t.text, 0.04) } else { g.t.surface }
 }
 
 fn time_grid(app: &mut MailApp, ui: &mut Ui, frame: &mut Frame, from: Date, to: Date, items: &[Item], panes: &[PaneView]) {
@@ -4341,7 +4386,11 @@ fn time_grid(app: &mut MailApp, ui: &mut Ui, frame: &mut Frame, from: Date, to: 
     let full = ui.available_rect_before_wrap();
     // (A second time zone has a column of its own in the time bar, left of the first.)
     let gutter = (if outlook { 60.0 } else { GUTTER_W }) + second_zone_width(app);
-    let blocks = Blocks::of(full.min.x + gutter, full.width() - gutter, n, panes.len());
+    let mut blocks = Blocks::of(full.min.x + gutter, full.width() - gutter, n, panes.len());
+    let today = app.session.today();
+    if outlook && matches!(app.session.view.calendar, CalView::Week | CalView::WorkWeek) && blocks.first.width >= 70.0 {
+        blocks.first.today = days.iter().position(|day| *day == today);
+    }
     let count = blocks.count;
     let mut scale = Scale::of(time_scale(&app.session));
     if outlook {
@@ -4426,7 +4475,7 @@ fn time_grid(app: &mut MailApp, ui: &mut Ui, frame: &mut Frame, from: Date, to: 
         days: &days,
         items,
         range: &drawn_items,
-        today: app.session.today(),
+        today,
         twelve: app.session.prefs.twelve_hour,
         scale,
         panes,
@@ -4435,7 +4484,8 @@ fn time_grid(app: &mut MailApp, ui: &mut Ui, frame: &mut Frame, from: Date, to: 
     if tabbed(panes) {
         tab_strip(app, ui, &blocks, panes);
     }
-    let heads = day_headers(ui, &g);
+    let heads = day_headers(app, ui, &g);
+    frame.zones.headers = Some(heads);
     zone_labels(app, ui, &g, Rect::from_min_max(pos2(full.min.x, heads.min.y), pos2(blocks.left(), heads.max.y)));
     all_day_row(app, ui, &g, frame, &bars, &hidden);
     hour_grid(app, ui, &g, frame, &mut segs);
@@ -4602,8 +4652,9 @@ fn tab_strip(app: &mut MailApp, ui: &mut Ui, blocks: &Blocks, panes: &[PaneView]
 }
 
 /// The weekday and the day number over each column, in every block; today's stands out.
-fn day_headers(ui: &mut Ui, g: &Grid) -> Rect {
+fn day_headers(app: &mut MailApp, ui: &mut Ui, g: &Grid) -> Rect {
     let t = g.t;
+    let work_days = calendar_settings::work_hours(&app.session).days;
     let height = if g.outlook { 38.0 } else { DAY_HEAD_H };
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
     for k in 0..g.blocks.count {
@@ -4613,6 +4664,8 @@ fn day_headers(ui: &mut Ui, g: &Grid) -> Rect {
             let p = ui.painter().with_clip_rect(cell.intersect(ui.clip_rect()));
             let is_today = *day == g.today;
             if g.outlook {
+                let top_right = if k + 1 == g.blocks.count && i + 1 == g.days.len() { 15 } else { 0 };
+                p.rect_filled(cell, CornerRadius { ne: top_right, ..CornerRadius::ZERO }, header_fill(g, *day));
                 let ink = if is_today { t.accent } else { t.text };
                 let inset = if cell.width() >= 44.0 { 8.0 } else { 3.0 };
                 paint_clipped(
@@ -4624,6 +4677,9 @@ fn day_headers(ui: &mut Ui, g: &Grid) -> Rect {
                     ink,
                 );
                 p.text(pos2(cell.left() + inset, cell.top() + 26.0), Align2::LEFT_CENTER, day.day.to_string(), semibold(15.0), ink);
+                if cell.width() >= 58.0 && work_days.contains(&day.weekday()) {
+                    work_plan::pin(app, ui, cell, *day, g.front(k), ink);
+                }
                 ui.painter().vline(cell.min.x, r.y_range(), Stroke::new(1.0, t.border));
                 continue;
             }
@@ -4692,7 +4748,9 @@ fn all_day_row(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, bars
         let day_at = |pos: egui::Pos2| g.days.get(cols.index_at(pos.x)).copied().unwrap_or(g.from);
         for (i, day) in g.days.iter().enumerate() {
             let cell = cols.span(i, i, r.min.y, r.max.y);
-            if *day == g.today && !g.outlook {
+            if g.outlook {
+                p.rect_filled(cell, 0.0, header_fill(g, *day));
+            } else if *day == g.today {
                 p.rect_filled(cell, 0.0, t.today);
             }
             let here = |s: &&Slot| pane_of(g.panes, s.calendar) == k && (s.start.date..=s.last()).contains(day);
@@ -4816,7 +4874,11 @@ fn hour_grid(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, segs: 
                 let col = cols.span(i, i, top, rect.max.y);
                 let (lit, off) = if g.outlook {
                     if g.away_days.get(k).and_then(|days| days.get(i)) == Some(&true) {
-                        let wash = mix(t.surface, t.icon_purple, 0.14);
+                        let wash = if t.dark && !t.high_contrast {
+                            mix(t.surface, Color32::from_rgb(0xb4, 0x21, 0xaa), 0.09)
+                        } else {
+                            mix(t.surface, t.icon_purple, 0.14)
+                        };
                         (wash, wash)
                     } else {
                         (t.surface, t.surface)
@@ -4952,7 +5014,8 @@ fn hour_grid(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, segs: 
                 list.sort_by_key(|s| (s.start, std::cmp::Reverse(s.end), s.item));
                 let packed = pack_columns(&list.iter().map(|s| (s.start, s.end.max(s.start + min_minutes))).collect::<Vec<_>>());
                 // A strip on the right stays free, so there is always empty grid to click.
-                let (x0, x1) = (cols.x(d) + 1.0, cols.x(d + 1) - if cols.width >= 70.0 { 10.0 } else { 2.0 });
+                let day_width = cols.x(d + 1) - cols.x(d);
+                let (x0, x1) = (cols.x(d) + 1.0, cols.x(d + 1) - if day_width >= 70.0 { 10.0 } else { 2.0 });
                 for (seg, (column, columns)) in list.iter().zip(packed) {
                     let Some(item) = g.items.get(seg.item) else { continue };
                     let w = (x1 - x0) / columns.max(1) as f32;
@@ -5886,7 +5949,7 @@ mod tests {
 
     #[test]
     fn columns_find_the_day_under_the_pointer() {
-        let cols = Cols { left: 100.0, width: 50.0, n: 7 };
+        let cols = Cols { left: 100.0, width: 50.0, n: 7, today: None };
         assert_eq!(cols.index_at(100.0), 0);
         assert_eq!(cols.index_at(149.9), 0);
         assert_eq!(cols.index_at(150.0), 1);
@@ -5895,7 +5958,7 @@ mod tests {
         assert_eq!(cols.index_at(-1.0e9), 0);
         assert_eq!(cols.index_at(1.0e9), 6);
         assert_eq!(cols.index_at(f32::NAN), 0);
-        assert_eq!(Cols { left: 0.0, width: 0.0, n: 0 }.index_at(10.0), 0);
+        assert_eq!(Cols { left: 0.0, width: 0.0, n: 0, today: None }.index_at(10.0), 0);
         assert_eq!(cols.span(1, 2, 0.0, 10.0), Rect::from_min_max(pos2(150.0, 0.0), pos2(250.0, 10.0)));
     }
 
@@ -8280,8 +8343,8 @@ mod tests {
             assert!((1..=MAX_PANES).contains(&odd.count) && odd.cols(0).n >= 1 && odd.cols(0).width >= 1.0, "{odd:?}");
             let _ = (odd.block_at(3.0), odd.at(f32::NAN).index_at(f32::INFINITY), odd.cols(usize::MAX));
         }
-        assert_eq!(Blocks { first: Cols { left: 0.0, width: 0.0, n: 0 }, pitch: 0.0, count: 0 }.block_at(10.0), 0);
-        assert_eq!(Blocks { first: Cols { left: 0.0, width: 1.0, n: 1 }, pitch: f32::NAN, count: 3 }.block_at(10.0), 0);
+        assert_eq!(Blocks { first: Cols { left: 0.0, width: 0.0, n: 0, today: None }, pitch: 0.0, count: 0 }.block_at(10.0), 0);
+        assert_eq!(Blocks { first: Cols { left: 0.0, width: 1.0, n: 1, today: None }, pitch: f32::NAN, count: 3 }.block_at(10.0), 0);
     }
 
     #[test]

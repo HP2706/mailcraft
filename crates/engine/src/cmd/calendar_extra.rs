@@ -133,6 +133,7 @@ fn days(s: &mut Session, v: &Value) -> CmdResult {
         s.view.date = start;
     }
     s.view.calendar = CalView::Day;
+    s.view.calendar_list = false;
     s.view.days = u8::try_from(count).unwrap_or(1);
     s.view.module = Module::Calendar;
     Ok(range(s))
@@ -141,6 +142,7 @@ fn days(s: &mut Session, v: &Value) -> CmdResult {
 fn next_7_days(s: &mut Session, _: &Value) -> CmdResult {
     s.view.date = s.today();
     s.view.calendar = CalView::Day;
+    s.view.calendar_list = false;
     s.view.days = 7;
     s.view.module = Module::Calendar;
     Ok(range(s))

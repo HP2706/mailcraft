@@ -152,7 +152,7 @@ fn calendar_toolbar(app: &mut MailApp, ui: &mut Ui, t: &Tokens, area: Rect, righ
     let view_name = if mode == CalView::Day && days == 3 { "Three Day" } else { mode.label() };
     let picker = Item::big_menu("calendarViewMenu", "readingPane", view_name, "View", Menu::CalendarView);
     let filter = Item::big_menu("calendarFilterMenu", "filter", "Filter", "Filter", Menu::CalendarFilter)
-        .checked(app.ui.calendar_filter != crate::calendar_view::CalendarFilter::All);
+        .checked(!app.session.view.calendar_list && app.ui.calendar_filter != crate::calendar_view::CalendarFilter::All);
     let mut end = right;
     for (item, hit, reserved) in [(picker, "calendarViewMenu", 0.0), (filter, "calendarFilterMenu", 120.0)] {
         let w = if wide { label_width(ui, t, &item) + 60.0 } else { 48.0 };

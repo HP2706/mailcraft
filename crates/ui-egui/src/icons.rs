@@ -772,6 +772,36 @@ pub fn paint(p: &Painter, r: Rect, name: &str, c: Color32, accent: Color32) {
         }
         "tentative" => pen.question(10.0, 10.0, 1.2, c),
         // Modules and navigation
+        "calendarSelected" => {
+            pen.frect_r(3.0, 3.0, 17.0, 17.0, 2.5, c);
+            pen.line_c(&[(3.5, 7.0), (16.5, 7.0)], t.rail_selection);
+            for (x, y) in [(7.0, 10.0), (10.0, 10.0), (13.0, 10.0), (7.0, 13.0), (10.0, 13.0)] {
+                pen.fcircle(x, y, 0.8, t.rail_selection);
+            }
+        }
+        "railPeople" => {
+            pen.person(8.0, 7.0, 2.8, 16.0, 5.2, 180.0, 360.0, c);
+            pen.circle(14.2, 7.8, 2.0, c);
+            pen.arc(14.2, 15.5, 3.6, 252.0, 360.0, c);
+        }
+        "railToDo" => pen.check(10.0, 10.0, 1.65, c),
+        "railDirectory" => {
+            pen.circle(10.0, 4.8, 2.1, c);
+            pen.line_c(&[(10.0, 7.0), (10.0, 10.0)], c);
+            pen.line_c(&[(4.5, 13.5), (4.5, 10.0), (15.5, 10.0), (15.5, 13.5)], c);
+            for x in [4.5, 15.5] {
+                pen.circle(x, 15.5, 1.8, c);
+            }
+        }
+        "railCloud" => {
+            pen.path()
+                .m(&pen, 5.0, 15.5)
+                .c(&pen, (0.5, 15.5), (0.8, 9.0), 5.0, 8.8)
+                .c(&pen, (6.4, 2.3), (14.2, 2.6), 15.0, 9.0)
+                .c(&pen, (19.8, 9.2), (19.5, 15.5), 15.3, 15.5)
+                .l(&pen, 5.0, 15.5)
+                .draw(&pen, c);
+        }
         "calendar" | "appointment" => {
             pen.calendar(false, c);
             if !small {
@@ -1145,9 +1175,12 @@ pub fn paint(p: &Painter, r: Rect, name: &str, c: Color32, accent: Color32) {
             pen.line(&[(7.0, 10.0), (13.0, 10.0)]);
         }
         // A round pin with its point.
-        "address" | "location" => {
+        "address" | "location" | "addLocation" => {
             pen.path().m(&pen, 10.0, 17.5).a(&pen, 10.0, 8.0, 5.5, 144.6, 395.4).draw_closed(&pen, c);
-            if small {
+            if name == "addLocation" {
+                pen.line(&[(7.5, 8.0), (12.5, 8.0)]);
+                pen.line(&[(10.0, 5.5), (10.0, 10.5)]);
+            } else if small {
                 pen.fcircle(10.0, 8.0, 1.75, c);
             } else {
                 pen.circle(10.0, 8.0, 2.0, c);
@@ -1380,6 +1413,11 @@ pub const NAMES: &[&str] = &[
     "mail",
     "email",
     "mailSelected",
+    "calendarSelected",
+    "railPeople",
+    "railToDo",
+    "railDirectory",
+    "railCloud",
     "unread",
     "markUnread",
     "new",
@@ -1552,6 +1590,7 @@ pub const NAMES: &[&str] = &[
     "link",
     "address",
     "location",
+    "addLocation",
     "clock",
     "time",
     "dateTime",

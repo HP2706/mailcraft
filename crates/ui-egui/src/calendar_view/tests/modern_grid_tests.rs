@@ -30,3 +30,43 @@ fn the_modern_sample_keeps_explicit_week_and_clock_choices() {
     rig.run("ui.ribbonMode", json!({"value":"outlook"}));
     assert_eq!((rig.app.session.prefs.week_start, rig.app.session.prefs.twelve_hour), (Weekday::Sun, true));
 }
+
+#[test]
+fn modern_week_hit_testing_and_dragging_follow_the_variable_day_widths() {
+    let mut rig = Rig::sample();
+    rig.run("ui.ribbonMode", json!({"value": "outlook"}));
+    rig.run("view.week", json!({}));
+    let today = rig.app.session.today();
+    let cell = |rig: &Rig, day: Date| rig.day("allDay", day).unwrap();
+    let past = cell(&rig, today.add_days(-1));
+    let current = cell(&rig, today);
+    let future = cell(&rig, today.add_days(1));
+    assert!((current.width() / past.width() - 1.8).abs() < 0.02);
+    assert!((future.width() / past.width() - 1.5).abs() < 0.02);
+    let event = rig.at("Write release notes");
+    let from = event.center();
+    let to = pos2(future.left() + 3.0, from.y);
+    rig.drag(from, to);
+    assert_eq!(rig.target().map(|(start, _, _)| start.date), Some(today.add_days(1)));
+    rig.key(egui::Key::Escape);
+    rig.drop_at(to);
+    rig.run("view.next", json!({}));
+    let next = today.add_days(7);
+    assert!((cell(&rig, next.add_days(-1)).width() - cell(&rig, next).width()).abs() < 0.1);
+}
+
+#[test]
+fn modern_workday_pins_open_the_plan_and_its_schedule_settings() {
+    let mut rig = Rig::sample();
+    rig.run("ui.ribbonMode", json!({"value": "outlook"}));
+    rig.run("view.week", json!({}));
+    let monday = rig.app.session.today().start_of_week(Weekday::Mon);
+    let pin = rig.day("workLocation", monday).unwrap();
+    assert!(rig.day("workLocation", monday.add_days(5)).is_none());
+    rig.click(pin.center(), 1);
+    assert!(rig.app.hit.rect("workPlanLocation", 0).is_some());
+    let settings = rig.app.hit.rect("workPlanSettings", 0).unwrap();
+    rig.click(settings.center(), 1);
+    assert!(rig.app.ui.backstage);
+    assert_eq!(rig.app.ui.backstage_page, "settings/work-schedule");
+}

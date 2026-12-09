@@ -2794,6 +2794,11 @@ impl MailApp {
         }
         (v.sort, v.sort_descending, v.conversations, v.reading_pane, v.folder_pane, v.calendar, v.task_filter) =
             (saved.sort, saved.sort_descending, saved.conversations, saved.reading_pane, saved.folder_pane, saved.calendar, saved.task_filter);
+        v.calendar_list = saved.calendar_list;
+        if saved.calendar_list {
+            v.days = saved.days.min(mailcraft_engine::cmd::calendar_extra::MAX_DAYS);
+            v.weeks = saved.weeks.min(6);
+        }
         // How People and Tasks are arranged, likewise.
         v.people_sort = saved.people_sort;
         v.task_sort = saved.task_sort;
@@ -2846,6 +2851,7 @@ impl MailApp {
                     && (self.graph_rx.is_none() || self.inbox_check.under_way())
                     && self.signing_in.is_none()
             }
+            None if id == "ui.calendarFilter" => !self.session.view.calendar_list,
             None if id == "ui.cancelSignIn" => self.signing_in.is_some() || self.approving(),
             None if id == "ui.cancelSync" => self.sync_rx.is_some() || !self.ews_extra.is_empty(),
             None if id == "ui.cancelOpen" => self.reading_ahead.is_some(),

@@ -340,6 +340,9 @@ pub struct ViewState {
     /// bar.
     pub nav_foot: bool,
     pub calendar: CalView,
+    /// Show occurrences as an agenda for the selected calendar range.
+    #[serde(default)]
+    pub calendar_list: bool,
     /// The day the calendar shows (its week or month, depending on the view).
     pub date: Date,
     /// How many days the Day view shows from `date` on (`view.days`: Alt+1…0, a drag over the
@@ -411,6 +414,7 @@ impl Default for ViewState {
             folder_pane: true,
             nav_foot: false,
             calendar: CalView::Week,
+            calendar_list: false,
             date: Date::default(),
             days: 0,
             weeks: 0,

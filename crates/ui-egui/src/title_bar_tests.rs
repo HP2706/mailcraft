@@ -109,3 +109,43 @@ fn the_calendar_view_menu_shows_three_days_and_moves_by_three_days() {
     h.state_mut().execute("view.next", json!({})).unwrap();
     assert_eq!(mailcraft_engine::cmd::view::calendar_range(&h.state().session), (from.add_days(3), to.add_days(3)));
 }
+
+#[test]
+fn the_calendar_list_selects_occurrences_and_preserves_its_range() {
+    use egui_kittest::kittest::{NodeT as _, Queryable as _};
+    use mailcraft_engine::cmd::{calendar::occurrences, view::calendar_range};
+
+    let mut h = testing::window("view.calendar");
+    h.state_mut().execute("ui.dismissReminder", json!({"all":true})).unwrap();
+    h.state_mut().execute("ui.calendarFilter", json!({"filter":"allDay"})).unwrap();
+    h.run_steps(3);
+    let picker = h.state().hit.rect("calendarViewMenu", 0).unwrap();
+    testing::click(&mut h, picker.center(), egui::PointerButton::Primary, 1);
+    h.run_steps(3);
+    h.get_by_label("List").click();
+    h.run_steps(3);
+    assert_eq!(h.state().session.view.calendar, mailcraft_engine::CalView::Week);
+    assert!(h.state().session.view.calendar_list && h.state().hit.rect("calendarList", 0).is_some());
+    assert!(!h.state().enabled("ui.calendarFilter"));
+    assert!(h.state_mut().execute("ui.calendarFilter", json!({"filter":"meetings"})).is_err());
+
+    let (from, to) = calendar_range(&h.state().session);
+    let occurrence = occurrences(&h.state().session, from, to).into_iter().next().unwrap();
+    let row = h.state().hit.rect("event", occurrence.event).unwrap();
+    testing::click(&mut h, row.center(), egui::PointerButton::Primary, 1);
+    h.run_steps(2);
+    assert_eq!(h.state().session.sel.event, Some(occurrence.event));
+    h.state_mut().execute("view.next", json!({})).unwrap();
+    assert!(h.state().session.view.calendar_list);
+    assert_eq!(calendar_range(&h.state().session).0, from.add_days(7));
+
+    let saved = h.state().prefs();
+    h.state_mut().execute("view.days", json!({"count":3})).unwrap();
+    assert!(!h.state().session.view.calendar_list);
+    assert!(h.state().enabled("ui.calendarFilter"));
+    assert_eq!(h.state().ui.calendar_filter, crate::calendar_view::CalendarFilter::AllDay);
+    h.state_mut().apply_prefs(saved);
+    assert!(h.state().session.view.calendar_list);
+    h.state_mut().execute("view.calendarList", json!({})).unwrap();
+    assert!(!h.state().session.view.calendar_list);
+}

@@ -87,6 +87,7 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("view.week", "Week", "Home › Arrange", week).reads().key(mac_or("Mod+Ctrl+3", "Mod+Alt+3")),
         CommandSpec::new("view.month", "Month", "Home › Arrange", month).reads().key(mac_or("Mod+Ctrl+4", "Mod+Alt+4"))
             .params(r#"{"weeks"?: 2-6, "start"?: "YYYY-MM-DD"} — show whole weeks from the week containing start, or the full month by default"#),
+        CommandSpec::new("view.calendarList", "List", "Home › Arrange", calendar_list).reads().params(TOGGLE),
         CommandSpec::new("view.today", "Today", "Home › Go To", today).reads(),
         CommandSpec::new("view.next", "Forward", "Home › Go To", forward).reads(),
         CommandSpec::new("view.previous", "Back", "Home › Go To", back).reads(),
@@ -609,6 +610,7 @@ fn one_line(s: &mut Session, v: &Value) -> CmdResult {
 
 fn cal(s: &mut Session, view: CalView, weeks: u8) -> CmdResult {
     s.view.calendar = view;
+    s.view.calendar_list = false;
     // The view as its button has it: Day is the one day again (`view.days` shows more).
     s.view.days = 0;
     s.view.weeks = weeks;
@@ -626,6 +628,12 @@ fn work_week(s: &mut Session, _: &Value) -> CmdResult {
 
 fn week(s: &mut Session, _: &Value) -> CmdResult {
     cal(s, CalView::Week, 0)
+}
+
+fn calendar_list(s: &mut Session, v: &Value) -> CmdResult {
+    s.view.module = Module::Calendar;
+    s.view.calendar_list = p::bool(v, "value").unwrap_or(!s.view.calendar_list);
+    Ok(json!({"value": s.view.calendar_list, "range": range_json(s)}))
 }
 
 fn month(s: &mut Session, v: &Value) -> CmdResult {

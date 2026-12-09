@@ -6,8 +6,32 @@ set -euo pipefail
 umask 077
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
-[[ $# -ge 1 ]] || { echo "Usage: $0 WEB_BUNDLE_DIR [EXTRA_SCENE ...]" >&2; exit 2; }
-bundle=$(cd "$1" && pwd)
+[[ $# -ge 1 ]] || { echo "Usage: $0 WEB_BUNDLE_DIR | --github [EXTRA_SCENE ...]" >&2; exit 2; }
+out=$(mktemp -d "${TMPDIR:-/tmp}/outlook-review.XXXXXXXX")
+echo "Private review evidence: $out"
+if [[ "$1" == --github ]]; then
+    # Dispatch the existing packaging workflow for this checkout, then review its actual artifact.
+    branch=$(git -C "$repo" branch --show-current)
+    [[ -n "$branch" ]] || { echo "Choose a checked-out development branch" >&2; exit 2; }
+    remote=$(gh repo view "$(git -C "$repo" remote get-url origin)" --json nameWithOwner -q '.nameWithOwner')
+    sha=$(git -C "$repo" rev-parse HEAD)
+    dispatch=$(gh workflow run web-bundle.yml --ref "$branch" -R "$remote")
+    echo "$dispatch"
+    run=$(printf '%s\n' "$dispatch" | sed -nE 's#^https://github.com/[^ ]+/actions/runs/([0-9]+)/?$#\1#p')
+    [[ "$run" =~ ^[0-9]+$ ]] || { echo "Could not identify dispatched workflow run" >&2; exit 1; }
+    [[ "$(gh run view "$run" -R "$remote" --json headSha -q .headSha)" == "$sha" ]] ||
+        { echo "Workflow revision differs from this checkout" >&2; exit 1; }
+    gh run watch "$run" -R "$remote" --exit-status
+    gh run download "$run" -R "$remote" -n mailcraft-web -D "$out/artifact"
+    archives=( "$out"/artifact/mailcraft-web-*.zip )
+    [[ ${#archives[@]} == 1 && -f "${archives[0]}" ]] || { echo "Missing browser package" >&2; exit 1; }
+    unzip -q "${archives[0]}" -d "$out/site"
+    sites=( "$out"/site/mailcraft-web-* )
+    [[ ${#sites[@]} == 1 ]] || { echo "Ambiguous browser package" >&2; exit 1; }
+    bundle=${sites[0]}
+else
+    bundle=$(cd "$1" && pwd)
+fi
 shift
 [[ -s "$bundle/index.html" ]] || { echo "Missing browser entry point" >&2; exit 2; }
 wasm=( "$bundle"/*_bg.wasm )
@@ -18,8 +42,6 @@ for extra in "$@"; do
     scenes+=("$extra")
 done
 required=$(printf '%s\n' "${scenes[@]}" | jq -Rs 'split("\n") | map(select(length>0)) | unique')
-out=$(mktemp -d "${TMPDIR:-/tmp}/outlook-review.XXXXXXXX")
-echo "Private review evidence: $out"
 hash=$(shasum -a 256 "${wasm[0]}" | cut -d' ' -f1)
 # A separate loopback port serves the candidate directly, even if the usual preview
 # still points to an earlier download. The OS assigns the port.
