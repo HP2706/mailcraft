@@ -608,6 +608,9 @@ pub fn message_summary_within(s: &Session, m: &Message, budget: &mut mailcraft_m
     if let (None, Some(o)) = (&snippet, v.as_object_mut()) {
         o.insert("snippetUnread".into(), json!(true));
     }
+    if let (Some(class), Some(o)) = (m.inference_classification, v.as_object_mut()) {
+        o.insert("inferenceClassification".into(), json!(class));
+    }
     if let (Some(category), Some(o)) = (m.gmail_category, v.as_object_mut()) {
         o.insert("gmailCategory".into(), json!(category.code()));
     }

@@ -32,6 +32,8 @@ fn the_inbox_tabs_partition_mail_independently_of_filters_and_search() {
     assert!(includes(&mut h, ordinary));
     assert!(!includes(&mut h, other));
     click_tab(&mut h, 1);
+    let summary = h.state_mut().execute("mail.get", json!({"id":other})).unwrap();
+    assert_eq!(summary["inferenceClassification"], "other");
     assert!(includes(&mut h, other));
     assert!(!includes(&mut h, ordinary));
     h.state_mut().execute("view.filter", json!({"value":"unread"})).unwrap();
@@ -47,4 +49,22 @@ fn the_inbox_tabs_partition_mail_independently_of_filters_and_search() {
     h.run_steps(3);
     assert!(h.state().hit.rect("inboxTab", 0).is_none());
     assert!(h.state().hit.rect("listTab", 0).is_some());
+}
+
+#[test]
+fn opening_an_inbox_message_from_an_alert_follows_its_tab() {
+    let mut h = testing::window("view.mail");
+    let app = h.state_mut();
+    app.execute("ui.dismissReminder", json!({"all":true})).unwrap();
+    let inbox = app.session.view.folder;
+    let other = app.session.mailbox.messages_in(inbox).find(|m| m.inference_classification == Some(InboxClass::Other)).unwrap().id;
+    let focused = app.session.mailbox.messages_in(inbox).find(|m| m.inference_classification.is_none()).unwrap().id;
+    app.execute("view.filter", json!({"value":"unread"})).unwrap();
+    for (id, tab) in [(other, InboxClass::Other), (focused, InboxClass::Focused)] {
+        h.state_mut().execute("mail.select", json!({"id":id, "elsewhere":true})).unwrap();
+        h.run_steps(2);
+        assert_eq!(h.state().session.inbox_tab(), Some(tab));
+        assert_eq!(h.state().session.sel.focus(), Some(id));
+        assert!(includes(&mut h, id));
+    }
 }

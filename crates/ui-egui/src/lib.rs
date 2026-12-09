@@ -2448,7 +2448,7 @@ pub(crate) enum MailRun {
 
 impl MailApp {
     pub fn new(mut session: Session, services: Services) -> Self {
-        session.view.inbox_tab = Some(mailcraft_model::InboxClass::Focused);
+        session.view.inbox_tab.get_or_insert(mailcraft_model::InboxClass::Focused);
         let saved_rev = session.rev();
         let own_mailbox = session.path.as_ref().map(|p| unconfirmed::kept_path(&p.to_string_lossy()));
         MailApp {

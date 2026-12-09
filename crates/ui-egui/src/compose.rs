@@ -54,10 +54,21 @@ fn subject_field(app: &mut MailApp, ui: &mut Ui, label: &str, text: &str, label_
     let id = header_id(app.session.compose_id().unwrap_or_default(), "subject");
     let mut buf = text.to_string();
     let edit = line_edit(&mut buf, id, "", at.width());
+    let filter = edit.get_event_filter();
+    // Keep the address → subject → body typing sequence when the format controls sit between
+    // the subject and the editor. Shift+Tab still walks back to the preceding header field.
+    if ui.memory(|m| m.has_focus(id)) {
+        if ui.input_mut(|i| i.consume_key(egui::Modifiers::SHIFT, egui::Key::Tab)) {
+            ui.memory_mut(|m| m.move_focus(egui::FocusDirection::Previous));
+        } else if ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Tab)) {
+            app.want_body_focus();
+        }
+    }
     // `Ui::put` is this scope with the text centred in the line. `show` keeps that and yields the galley.
     let out = ui
         .scope_builder(egui::UiBuilder::new().max_rect(at).layout(egui::Layout::centered_and_justified(egui::Direction::TopDown)), |ui| edit.show(ui))
         .inner;
+    ui.memory_mut(|m| m.set_focus_lock_filter(id, egui::EventFilter { tab: true, ..filter }));
     let replaced = crate::spelling_subject::decorate(app, ui, &out, &buf);
     if !replaced && out.response.changed() {
         let _ = app.execute("compose.set", json!({"subject": buf}));

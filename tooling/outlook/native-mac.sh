@@ -22,19 +22,27 @@ stage=startup
 outcome=failed
 declare -a passed=()
 
+owned_child() {
+    # The shell may already have reaped a process that exited during startup.
+    local child
+    while read -r child; do
+        [[ "$child" == "$app_pid" ]] && return 0
+    done < <(jobs -p)
+    return 1
+}
 cleanup() {
     local code=$?
     trap - EXIT INT TERM HUP
     # Only reap the child launched by this run. No app-wide process name is used.
     if [[ -n "$app_pid" ]]; then
-        kill -TERM "$app_pid" 2>/dev/null || true
+        if owned_child; then kill -TERM "$app_pid" 2>/dev/null || true; fi
         for _ in {1..20}; do
-            kill -0 "$app_pid" 2>/dev/null || break
+            owned_child || break
             sleep 0.1
         done
-        kill -KILL "$app_pid" 2>/dev/null || true
+        if owned_child; then kill -KILL "$app_pid" 2>/dev/null || true; fi
         wait "$app_pid" 2>/dev/null || true
-        if kill -0 "$app_pid" 2>/dev/null; then code=1; outcome=failed; stage=cleanup; fi
+        if owned_child; then code=1; outcome=failed; stage=cleanup; fi
     fi
     # This run's key stays inside its temporary profile. Only screenshots and the summary are retained.
     rm -rf "$scratch"

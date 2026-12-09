@@ -2293,12 +2293,17 @@ impl Session {
         self.sel.stays = Some(Arc::new(Stays::of(shown, &self.sel.messages, &self.list_of())));
     }
 
-    /// The list shows the whole folder in view: the All tab, none of Gmail's categories (#911),
-    /// and no search.
+    /// Open the selected message's folder without a filter, Gmail category or search. In a split
+    /// inbox the tab follows the message, including when it was opened from an alert or task.
     pub(crate) fn show_whole_folder(&mut self) {
         self.view.filter = Filter::All;
         self.view.gmail = None;
         self.clear_search();
+        if self.inbox_tab().is_some()
+            && let Some(message) = self.focused_message().filter(|m| m.folder == self.view.folder)
+        {
+            self.view.inbox_tab = Some(message.inference_classification.unwrap_or_default());
+        }
     }
 
     /// No search: the list is the folder's again, and what the servers found for the search is
@@ -3784,7 +3789,18 @@ impl Session {
     fn select_in_view(&mut self) {
         let outside: HashSet<Id> = {
             let in_view = crate::list::in_view(self);
-            self.sel.messages.iter().copied().filter(|id| !self.mailbox.message(*id).is_some_and(&in_view)).collect()
+            let tab = self.inbox_tab();
+            self.sel
+                .messages
+                .iter()
+                .copied()
+                .filter(|id| {
+                    !self
+                        .mailbox
+                        .message(*id)
+                        .is_some_and(|m| in_view(m) && tab.is_none_or(|class| m.inference_classification.unwrap_or_default() == class))
+                })
+                .collect()
         };
         if outside.is_empty() {
             return;

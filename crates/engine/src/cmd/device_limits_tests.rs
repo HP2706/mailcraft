@@ -63,6 +63,7 @@ pub(super) fn graph_session() -> (Session, u64, u64) {
     s.mailbox.folder_mut(inbox).unwrap().server = Some(ServerFolder {
         id: "in".into(),
         delta: "https://graph.microsoft.com/v1.0/x?$deltatoken=1".into(),
+        classified_inbox: true,
         caught_up: true,
         ..Default::default()
     });

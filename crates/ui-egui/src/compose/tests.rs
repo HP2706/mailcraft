@@ -98,8 +98,7 @@ fn in_the_subject() -> Window {
     h
 }
 
-/// Tab from the Subject goes straight into the body (there is no Bcc link: Cc and Bcc are
-/// switched in Options › Show Fields); the Tab that arrives there types no tab.
+/// Tab from the subject enters the body without stopping on the format controls or typing a tab.
 #[test]
 fn tab_from_the_subject_enters_the_body_without_a_tab() {
     let mut h = in_the_subject();
@@ -107,6 +106,23 @@ fn tab_from_the_subject_enters_the_body_without_a_tab() {
     key(&mut h, Key::Tab);
     assert!(editor::has_focus(&h.ctx), "the keyboard is in the body");
     assert_eq!(plain(&h), "", "no tab typed");
+}
+
+#[test]
+fn compact_inline_controls_change_the_draft_in_place() {
+    use egui_kittest::kittest::Queryable as _;
+
+    let mut h = writing();
+    let bar = h.state().hit.rect("composeFormatBar", 0).expect("inline format controls");
+    let bold = h.get_all_by_label("Bold").map(|node| node.rect()).find(|rect| bar.contains(rect.center())).expect("inline Bold");
+    crate::people_view::testing::click(&mut h, bold.center(), egui::PointerButton::Primary, 1);
+    assert!(crate::ribbon::look_now(h.state()).bold);
+    for (name, field) in [("Cc", "cc"), ("Bcc", "bcc")] {
+        let link = h.get_by_role_and_label(egui::accesskit::Role::Button, name).rect();
+        crate::people_view::testing::click(&mut h, link.center(), egui::PointerButton::Primary, 1);
+        assert!(h.ctx.read_response(super::header_id(h.state().session.compose_id().unwrap(), field)).is_some());
+    }
+    assert!(h.state().ui.show_cc && h.state().ui.show_bcc);
 }
 
 pub(super) fn plain(h: &Window) -> String {
