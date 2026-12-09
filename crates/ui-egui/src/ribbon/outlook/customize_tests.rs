@@ -43,6 +43,11 @@ fn the_toolbar_accepts_add_reorder_remove_and_restores_the_saved_commands() {
     h.state_mut().execute("ui.dismissReminder", json!({"all":true})).unwrap();
     h.run_steps(3);
     edit(&mut h);
+    let options = rect(&h, "toolbarOptions", 0);
+    let footer = rect(&h, "toolbarDone", 0);
+    let viewport = h.ctx.content_rect();
+    assert!(options.right() <= viewport.right() && viewport.contains_rect(footer), "{options:?} {footer:?} in {viewport:?}");
+    assert!(rect(&h, "toolbarDrop", 0).bottom() <= options.top());
     let reply = rect(&h, "toolbarOption", hit_id("mail.reply")).center();
     let delete = rect(&h, "toolbarCurrent", hit_id("mail.delete"));
     drag(&mut h, reply, pos2(delete.left() + 2.0, delete.center().y));

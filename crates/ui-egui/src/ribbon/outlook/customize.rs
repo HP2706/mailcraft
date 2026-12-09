@@ -54,7 +54,11 @@ fn tile(app: &mut MailApp, ui: &mut Ui, item: &Item, selected: bool) -> Rect {
     let name = item.name();
     let width = crate::theme::text_width(ui.painter(), &name, &regular(13.0), 0.0, t.text) + 42.0;
     let id = ui.scope_id().with(("toolbar-choice", item.key));
-    let row = ui.dnd_drag_source(id, ToolbarDrag(item.key), |ui| {
+    // Reserving the chip directly in the wrapping parent lets it start a new line.
+    // The DnD helper creates its own scope, whose width isn't known to its parent beforehand.
+    let (slot, _) = ui.allocate_exact_size(vec2(width, 32.0), Sense::hover());
+    let mut tile_ui = ui.new_child(egui::UiBuilder::new().id_salt(id).max_rect(slot).layout(egui::Layout::top_down(egui::Align::Min)));
+    let row = tile_ui.dnd_drag_source(id, ToolbarDrag(item.key), |ui| {
         let (rect, _) = ui.allocate_exact_size(vec2(width, 32.0), Sense::hover());
         let wiggle = if selected && crate::motion::fade(ui, 1.0) > 0.0 && !egui::DragAndDrop::has_any_payload(ui.ctx()) {
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(45));
@@ -87,7 +91,8 @@ pub(super) fn editor(app: &mut MailApp, parent: &Ui, bar: Rect) {
     let area = egui::Modal::default_area(id).anchor(Align2::LEFT_TOP, offset);
     let mut done = false;
     let modal = egui::Modal::new(id).area(area).frame(egui::Frame::popup(parent.style()).fill(t.surface).inner_margin(10)).show(ctx, |ui| {
-        ui.set_width((bar.width() - 20.0).max(64.0));
+        let editor_width = (bar.width() - 20.0).max(64.0);
+        ui.set_width(editor_width);
         let drag = egui::DragAndDrop::payload::<ToolbarDrag>(ctx);
         let mut slots = Vec::new();
         let scroll = egui::ScrollArea::horizontal().id_salt("toolbar-edit-row").auto_shrink([false, true]).show(ui, |ui| {
@@ -100,7 +105,7 @@ pub(super) fn editor(app: &mut MailApp, parent: &Ui, bar: Rect) {
                 }
             });
         });
-        let band = scroll.inner_rect;
+        let band = Rect::from_min_size(scroll.inner_rect.min, vec2(scroll.inner_rect.width().min(editor_width), 34.0));
         app.hit.add("toolbarDrop", 0, band);
         let pointer = ctx.pointer_interact_pos();
         if let (Some(drag), Some(pos)) = (&drag, pointer.filter(|p| band.contains(*p))) {
@@ -128,6 +133,7 @@ pub(super) fn editor(app: &mut MailApp, parent: &Ui, bar: Rect) {
                     .id_salt("toolbar-edit-options")
                     .max_height((ctx.content_rect().height() - 190.0).clamp(60.0, 280.0))
                     .show(ui, |ui| {
+                        ui.set_width(ui.available_width().min(editor_width));
                         ui.horizontal_wrapped(|ui| {
                             for (item, _) in &choices {
                                 if !draft.contains(&item.key) {
@@ -148,7 +154,7 @@ pub(super) fn editor(app: &mut MailApp, parent: &Ui, bar: Rect) {
             draft.retain(|k| *k != drag.0);
         }
         ui.separator();
-        let (footer, _) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::hover());
+        let (footer, _) = ui.allocate_exact_size(vec2(editor_width, 30.0), Sense::hover());
         let restore_width = crate::theme::text_width(ui.painter(), tl!("Restore Defaults"), &regular(13.0), 0.0, t.text) + 20.0;
         let rtl = crate::rtl::is_rtl();
         let action_rect = |leading: bool, width: f32| {
