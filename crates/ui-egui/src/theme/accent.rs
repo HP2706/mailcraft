@@ -368,6 +368,7 @@ impl Tokens {
         let (select, focus, band_a, band_b) = if self.dark { (0.45, 0.5, 0.35, 0.28) } else { (0.30, 0.5, 0.16, 0.16) };
         self.accent = ink.accent;
         self.accent_text = ink.text;
+        self.rail_ink = ink.text;
         self.on_accent = ink.on_accent;
         self.accent_soft = ink.soft;
         self.accent_soft_text = ink.soft_text;

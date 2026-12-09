@@ -558,6 +558,7 @@ fn message() -> impl Strategy<Value = Message> {
             follow_up: None,
             synced: Some(mailcraft_model::sync::RemoteFlags { uid: 11, read: true, ..Default::default() }),
             not_downloaded: 62_914_560,
+            inference_classification: Some(mailcraft_model::InboxClass::Other),
             gmail_category: Some(mailcraft_model::GmailCategory::Social),
             gmail_synced: Some(mailcraft_model::GmailCategory::Updates),
             gmail_refusals: 0,

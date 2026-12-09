@@ -161,6 +161,9 @@ pub struct Tokens {
     pub tab_strip: Color32,
     /// The module bar (Mail, Calendar, People, Tasks) down the left edge.
     pub nav: Color32,
+    pub rail_selection: Color32,
+    pub rail_outline: Color32,
+    pub rail_ink: Color32,
     /// Behind the panes.
     pub canvas: Color32,
     /// The folder pane and other side panes.
@@ -320,6 +323,9 @@ impl Tokens {
             ribbon: Color32::WHITE,
             tab_strip: window,
             nav: window,
+            rail_selection: soft,
+            rail_outline: border,
+            rail_ink: accent,
             canvas: window,
             panel,
             surface,
@@ -427,6 +433,9 @@ impl Tokens {
             ribbon,
             tab_strip: window,
             nav: window,
+            rail_selection: soft,
+            rail_outline: border,
+            rail_ink: accent,
             canvas: window,
             panel,
             surface,
@@ -689,6 +698,8 @@ impl ThemeChoice {
             t.tab_strip = t.canvas;
             t.status_bar = t.canvas;
             t.nav = c(0x24, 0x1f, 0x19);
+            t.rail_selection = c(0x22, 0x20, 0x1f);
+            t.rail_outline = c(0x47, 0x3c, 0x2f);
             t.surface = Color32::from_gray(0x1f);
             t.input = Color32::from_gray(0x2b);
             t.menu = Color32::from_gray(0x2b);
@@ -697,6 +708,7 @@ impl ThemeChoice {
             t.pane_rule = false;
             if self.accent == Accent::Blue {
                 t.accent_soft = c(0x13, 0x2b, 0x45);
+                t.rail_ink = c(0x3a, 0x84, 0xe9);
             }
         }
         match self.appearance {

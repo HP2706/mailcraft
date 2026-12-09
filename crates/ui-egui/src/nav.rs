@@ -75,11 +75,14 @@ pub fn module_bar(app: &mut MailApp, ui: &mut Ui) {
     let frame = egui::Frame::NONE.fill(if outlook { t.canvas } else { t.nav });
     egui::Panel::left("modules").exact_size(width).resizable(false).show_separator_line(false).frame(frame).show(ui, |ui| {
         if outlook {
-            let rail = ui.max_rect().shrink2(vec2(5.0, 6.0));
-            ui.painter().rect_filled(rail, 22.0, t.nav);
-            ui.add_space(6.0);
+            let bounds = ui.max_rect();
+            let rail = Rect::from_min_max(bounds.min + vec2(5.0, 5.0), bounds.max - vec2(3.0, 5.0));
+            ui.painter().rect(rail, 24.0, t.nav, Stroke::new(1.0, t.rail_outline), egui::StrokeKind::Inside);
+            ui.spacing_mut().item_spacing.y = 0.0;
+            ui.add_space(7.0);
             let (r, response) = ui.allocate_exact_size(vec2(width, 44.0), Sense::click());
-            let center = r.center();
+            let center = r.center() + vec2(1.0, 0.0);
+            ui.painter().circle_filled(center, 20.0, t.rail_selection);
             ui.painter().circle_stroke(center, 16.0, Stroke::new(1.0, t.border_strong));
             icons::paint(ui.painter(), Rect::from_center_size(center, vec2(17.0, 17.0)), "plus", t.icon, t.icon);
             let name = tl!("Add Account");
@@ -88,7 +91,7 @@ pub fn module_bar(app: &mut MailApp, ui: &mut Ui) {
             if response.on_hover_text(name).clicked() {
                 let _ = app.run("ui.dialog", json!({"name":"account"}));
             }
-            ui.add_space(12.0);
+            ui.add_space(10.0);
         }
         ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
         for (n, (m, icon, id)) in module_buttons().into_iter().enumerate() {
@@ -104,7 +107,10 @@ pub fn module_bar(app: &mut MailApp, ui: &mut Ui) {
                 ui.painter().rect_filled(r.shrink(6.0), 4.0, t.hover);
                 ui.painter().rect_stroke(r.shrink(6.0), 4.0, Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
             }
-            if active && !outlook {
+            let center = r.center() + if outlook { vec2(1.0, 0.0) } else { egui::Vec2::ZERO };
+            if active && outlook && !dragged_over {
+                ui.painter().circle_filled(center, 18.0, t.rail_selection);
+            } else if active && !outlook {
                 // The module in view: a bar at the window's edge, and its icon in the accent.
                 let bar = Rect::from_min_size(pos2(r.min.x + 6.0, r.center().y - 16.0), vec2(2.0, 32.0));
                 ui.painter().rect_filled(bar, 1.0, t.accent);
@@ -112,8 +118,14 @@ pub fn module_bar(app: &mut MailApp, ui: &mut Ui) {
                 ui.painter().rect_filled(r.shrink(6.0), 4.0, if resp.is_pointer_button_down_on() { t.pressed } else { t.hover });
             }
             // One colour: the icons of the bar are line drawings, lit when theirs is the module in view.
-            let ink = if active { t.accent_text } else { t.icon };
-            icons::paint(ui.painter(), Rect::from_center_size(r.center(), vec2(24.0, 24.0)), icon, ink, ink);
+            let ink = match (active, outlook) {
+                (true, true) => t.rail_ink,
+                (true, false) => t.accent_text,
+                _ => t.icon,
+            };
+            let size = if outlook { 20.0 } else { 24.0 };
+            let icon = if outlook && active && m == Module::Mail { "mailSelected" } else { icon };
+            icons::paint(ui.painter(), Rect::from_center_size(center, vec2(size, size)), icon, ink, ink);
             resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!(m.label())));
             let sc = crate::widgets::shortcut_text(app, id);
             if takes && let Some(drag) = resp.dnd_release_payload::<crate::mail_view::MessageDrag>() {

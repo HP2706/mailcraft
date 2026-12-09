@@ -477,6 +477,10 @@ pub fn paint(p: &Painter, r: Rect, name: &str, c: Color32, accent: Color32) {
     let quiet = c.linear_multiply(0.7);
     match name {
         // Mail
+        "mailSelected" => {
+            pen.frect_r(2.0, 4.0, 18.0, 16.0, 2.0, c);
+            pen.flap(2.0, 4.0, 18.0, 16.0, t.rail_selection);
+        }
         "mail" | "email" => pen.envelope(2.5, 4.5, 17.5, 15.5, c),
         "unread" | "markUnread" => {
             pen.cut_box(2.5, 4.5, 17.5, 15.5, c);
@@ -1359,6 +1363,7 @@ pub const NAMES: &[&str] = &[
     "paste",
     "mail",
     "email",
+    "mailSelected",
     "unread",
     "markUnread",
     "new",
