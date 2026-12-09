@@ -527,6 +527,8 @@ fn typing_after_a_search_goes_on_at_the_end() {
 #[test]
 fn saving_the_search_puts_it_above_the_favorite_folders() {
     let mut w = window();
+    w.state_mut().execute("ui.ribbonMode", json!({"value": "simplified"})).unwrap();
+    w.run_steps(3);
     set_search(&mut w, "from:ada");
     open(&mut w);
     panel(&mut w).scope = Scope::Everywhere;
@@ -573,12 +575,16 @@ fn saving_the_search_puts_it_above_the_favorite_folders() {
     let shot = w.render().expect("the frame");
     let pixel = |x: f32, y: f32| *shot.get_pixel(x.round() as u32, y.round() as u32);
     let cool = |p: image::Rgba<u8>| u16::from(p[2]) > u16::from(p[0]) + 12;
-    let bar = |p: image::Rgba<u8>| u16::from(p[2]) > u16::from(p[0]) + 80;
     assert!(cool(pixel(fav.min.x + 70.0, fav.center().y)), "the saved search is the row that is on");
-    assert!(bar(pixel(fav.min.x + 7.5, fav.center().y)), "the saved search has the mark");
-    assert!(!bar(pixel(fav.min.x + 7.5, fav.max.y + 12.0)), "the favorite folder row is not marked as well");
+    let fill = crate::theme::Tokens::get(&w.ctx).accent_soft;
+    let marked = |y| {
+        let p = pixel(fav.max.x - 42.0, y);
+        p[0].abs_diff(fill.r()) <= 2 && p[1].abs_diff(fill.g()) <= 2 && p[2].abs_diff(fill.b()) <= 2
+    };
+    assert!(marked(fav.center().y), "the saved search has the selected background");
+    assert!(!marked(fav.max.y + 12.0), "the favorite folder row is not marked as well");
     let lower = ((fav.max.y + 48.0) as u32)..((fav.max.y + 220.0) as u32);
-    assert!(lower.into_iter().any(|y| bar(pixel(fav.min.x + 7.5, y as f32))), "the folder in its account's list stays marked");
+    assert!(lower.into_iter().any(|y| marked(y as f32)), "the folder in its account's list stays marked");
 }
 
 #[test]

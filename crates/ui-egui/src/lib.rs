@@ -1185,6 +1185,8 @@ pub struct UiState {
     pub sync_panel_height: f32,
     /// Folders shown collapsed in the folder pane.
     pub collapsed_folders: Vec<Id>,
+    /// Saved Searches is folded in the compact folder pane on first use.
+    pub saved_searches_open: bool,
     /// Mailbox files opened lately, most recent first.
     pub recent: Vec<String>,
     /// The application (client) id Microsoft knows this installation by, for accounts that sign
@@ -1315,6 +1317,7 @@ impl Default for UiState {
             sync_panel_width: sync_panel::WIDTH,
             sync_panel_height: 0.0,
             collapsed_folders: Vec::new(),
+            saved_searches_open: false,
             recent: Vec::new(),
             microsoft_client_id: String::new(),
             google_client_id: String::new(),
@@ -3911,6 +3914,10 @@ impl MailApp {
             }
             "ui.toggleFolder" => {
                 let Some(id) = p.get("id").and_then(Value::as_u64) else { return Some(Err("missing `id`".into())) };
+                if id == nav::SAVED_SEARCHES {
+                    self.ui.saved_searches_open = !self.ui.saved_searches_open;
+                    return Some(Ok(json!({"collapsed": !self.ui.saved_searches_open})));
+                }
                 match self.ui.collapsed_folders.iter().position(|x| *x == id) {
                     Some(i) => {
                         self.ui.collapsed_folders.remove(i);

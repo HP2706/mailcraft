@@ -2597,6 +2597,9 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
                 match app.execute("search.favorite", json!({"name": name, "query": query, "scope": scope})) {
                     Ok(saved) => {
                         close = true;
+                        if app.ui.ribbon_mode == crate::ribbon::Mode::Outlook {
+                            app.ui.saved_searches_open = true;
+                        }
                         // The filters were held to come back if the name was cancelled. A save
                         // drops them and runs the search, so the list shows what was kept.
                         // The command may have shortened the query; run that, not a longer copy.

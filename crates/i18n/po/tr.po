@@ -1157,7 +1157,7 @@ msgstr ""
 "Ekle"
 
 #. command label, interface
-#: crates/engine/src/cmd/account.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/backstage.rs
+#: crates/engine/src/cmd/account.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/nav.rs
 #, fuzzy
 msgid "Add Account"
 msgstr "Hesap Ekle"
@@ -1621,7 +1621,7 @@ msgid "All accounts"
 msgstr "Tüm hesaplar"
 
 #. android, interface, what a command says
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarSpeech.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarWeek.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/engine/src/cmd/calendar/share.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/printing.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarSpeech.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarWeek.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/engine/src/cmd/calendar/share.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/my_day.rs crates/ui-egui/src/printing.rs
 #, fuzzy
 msgid "All day"
 msgstr "Tüm gün"
@@ -2889,7 +2889,7 @@ msgid "Basic Text"
 msgstr "Temel Metin"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/ui-egui/src/compose.rs crates/ui-egui/src/ribbon.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/ui-egui/src/compose.rs crates/ui-egui/src/compose/inline_tools.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Bcc"
 msgstr "Gizli"
@@ -3499,7 +3499,7 @@ msgid "Category Changes to Send"
 msgstr "Gönderilecek Kategori Değişiklikleri"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MessageHeader.kt crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/ribbon.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MessageHeader.kt crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/compose/inline_tools.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Cc"
 msgstr "Bilgi"
@@ -3914,6 +3914,11 @@ msgid "Choose a category"
 msgstr "Bir kategori seçin"
 
 #. interface
+#: crates/ui-egui/src/my_day.rs
+msgid "Choose a date"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Choose a date…"
@@ -4130,7 +4135,7 @@ msgid "Clock"
 msgstr "Saat"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
 #, fuzzy
 msgid "Close"
 msgstr "Kapat"
@@ -4153,11 +4158,21 @@ msgstr "MailCraft'ı kapatıp yeni sürümü kurun ve yeniden başlatın. Aksi h
 msgid "Close Message"
 msgstr "İletiyi Kapat"
 
+#. interface
+#: crates/ui-egui/src/my_day.rs
+msgid "Close My Day"
+msgstr ""
+
 #. command label
 #: crates/engine/src/cmd/view.rs
 #, fuzzy
 msgid "Close Search"
 msgstr "Aramayı Kapat"
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Close Settings"
+msgstr ""
 
 #. command label
 #: crates/engine/src/cmd/signature.rs
@@ -4243,8 +4258,8 @@ msgstr "Konuşmayı Daralt"
 msgid "Collapse This Group"
 msgstr "Bu Grubu Daralt"
 
-#. command label
-#: crates/ui-egui/src/lib.rs
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon/outlook.rs
 #, fuzzy
 msgid "Collapse the Ribbon"
 msgstr "Şeridi Daralt"
@@ -4278,6 +4293,11 @@ msgstr "İletişim"
 #, fuzzy
 msgid "Compact"
 msgstr "Kompakt"
+
+#. name
+#: crates/ui-egui/src/ribbon.rs
+msgid "Compact Toolbar"
+msgstr ""
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonEditor.kt crates/ui-egui/src/forms.rs crates/ui-egui/src/merge_contacts.rs
@@ -6758,7 +6778,7 @@ msgid "Fewer than two of these contacts are still here, so there is nothing to m
 msgstr "Bu kişilerden ikiden azı hâlâ burada, dolayısıyla birleştirilecek bir şey yok."
 
 #. command label, interface, name, ribbon location
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/auto_replies.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/dav_account.rs crates/engine/src/cmd/device_limits.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/graph_switch.rs crates/engine/src/cmd/help.rs crates/engine/src/cmd/keys.rs crates/engine/src/cmd/offline.rs crates/engine/src/cmd/senders.rs crates/engine/src/cmd/shared.rs crates/engine/src/cmd/signature.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/tasks_remote.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/signatures.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/auto_replies.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/dav_account.rs crates/engine/src/cmd/device_limits.rs crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/graph_switch.rs crates/engine/src/cmd/help.rs crates/engine/src/cmd/keys.rs crates/engine/src/cmd/offline.rs crates/engine/src/cmd/senders.rs crates/engine/src/cmd/shared.rs crates/engine/src/cmd/signature.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/tasks_remote.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon/outlook.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "File"
 msgstr "Dosya"
@@ -6982,6 +7002,11 @@ msgstr "İletiyi bayrakla ve bana hatırlat:"
 #, fuzzy
 msgid "Flagged"
 msgstr "Bayraklı"
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+msgid "Focused"
+msgstr ""
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsScreen.kt
@@ -8721,6 +8746,11 @@ msgstr "{place} içinde"
 msgid "Inbox"
 msgstr "Gelen Kutusu"
 
+#. command label
+#: crates/engine/src/cmd/view.rs
+msgid "Inbox Tab"
+msgstr ""
+
 #. ribbon, ribbon location
 #: crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/format.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -9268,6 +9298,11 @@ msgstr "Gereksiz E-posta Seçenekleri…"
 #, fuzzy
 msgid "Junk Email"
 msgstr "Gereksiz E-posta"
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Junk Email Options"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -10555,8 +10590,13 @@ msgstr "Özgün iletiyi metninizin bir parçası hâline getirir; böylece herha
 msgid "Manage Calendars"
 msgstr "Takvimleri Yönet"
 
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Manage Categories"
+msgstr ""
+
 #. command label, interface
-#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/backstage.rs
+#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/backstage/settings.rs
 #, fuzzy
 msgid "Manage Rules"
 msgstr "Kuralları Yönet"
@@ -11216,7 +11256,7 @@ msgid "More calendar items remain in this view"
 msgstr "Bu görünümde daha fazla takvim öğesi var"
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
+#: crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/ribbon/outlook.rs
 #, fuzzy
 msgid "More commands"
 msgstr "Diğer komutlar"
@@ -11521,6 +11561,11 @@ msgstr "Mozilla'nın ISS veritabanı {domain} etki alanının posta sunucusu ola
 msgid "My Calendars"
 msgstr "Takvimlerim"
 
+#. command label, interface
+#: crates/ui-egui/src/chrome/outlook.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/my_day.rs crates/ui-egui/src/ribbon/outlook.rs
+msgid "My Day"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/tasks_view.rs
 #, fuzzy
@@ -11800,7 +11845,7 @@ msgid "New All Day Event"
 msgstr "Yeni Tüm Gün Etkinliği"
 
 #. command label, interface
-#: crates/engine/src/cmd/calendar.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/forms.rs
+#: crates/engine/src/cmd/calendar.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/my_day.rs
 #, fuzzy
 msgid "New Appointment"
 msgstr "Yeni Randevu"
@@ -11970,6 +12015,11 @@ msgstr ""
 #, fuzzy
 msgid "Next 7 Days"
 msgstr "Sonraki 7 Gün"
+
+#. interface
+#: crates/ui-egui/src/my_day.rs
+msgid "Next Day"
+msgstr ""
 
 #. command label
 #: crates/engine/src/cmd/mail.rs
@@ -12289,8 +12339,8 @@ msgstr "Bitiş tarihi yok"
 msgid "No entries yet"
 msgstr "Henüz kayıt yok"
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarSpeech.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarSpeech.kt crates/ui-egui/src/my_day.rs
 #, fuzzy
 msgid "No events"
 msgstr "Etkinlik yok"
@@ -12336,6 +12386,11 @@ msgstr "Açılmakta olan posta kutusu yok"
 #, fuzzy
 msgid "No mailbox or existing credentials were changed. Try again, or return to account settings and choose another sign-in method."
 msgstr "Hiçbir posta kutusu veya mevcut kimlik bilgisi değiştirilmedi. Tekrar deneyin veya hesap ayarlarına dönüp başka bir oturum açma yöntemi seçin."
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "No matching settings"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/reading/select.rs
@@ -12438,6 +12493,11 @@ msgstr "{scope} içinde sonuç yok"
 #, fuzzy
 msgid "No rules yet. A rule files, flags or deletes mail as it arrives."
 msgstr "Henüz kural yok. Kurallar, gelen postaları klasörlere ayırır, bayraklar veya siler."
+
+#. interface
+#: crates/ui-egui/src/nav.rs
+msgid "No saved searches"
+msgstr ""
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesSettings.kt crates/ui-egui/src/reading/remote.rs
@@ -13988,7 +14048,7 @@ msgid "Original message"
 msgstr "Özgün ileti"
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/security.rs
+#: crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "Other"
 msgstr "Diğer"
@@ -14661,6 +14721,11 @@ msgstr "İleti listesindeki önizleme satırları"
 msgid "Previous"
 msgstr "Önceki"
 
+#. interface
+#: crates/ui-egui/src/my_day.rs
+msgid "Previous Day"
+msgstr ""
+
 #. command label
 #: crates/engine/src/cmd/mail.rs
 #, fuzzy
@@ -15181,8 +15246,8 @@ msgstr "Yineleme"
 msgid "Red category"
 msgstr "Kırmızı kategori"
 
-#. command label, name
-#: crates/engine/src/cmd/edit.rs crates/ui-egui/src/menubar.rs
+#. command label, interface, name
+#: crates/engine/src/cmd/edit.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon/outlook.rs
 #, fuzzy
 msgid "Redo"
 msgstr "Yinele"
@@ -15272,7 +15337,7 @@ msgid "Reminder for new appointments"
 msgstr "Yeni randevular için anımsatıcı"
 
 #. android, interface, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ChannelSpec.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailNotices.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt crates/engine/src/cmd/followup.rs crates/ui-egui/src/alerts.rs crates/ui-egui/src/lib.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ChannelSpec.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailNotices.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt crates/engine/src/cmd/followup.rs crates/ui-egui/src/alerts.rs crates/ui-egui/src/chrome/outlook.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Reminders"
 msgstr "Anımsatıcılar"
@@ -16007,7 +16072,7 @@ msgstr ""
 "Düzeni"
 
 #. command label, interface, ribbon
-#: crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon.rs
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/ribbon/outlook.rs
 #, fuzzy
 msgid "Ribbon Layout"
 msgstr "Şerit Düzeni"
@@ -16424,6 +16489,11 @@ msgstr "Bilgisayara Kaydet"
 msgid "Save to Files"
 msgstr "Dosyalara Kaydet"
 
+#. interface
+#: crates/ui-egui/src/nav.rs
+msgid "Saved Searches"
+msgstr ""
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -16605,7 +16675,7 @@ msgid "Scripts and agents"
 msgstr "Betikler ve aracılar"
 
 #. command label, interface, ribbon, ribbon location
-#: crates/engine/src/cmd/search_server.rs crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/search_server.rs crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/chrome.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Search"
 msgstr "Ara"
@@ -16667,7 +16737,7 @@ msgid "Search by subject or sender"
 msgstr "Konuya veya gönderene göre ara"
 
 #. interface
-#: crates/ui-egui/src/ribbon.rs
+#: crates/ui-egui/src/ribbon.rs crates/ui-egui/src/ribbon/outlook.rs
 #, fuzzy
 msgid "Search commands"
 msgstr "Komutlarda ara"
@@ -17507,7 +17577,7 @@ msgid "Setting up the account stopped unexpectedly"
 msgstr "Hesap kurulumu beklenmedik şekilde durdu"
 
 #. android, interface, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AppDrawer.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsScreen.kt crates/engine/src/cmd/signing.rs crates/ui-egui/src/backstage.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AppDrawer.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsScreen.kt crates/engine/src/cmd/signing.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/backstage/settings.rs crates/ui-egui/src/ribbon/outlook.rs
 #, fuzzy
 msgid "Settings"
 msgstr "Ayarlar"
@@ -17660,6 +17730,11 @@ msgstr ""
 "Eğitimi\n"
 "Göster"
 
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Show All"
+msgstr ""
+
 #. command label, interface, ribbon
 #: crates/engine/src/cmd/calendar.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -17725,6 +17800,11 @@ msgstr "MailCraft'ı Göster"
 #, fuzzy
 msgid "Show Message"
 msgstr "İletiyi Göster"
+
+#. interface
+#: crates/ui-egui/src/backstage/settings.rs
+msgid "Show My Day"
+msgstr ""
 
 #. command label, interface
 #: crates/engine/src/cmd/ews_mail.rs crates/ui-egui/src/nav.rs
@@ -18251,7 +18331,7 @@ msgid "Sign-in cancelled"
 msgstr "Oturum açma iptal edildi"
 
 #. android, command label, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt crates/engine/src/cmd/compose.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signature_files.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt crates/engine/src/cmd/compose.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "Signature"
 msgstr "İmza"
@@ -23118,8 +23198,8 @@ msgstr ""
 "Zaman\n"
 "Ölçeği"
 
-#. command label, ribbon
-#: crates/engine/src/cmd/calendar_extra.rs crates/ui-egui/src/ribbon.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/calendar_extra.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Time Scale"
 msgstr "Zaman Ölçeği"
@@ -23359,6 +23439,11 @@ msgid "Too many windows are open: close one first"
 msgstr "Çok fazla pencere açık: Önce birini kapatın"
 
 #. interface
+#: crates/ui-egui/src/ribbon/outlook.rs
+msgid "Toolbar options"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Top Level"
@@ -23557,7 +23642,7 @@ msgid "Underline"
 msgstr "Altı Çizili"
 
 #. android, command label, interface, name
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/engine/src/cmd/edit.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/send_later.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/engine/src/cmd/edit.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon/outlook.rs crates/ui-egui/src/send_later.rs
 #, fuzzy
 msgid "Undo"
 msgstr "Geri Al"
@@ -23982,8 +24067,8 @@ msgstr "{version} sürümü bir güvenlik sorununu gideriyor ve hazır:"
 msgid "Version {version} is ready:"
 msgstr "{version} sürümü hazır:"
 
-#. android, name, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs
+#. android, interface, name, ribbon location
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs
 #, fuzzy
 msgid "View"
 msgstr "Görünüm"
@@ -24272,8 +24357,8 @@ msgid ""
 "New"
 msgstr "Yenilikler"
 
-#. command label
-#: crates/engine/src/cmd/help.rs
+#. command label, interface
+#: crates/engine/src/cmd/help.rs crates/ui-egui/src/chrome/outlook.rs
 #, fuzzy
 msgid "What's New"
 msgstr "Yenilikler"

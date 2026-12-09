@@ -126,9 +126,25 @@ report() {
     return "$failed"
 }
 
+# A complete capture and a successful comparison can still produce different pixels.
+exact() {
+    local report_dir=$1 state=${2:-}
+    local expected
+    expected=$(inventory | jq -ce --arg id "$state" '[.[] | select($id == "" or .id == $id) | .id] | select(length > 0)') || die "Unknown comparison state: $state"
+    jq -e --argjson expected "$expected" '
+        .states as $states |
+        [$expected[] as $id | ([$states[] | select(.id == $id)]) as $rows |
+            select(($rows|length) != 1 or $rows[0].state_check != "passed" or
+                   $rows[0].visual != "compared" or $rows[0].pixels.identical_rgb != true) |
+            {id:$id, state:$rows[0].state_check, visual:$rows[0].visual, identical_rgb:$rows[0].pixels.identical_rgb}
+        ] | {required:($expected|length), unmatched:.} | ., (.unmatched|length==0)
+    ' "$report_dir/report.json"
+}
+
 case ${1:-} in
     list) inventory ;;
     capture) [[ $# -ge 3 && $# -le 4 ]] || die "capture UI_SHOT NEW_DIR [STATE]"; capture "${@:2}" ;;
     report) [[ $# == 4 ]] || die "report CAPTURES LOCAL_REFERENCE_DIR NEW_REPORT_DIR"; report "${@:2}" ;;
-    *) die "Use list, capture UI_SHOT NEW_DIR [STATE], or report CAPTURES LOCAL_REFERENCE_DIR NEW_REPORT_DIR" ;;
+    exact) [[ $# == 2 || $# == 3 ]] || die "Usage: exact REPORT_DIR [STATE]"; exact "${@:2}" ;;
+    *) die "Use list, capture UI_SHOT NEW_DIR [STATE], report CAPTURES LOCAL_REFERENCE_DIR NEW_REPORT_DIR, or exact REPORT_DIR [STATE]" ;;
 esac

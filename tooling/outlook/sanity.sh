@@ -20,9 +20,12 @@ echo '{"inbox":{"provenance":"Fabricated self-test","build":"16.115.26111533","t
 compare() { "$here/check.sh" report "$scratch/captures" "$scratch/refs" "$scratch/$1" >/dev/null; }
 compare same
 jq -e '.state_verified==1 and .paired==1 and .identical_rgb==1' "$scratch/same/report.json" >/dev/null
+"$here/check.sh" exact "$scratch/same" inbox >/dev/null
+if "$here/check.sh" exact "$scratch/same" >/dev/null; then echo "Incomplete inventory passed as exact" >&2; exit 1; fi
 ffmpeg -v error -y -threads 1 -filter_threads 1 -f lavfi -i color=white:s=3024x1898 -frames:v 1 -threads 1 "$scratch/refs/inbox.png"
 compare different
 jq -e '.paired==1 and .identical_rgb==0 and (.states[]|select(.id=="inbox")|.pixels.psnr_db < 1)' "$scratch/different/report.json" >/dev/null
+if "$here/check.sh" exact "$scratch/different" inbox >/dev/null; then echo "Different pixels passed as exact" >&2; exit 1; fi
 mv "$scratch/refs/references.json" "$scratch/refs/unused.json"
 compare missing
 jq -e '.paired==0 and .state_verified==1' "$scratch/missing/report.json" >/dev/null

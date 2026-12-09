@@ -307,6 +307,37 @@ fn headings_fold_and_the_settings_remember() {
     assert!(harness.state().ui.collapsed_folders.is_empty());
 }
 
+#[test]
+fn compact_saved_searches_reopens_the_saved_query_and_keeps_its_disclosure() {
+    let mut w = window();
+    let heading = |w: &egui_kittest::Harness<'static, MailApp>| w.state().hit.rect("folderHeading", SAVED_SEARCHES).unwrap();
+    let section = heading(&w);
+    let account = w.state().session.mailbox.accounts[0].id;
+    assert!(section.top() > w.state().hit.rect("folderHeading", account).unwrap().bottom());
+    assert!(!w.state().ui.saved_searches_open);
+    click(&mut w, section.center());
+    assert!(w.query_by_label(tl!("No saved searches")).is_some());
+
+    let saved = w.state_mut().execute("search.favorite", json!({"name":"From Ada","query":"from:ada","scope":"everywhere"})).unwrap();
+    let id = saved["id"].as_u64().unwrap();
+    w.run_steps(3);
+    let row = w.state().hit.rect("searchFavorite", id).expect("a saved query below its section");
+    assert!(row.top() >= section.bottom() - 0.5);
+    click(&mut w, row.center());
+    assert_eq!(w.state().session.view.search, "from:ada");
+    assert_eq!(w.state().session.view.scope, mailcraft_engine::Scope::Everywhere);
+
+    let reopened = w.state().prefs();
+    let mut again = window();
+    again.state_mut().apply_prefs(reopened);
+    again.run_steps(3);
+    assert!(again.query_by_label(tl!("No saved searches")).is_some());
+    let section = heading(&w);
+    click(&mut w, section.center());
+    assert!(w.state().hit.rect("searchFavorite", id).is_none());
+    assert_eq!(w.state().session.mailbox.search_favorites[0].id, id);
+}
+
 /// The button at the top of the pane puts it away; a narrow strip stays, with the button that
 /// brings it back.
 #[test]

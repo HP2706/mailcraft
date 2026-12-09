@@ -55,6 +55,8 @@ const STRIP_W: f32 = 30.0;
 const FAVORITES: Id = 0;
 /// The id the All Accounts heading (#625) is folded under, past any account's or folder's.
 pub(crate) const ALL_ACCOUNTS: Id = Id::MAX;
+/// A section key above the mailbox ID range, exactly representable in control-channel JSON.
+pub(crate) const SAVED_SEARCHES: Id = 1 << 54;
 /// The dot of an account's colour after its name in its heading (#893), and the room it takes there.
 const ACCOUNT_DOT_RADIUS: f32 = 4.5;
 const ACCOUNT_DOT_ROOM: f32 = 16.0;
@@ -467,11 +469,13 @@ fn heading(app: &mut MailApp, ui: &mut Ui, id: Id, name: &str, height: f32, text
     if movable {
         resp.dnd_set_drag_payload(AccountDrag(id));
     }
-    let open = !app.ui.collapsed_folders.contains(&id);
+    let open = if id == SAVED_SEARCHES { app.ui.saved_searches_open } else { !app.ui.collapsed_folders.contains(&id) };
     let y = r.min.y + text_y;
     chevron(ui.painter(), pos2(r.min.x + CHEVRON_X, y), HEADING_CHEVRON, open, if resp.hovered() { t.accent_text } else { t.text });
     // An account's colour (#893): a dot after its name, which leaves room for it.
-    let color = app.session.mailbox.account(id).and_then(|a| a.color).filter(|_| id != FAVORITES && id != ALL_ACCOUNTS);
+    let account = app.session.mailbox.account(id);
+    let is_account = account.is_some();
+    let color = account.and_then(|a| a.color);
     let room = if color.is_some() { ACCOUNT_DOT_ROOM } else { 0.0 };
     // Folded, the unread mail under it, on the line of the name; open, its rows show it (#1950).
     let count = if open { Count::Nothing } else { folded };
@@ -501,8 +505,7 @@ fn heading(app: &mut MailApp, ui: &mut Ui, id: Id, name: &str, height: f32, text
     if resp.clicked() {
         let _ = app.execute("ui.toggleFolder", json!({"id": id}));
     }
-    // An account's heading (not the Favorites' nor All Accounts').
-    if id != FAVORITES && id != ALL_ACCOUNTS {
+    if is_account {
         resp.context_menu(|ui| {
             ui.set_min_width(190.0);
             // The keyboard's and the menu's way of a drag (#702), for the accounts that drag.
@@ -904,7 +907,7 @@ fn saved_search_on(fav: &SearchFavorite, query: &str, scope: &str, folder: Id, e
     if exact { fav.folder == folder } else { fav.folder == 0 || fav.folder == folder }
 }
 
-/// A search saved from Advanced Search, at the top of Favorites. Clicking it runs that search.
+/// A search saved from Advanced Search. Clicking it runs that search in its saved scope.
 fn search_favorite_row(app: &mut MailApp, ui: &mut Ui, fav: &SearchFavorite, selected: bool) {
     let t = Tokens::get(ui.ctx());
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::hover());
@@ -1229,6 +1232,13 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
             let view_folder = app.session.view.folder;
             let exact = saved.iter().any(|fav| saved_search_exact(fav, &view_query, view_scope, view_folder));
             let search_on = saved.iter().any(|fav| saved_search_on(fav, &view_query, view_scope, view_folder, exact));
+            let saved_rows = |app: &mut MailApp, ui: &mut Ui| {
+                for fav in &saved {
+                    let on = saved_search_on(fav, &view_query, view_scope, view_folder, exact);
+                    search_favorite_row(app, ui, fav, on);
+                }
+            };
+            let separate_searches = app.ui.ribbon_mode == crate::ribbon::Mode::Outlook;
             let favorite_selected = !search_on && among_favorites && !(in_a_list && picked_in_list(ui));
             // The owner's own accounts are dragged up or down by their headings (#702), when there
             // are two at least; a shared mailbox goes with its account.
@@ -1270,13 +1280,14 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
                     }
                 }
             }
-            if (!favorites.is_empty() || !saved.is_empty() || note.is_some()) && head(app, ui, FAVORITES, tl!("Favorites"), Count::Nothing) {
+            if (!favorites.is_empty() || (!separate_searches && !saved.is_empty()) || note.is_some())
+                && head(app, ui, FAVORITES, tl!("Favorites"), Count::Nothing)
+            {
                 if let Some((account, note)) = &note {
                     favorites_note(app, ui, *account, note);
                 }
-                for fav in &saved {
-                    let on = saved_search_on(fav, &view_query, view_scope, view_folder, exact);
-                    search_favorite_row(app, ui, fav, on);
+                if !separate_searches {
+                    saved_rows(app, ui);
                 }
                 for f in &favorites {
                     folder_row(app, ui, f, 0, false, "fav", count(f), favorite_selected && f.id == current);
@@ -1332,6 +1343,16 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
             }
             let end = ui.cursor().min.y;
             account_drop(app, ui, &blocks, end);
+            if separate_searches && head(app, ui, SAVED_SEARCHES, tl!("Saved Searches"), Count::Nothing) {
+                if saved.is_empty() {
+                    ui.horizontal(|ui| {
+                        ui.add_space(NAME_LEFT);
+                        ui.label(egui::RichText::new(tl!("No saved searches")).color(t.text_dim).size(12.0));
+                    });
+                } else {
+                    saved_rows(app, ui);
+                }
+            }
             drag_edge_scroll(ui);
             ui.add_space(8.0);
         });

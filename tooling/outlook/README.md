@@ -34,6 +34,8 @@ A failed action, screenshot write, dimension check or comparison returns a faili
 jq -e '.states[] | select(.id == "inbox") | .state_check == "passed" and .visual == "compared"' /tmp/mailcraft-report/report.json
 ```
 
+For strict pixel verification, run `bash tooling/outlook/check.sh exact /tmp/mailcraft-report inbox`. Omit `inbox` to require every inventoried state. This command reports missing states, missing references and differing frames, and exits nonzero until every required state passes its behavior check and matches its reference in every RGB pixel. Seed the same synthetic messages on both sides when comparing mailbox content.
+
 Run `bash tooling/outlook/sanity.sh` to exercise identical pixels, a visible difference, a missing reference, a wrong-state transcript, changed message-body pixels and shifted search geometry with generated fixtures. These checks cover the comparison harness itself. Product evidence comes from captures of the actual MailCraft binary and verified Outlook reference frames.
 
 ## Native macOS window smoke check

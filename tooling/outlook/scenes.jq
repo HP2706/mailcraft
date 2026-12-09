@@ -52,6 +52,7 @@ def category_page($slug;$label):
  state("toolbar-overflow";"Open the toolbar overflow and inspect its menu";[tap("outlookToolbarMenu";0),landmark("Search commands")];".view.module == \"mail\""),
  state("folders-hidden";"Collapse the folder pane";[tap("folderPaneHide";0)];".view.folderPane == false"),
  state("folder-navigation";"Select the Archive folder and fold Favorites";[tap("folder";6),tap("folderHeading";0)];".view.folder == 6 and (.ui.collapsedFolders | index(0)!=null)"),
+ state("saved-searches";"Expand Saved Searches in the folder pane";[tap("folderHeading";18014398509481984),landmark("No saved searches")];".ui.savedSearchesOpen == true"),
  state("search-suggestions";"Inspect field suggestions while typing";[tap("searchBox";0),input("is:un"),landmark("unread")];".view.module == \"mail\""),
  state("my-day";"Open My Day from the window header";[tap("myDay";0)];"any(.items[]; .kind == \"myDayPane\")"),
  state("my-day-agenda";"Navigate forward and back in My Day and open a recurring event";[tap("myDay";0),tap("myDayDateNext";0),tap("myDayDatePrevious";0),tap("myDayEvent";series)];"any(.windows[];.kind==\"event\")"),
