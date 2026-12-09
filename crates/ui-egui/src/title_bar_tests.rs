@@ -80,6 +80,16 @@ fn outlook_toolbar_can_collapse_folders_and_compose_at_a_narrow_width() {
         assert!(h.state().hit.rect("ribbon", crate::ribbon::hit_id(key)).is_some(), "{key}");
     }
     assert!(h.state().hit.rect("outlookToolbarMenu", 0).is_some());
+    let draft = h.state().session.compose_id();
+    h.state_mut().execute("view.calendar", json!({})).unwrap();
+    h.run_steps(3);
+    assert_eq!(h.state().ui.tab, "Home");
+    assert!(h.state().hit.rect("calendarViewMenu", 0).is_some());
+    assert!(h.state().hit.rect("ribbon", crate::ribbon::hit_id("compose.send")).is_none());
+    h.state_mut().execute("view.mail", json!({})).unwrap();
+    h.run_steps(3);
+    assert_eq!(h.state().session.compose_id(), draft);
+    assert_eq!(h.state().ui.tab, "Message");
 }
 
 #[test]

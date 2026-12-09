@@ -3256,7 +3256,7 @@ impl MailApp {
             return r;
         }
         // (The main window's: the reading pane's message being written, #286.)
-        let composing = windows::compose_window::pane_compose(self).is_some();
+        let composing = windows::compose_window::pane_compose_visible(self);
         // An account that goes takes what was remembered for it along.
         let leaving = if id == "account.remove" {
             params.get("id").and_then(Value::as_u64).and_then(|a| self.session.mailbox.account(a)).cloned()
@@ -3442,8 +3442,8 @@ impl MailApp {
             self.reveal_selection = true;
             self.reveal_centered = true;
         }
-        // Starting to write brings up the Message tab; finishing goes back to Home.
-        if r.is_ok() && composing != windows::compose_window::pane_compose(self).is_some() {
+        // Show compose commands while the draft is visible, including when returning from Calendar.
+        if r.is_ok() && composing != windows::compose_window::pane_compose_visible(self) {
             self.ui.tab = if composing { "Home".into() } else { "Message".into() };
             self.ui.backstage = false;
         }

@@ -139,7 +139,7 @@ impl From<Mode> for String {
 /// its ribbon, [`show_window`]).
 pub fn tabs(app: &MailApp) -> Vec<&'static str> {
     let mut tabs = vec!["File", "Home", "Send / Receive", "Folder", "View", "Help"];
-    if crate::windows::compose_window::pane_compose(app).is_some() {
+    if crate::windows::compose_window::pane_compose_visible(app) {
         tabs.splice(1..1, ["Message", "Insert", "Options", "Format Text", "Review"]);
     }
     if crate::attachment_preview::pane_target(app).is_some() {

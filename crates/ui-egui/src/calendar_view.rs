@@ -8171,10 +8171,12 @@ mod tests {
         rig.frames(60);
         let block = rig.at("Design review");
         // A drag over the grid picks rows of that scale; a dragged event still goes by a quarter.
-        let from = pos2(block.center().x, block.min.y - 10.0 * row_h + 8.0);
+        let thursday = wednesday.add_days(1);
+        // Use the visible hour of the review, in the unoccupied neighbouring column.
+        let from = pos2(rig.day("allDay", thursday).unwrap().center().x, block.min.y + 8.0);
         rig.drag(from, from + vec2(0.0, 2.0 * row_h));
         rig.drop_at(from + vec2(0.0, 2.0 * row_h));
-        assert_eq!(rig.pick(), Some((at(wednesday, 8, 30), at(wednesday, 9, 15), false)));
+        assert_eq!(rig.pick(), Some((at(thursday, 11, 0), at(thursday, 11, 45), false)));
         rig.key(Key::Escape);
         let from = rig.at("Design review").center();
         rig.drag(from, from + vec2(0.0, row_h));
@@ -8185,7 +8187,11 @@ mod tests {
         rig.run("view.timeScale", json!({"minutes": 60}));
         let block = rig.at("Design review");
         assert!((block.height() - (row_h - 2.0)).abs() < 1.0, "{block:?}");
+        if mode == crate::ribbon::Mode::Outlook {
+            rig.mods = SHIFT;
+        }
         rig.click(pos2(block.center().x, block.max.y + 2.0 * row_h + 8.0), 1);
+        rig.mods = egui::Modifiers::NONE;
         assert_eq!(rig.pick(), Some((at(wednesday, 14, 0), at(wednesday, 15, 0), false)));
         rig.key(Key::Escape);
         // Five minutes a row: the keys go by five minutes, from the start of the working day,

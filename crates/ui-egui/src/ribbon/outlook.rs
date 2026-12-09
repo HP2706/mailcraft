@@ -12,7 +12,7 @@ const CONTROL: f32 = 40.0;
 
 pub(super) fn show(app: &mut MailApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
-    let compose = app.session.view.module == Module::Mail && app.ui.tab == "Message" && crate::windows::compose_window::pane_compose(app).is_some();
+    let compose = app.ui.tab == "Message" && crate::windows::compose_window::pane_compose_visible(app);
     let background = if compose { crate::forms::event_surround(&t) } else { t.canvas };
     egui::Panel::top("ribbon").exact_size(HEIGHT).show_separator_line(false).frame(egui::Frame::NONE.fill(background)).show(ui, |ui| {
         let area = ui.max_rect().shrink2(vec2(8.0, 0.0));

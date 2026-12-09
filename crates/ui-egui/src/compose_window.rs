@@ -58,6 +58,11 @@ pub(crate) fn pane_compose(app: &MailApp) -> Option<u64> {
     app.windows.pane.filter(|p| app.session.composing_by_id(*p).is_some() && app.windows.of_compose(*p).is_none())
 }
 
+/// A draft remains open across module navigation, but its command strip belongs to Mail.
+pub(crate) fn pane_compose_visible(app: &MailApp) -> bool {
+    app.session.view.module == mailcraft_engine::Module::Mail && pane_compose(app).is_some()
+}
+
 /// Settle which message the reading pane shows: the current one when it has no window; else the
 /// one it showed, while that is open and has none; else the one put aside last that has none. An
 /// agent's command never takes the reading pane from the message it shows.
