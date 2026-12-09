@@ -150,6 +150,7 @@ case ${1:-} in
     list) inventory ;;
     capture) [[ $# -ge 3 && $# -le 4 ]] || die "capture UI_SHOT NEW_DIR [STATE]"; capture "${@:2}" ;;
     report) [[ $# == 4 ]] || die "report CAPTURES LOCAL_REFERENCE_DIR NEW_REPORT_DIR"; report "${@:2}" ;;
+    pixels) [[ $# == 4 ]] || die "pixels REFERENCE CANDIDATE NEW_DIFF"; pixels "$2" "$3" "$4" ;;
     exact) [[ $# == 2 || $# == 3 ]] || die "Usage: exact REPORT_DIR [STATE]"; exact "${@:2}" ;;
     *) die "Use list, capture UI_SHOT NEW_DIR [STATE], report CAPTURES LOCAL_REFERENCE_DIR NEW_REPORT_DIR, or exact REPORT_DIR [STATE]" ;;
 esac
