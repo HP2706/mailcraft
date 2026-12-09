@@ -86,6 +86,8 @@ report() {
         jq -e 'type=="object"' "$refs/references.json" >/dev/null || die "Invalid reference manifest"
     fi
     [[ -s "$captures/scenes.json" ]] || die "Missing capture inventory"
+    jq -e '(.renderer_sha256|type=="string" and test("^[0-9a-f]{64}$")) and (.harness_checkout|type=="string" and length>0)' \
+        "$captures/run.json" >/dev/null || die "Missing capture provenance"
     while read -r scene; do
         id=$(jq -r '.id' <<< "$scene")
         check=unexercised; script_kind=none; visual=missing_capture; source=null; metrics=null
@@ -119,7 +121,8 @@ report() {
             --arg visual "$visual" --argjson source "${source:-null}" --argjson metrics "${metrics:-null}" \
             '{id:$id,surface:$surface,exercise:$script_kind,state_check:$check,visual:$visual,reference:$source,pixels:$metrics}' >> "$output/states.jsonl"
     done < <(inventory | jq -c '.[]')
-    jq -s '{inventoried:length,scripted:map(select(.exercise!="none"))|length,state_verified:map(select(.state_check=="passed"))|length,
+    jq -s --slurpfile capture "$captures/run.json" --arg revision "$(git -C "$here" rev-parse HEAD 2>/dev/null || echo unknown)" \
+        '{capture:$capture[0],comparison_revision:$revision,inventoried:length,scripted:map(select(.exercise!="none"))|length,state_verified:map(select(.state_check=="passed"))|length,
            paired:map(select(.visual=="compared"))|length,identical_rgb:map(select(.pixels.identical_rgb==true))|length,states:.}' \
            "$output/states.jsonl" > "$output/report.json"
     jq -r --arg captures "$(cd "$captures" && pwd -P)" --arg references "$(cd "$refs" 2>/dev/null && pwd -P || true)" \

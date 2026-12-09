@@ -1032,7 +1032,7 @@ fn main() {
         }
         // A visible accessibility landmark distinguishes an open popup from a click that missed.
         if let Some(label) = l.get("expectLabel").and_then(|v| v.as_str()) {
-            use egui_kittest::kittest::Queryable;
+            use egui_kittest::kittest::{NodeT as _, Queryable};
             // Static text is the value of an AccessKit Label. Buttons and other controls
             // expose a label instead. A matching editable field value is not a landmark.
             let found = harness.query_all_by_label(label).next().is_some()
