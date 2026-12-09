@@ -5450,7 +5450,7 @@ fn month_grid(app: &mut MailApp, ui: &mut Ui, frame: &mut Frame, from: Date, to:
         let cols = blocks.cols(k);
         for i in 0..7usize {
             let weekday = Weekday::from_index(i64::from(from.weekday().index()) + i64::try_from(i).unwrap_or(0));
-            let name = if !outlook && cols.width >= 96.0 { weekday.name() } else { weekday.short() };
+            let name = if cols.width >= 96.0 { weekday.name() } else { weekday.short() };
             let inset = if cols.width >= 44.0 { 10.0 } else { 3.0 };
             paint_clipped(&p, pos2(cols.x(i) + inset, head.center().y), cols.width - inset - 4.0, tl!(name), regular(11.5), t.text_dim);
         }

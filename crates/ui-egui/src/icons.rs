@@ -772,6 +772,19 @@ pub fn paint(p: &Painter, r: Rect, name: &str, c: Color32, accent: Color32) {
         }
         "tentative" => pen.question(10.0, 10.0, 1.2, c),
         // Modules and navigation
+        "macCalendar" | "macToday" => {
+            pen.rect(3.5, 3.5, 16.5, 16.5, c);
+            pen.line(&[(3.5, 7.0), (16.5, 7.0)]);
+            if name == "macToday" {
+                pen.line(&[(10.0, 17.7), (10.0, 12.0)]);
+                pen.line(&[(7.9, 14.0), (10.0, 11.9), (12.1, 14.0)]);
+            }
+        }
+        "macFilter" => {
+            for (top, left) in [(5.0, 3.0), (9.5, 5.0), (14.0, 7.5)] {
+                pen.line(&[(left, top), (20.0 - left, top)]);
+            }
+        }
         "calendarSelected" => {
             pen.frect_r(3.0, 3.0, 17.0, 17.0, 2.5, c);
             pen.line_c(&[(3.5, 7.0), (16.5, 7.0)], t.rail_selection);
@@ -1494,6 +1507,9 @@ pub const NAMES: &[&str] = &[
     "tentative",
     "calendar",
     "appointment",
+    "macCalendar",
+    "macToday",
+    "macFilter",
     "newAppointment",
     "newEvent",
     "today",

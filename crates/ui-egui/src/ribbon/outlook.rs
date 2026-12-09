@@ -12,14 +12,17 @@ const CONTROL: f32 = 40.0;
 
 pub(super) fn show(app: &mut MailApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
-    egui::Panel::top("ribbon").exact_size(HEIGHT).show_separator_line(false).frame(egui::Frame::NONE.fill(t.canvas)).show(ui, |ui| {
+    let compose = app.session.view.module == Module::Mail && app.ui.tab == "Message" && crate::windows::compose_window::pane_compose(app).is_some();
+    let background = if compose { crate::forms::event_surround(&t) } else { t.canvas };
+    egui::Panel::top("ribbon").exact_size(HEIGHT).show_separator_line(false).frame(egui::Frame::NONE.fill(background)).show(ui, |ui| {
         let area = ui.max_rect().shrink2(vec2(8.0, 0.0));
         app.hit.add("ribbonBand", 0, area);
         let y = area.center().y;
         let home = app.session.view.module == Module::Mail && app.ui.tab == "Home";
-        let mail = home && !app.ui.ribbon_collapsed;
+        let people = app.session.view.module == Module::People && app.ui.tab == "Home";
+        let mail = (home || compose) && !app.ui.ribbon_collapsed;
         let calendar_home = app.session.view.module == Module::Calendar && app.ui.tab == "Home";
-        let pane_switch = (home || calendar_home) && area.width() >= 360.0;
+        let pane_switch = (home || compose || people || calendar_home) && area.width() >= 360.0;
         let right = if pane_switch {
             let item = Item::big("readingPane", "My Day", "ui.myDay", no()).checked(app.ui.my_day_open);
             let rect = button_rect(area.right() - CONTROL, y, CONTROL);
@@ -31,28 +34,37 @@ pub(super) fn show(app: &mut MailApp, ui: &mut Ui) {
         };
         let mut x = area.left();
         let mut overflow = Vec::new();
-        if mail {
+        if mail || (people && !app.ui.ribbon_collapsed) {
             let folders = Item::big("menuLines", "Folder Pane", "view.folderPane", no());
             draw(app, ui, &t, &folders, false, button_rect(x, y, CONTROL));
             x += CONTROL + 10.0;
 
-            x = primary_action(app, ui, &t, x, y, area.width() >= 330.0, ("newMail", "New Mail", "mail.new"));
+            let action = if people { ("contact", "New Contact", "people.new") } else { ("newMail", "New Mail", "mail.new") };
+            x = primary_action(app, ui, &t, x, y, area.width() >= 330.0, action);
             if app.session.view.folder_pane && area.width() > 900.0 {
                 x = x.max(area.left() + app.ui.folder_pane_width - 8.0);
             }
 
-            let commands = customize::catalog(app, app.ui.outlook_toolbar.is_some());
-            let order = customize::order(&commands, app.ui.outlook_toolbar.as_deref());
-            let labelled = area.width() >= 820.0;
-            for (item, preferred) in order {
-                let b = Button { item, drops: Vec::new() };
-                let natural = button_width(&b, labelled, label_width(ui, &t, item), Sizes::of(&t));
-                let width = if labelled { natural.max(*preferred) } else { natural };
-                if x + width + CONTROL <= right && overflow.is_empty() {
-                    draw(app, ui, &t, item, labelled, button_rect(x, y, width));
-                    x += width;
+            if compose || people {
+                let tab = describe(app);
+                let keys: &[&str] = if compose {
+                    &["compose.send", "compose.discard", "ui.attach"]
                 } else {
-                    overflow.push(item.clone());
+                    &["people.favorite", "categorize", "people.edit", "people.delete", "people.email", "people.meeting"]
+                };
+                for key in keys {
+                    let Some(mut item) = tab.groups.iter().flat_map(|group| &group.items).find(|item| item.key == *key).cloned() else { continue };
+                    if item.key == "people.favorite" {
+                        item.label = if item.checked { "Remove from Favorites" } else { "Add to Favorites" };
+                    } else if item.key == "people.edit" {
+                        item.label = "Edit";
+                    }
+                    x = toolbar_action(app, ui, &t, item, area.width() >= 760.0, x, y, right, 0.0, &mut overflow);
+                }
+            } else {
+                let commands = customize::catalog(app, app.ui.outlook_toolbar.is_some());
+                for (item, preferred) in customize::order(&commands, app.ui.outlook_toolbar.as_deref()) {
+                    x = toolbar_action(app, ui, &t, item.clone(), area.width() >= 820.0, x, y, right, *preferred, &mut overflow);
                 }
             }
         } else if calendar_home && !app.ui.ribbon_collapsed {
@@ -81,8 +93,11 @@ pub(super) fn show(app: &mut MailApp, ui: &mut Ui) {
         let res = ui.interact(rect, ui.scope_id().with("outlook_more"), Sense::click());
         let label = if home { tl!("More commands") } else { tl!("Toolbar options") };
         res.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
-        bg(ui, rect, &res, false, &t);
-        icons::paint(ui.painter(), Rect::from_center_size(rect.center(), vec2(20.0, 20.0)), if home || calendar_home { "more" } else { "ribbon" }, t.icon, t.icon);
+        if !calendar_home || !overflow.is_empty() || res.hovered() || res.has_focus() {
+            bg(ui, rect, &res, false, &t);
+            let glyph = if home || compose || people || calendar_home { "more" } else { "ribbon" };
+            icons::paint(ui.painter(), Rect::from_center_size(rect.center(), vec2(20.0, 20.0)), glyph, t.icon, t.icon);
+        }
         if home {
             app.hit.add("ribbonMore", 0, rect);
         }
@@ -135,6 +150,31 @@ pub(super) fn show(app: &mut MailApp, ui: &mut Ui) {
     });
 }
 
+/// Keep the command's dispatcher and dropdown when its button moves into the overflow menu.
+fn toolbar_action(
+    app: &mut MailApp,
+    ui: &mut Ui,
+    t: &Tokens,
+    item: Item,
+    labelled: bool,
+    x: f32,
+    y: f32,
+    right: f32,
+    preferred: f32,
+    overflow: &mut Vec<Item>,
+) -> f32 {
+    let b = Button { item: &item, drops: Vec::new() };
+    let natural = button_width(&b, labelled, label_width(ui, t, &item), Sizes::of(t));
+    let width = if labelled { natural.max(preferred) } else { natural };
+    if x + width + CONTROL <= right && overflow.is_empty() {
+        draw(app, ui, t, &item, labelled, button_rect(x, y, width));
+        x + width
+    } else {
+        overflow.push(item);
+        x
+    }
+}
+
 /// Calendar navigation and the view picker share the top row with New Event.
 fn calendar_toolbar(app: &mut MailApp, ui: &mut Ui, t: &Tokens, area: Rect, right: f32, overflow: &mut Vec<Item>) -> f32 {
     let y = area.center().y;
@@ -143,7 +183,7 @@ fn calendar_toolbar(app: &mut MailApp, ui: &mut Ui, t: &Tokens, area: Rect, righ
     let folders = Item::big("menuLines", "Folder Pane", "view.folderPane", no());
     draw(app, ui, t, &folders, false, button_rect(x, y, CONTROL));
     x += CONTROL;
-    x = primary_action(app, ui, t, x, y, wide, ("calendar", "New Event", "calendar.new"));
+    x = primary_action(app, ui, t, x, y, wide, ("macCalendar", "New Event", "calendar.new"));
     if area.width() >= 880.0 && app.session.view.folder_pane {
         x = x.max(area.left() + app.ui.folder_pane_width - 8.0);
     }
@@ -151,7 +191,7 @@ fn calendar_toolbar(app: &mut MailApp, ui: &mut Ui, t: &Tokens, area: Rect, righ
     let days = mailcraft_engine::cmd::calendar_extra::days_shown(&app.session);
     let view_name = if mode == CalView::Day && days == 3 { "Three Day" } else { mode.label() };
     let picker = Item::big_menu("calendarViewMenu", "readingPane", view_name, "View", Menu::CalendarView);
-    let filter = Item::big_menu("calendarFilterMenu", "filter", "Filter", "Filter", Menu::CalendarFilter)
+    let filter = Item::big_menu("calendarFilterMenu", "macFilter", "Filter", "Filter", Menu::CalendarFilter)
         .checked(!app.session.view.calendar_list && app.ui.calendar_filter != crate::calendar_view::CalendarFilter::All);
     let mut end = right;
     for (item, hit, reserved) in [(picker, "calendarViewMenu", 0.0), (filter, "calendarFilterMenu", 120.0)] {
@@ -167,7 +207,7 @@ fn calendar_toolbar(app: &mut MailApp, ui: &mut Ui, t: &Tokens, area: Rect, righ
     }
     let more_x = end - CONTROL;
     end = more_x;
-    for (icon, label, cmd) in [("today", "Today", "view.today"), ("previous", "Back", "view.previous"), ("next", "Forward", "view.next")] {
+    for (icon, label, cmd) in [("macToday", "Today", "view.today"), ("previous", "Back", "view.previous"), ("next", "Forward", "view.next")] {
         let item = Item::big(icon, label, cmd, no());
         let named = wide && cmd == "view.today";
         let width = if named { label_width(ui, t, &item) + 42.0 } else { 28.0 };
@@ -179,7 +219,9 @@ fn calendar_toolbar(app: &mut MailApp, ui: &mut Ui, t: &Tokens, area: Rect, righ
         }
     }
     let (from, to) = mailcraft_engine::cmd::view::calendar_range(&app.session);
-    let title = if from == to || mode == CalView::Month || from.year != to.year {
+    let title = if from == to && mode == CalView::Day {
+        crate::dates::long(from)
+    } else if mode == CalView::Month || from.year != to.year {
         let month = (mode == CalView::Month && app.session.view.selected_weeks().is_none()).then_some(app.session.view.date);
         crate::calendar_view::range_title(month, from, to)
     } else {

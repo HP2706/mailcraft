@@ -76,6 +76,9 @@ fn outlook_toolbar_can_collapse_folders_and_compose_at_a_narrow_width() {
     testing::click(&mut h, compose, egui::PointerButton::Primary, 1);
     assert!(h.state().session.compose_id().is_some());
     assert_eq!(h.state().ui.tab, "Message");
+    for key in ["mail.new", "compose.send", "compose.discard", "ui.attach"] {
+        assert!(h.state().hit.rect("ribbon", crate::ribbon::hit_id(key)).is_some(), "{key}");
+    }
     assert!(h.state().hit.rect("outlookToolbarMenu", 0).is_some());
 }
 
