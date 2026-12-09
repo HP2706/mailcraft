@@ -90,3 +90,15 @@ fn one_click_opens_modern_event_details_and_edit_opens_the_same_event() {
     rig.click(edit.center(), 1);
     assert!(rig.app.windows.of_event(event).is_some() || rig.dialog() == Some("editEvent"));
 }
+
+#[test]
+fn one_click_on_a_free_modern_day_opens_an_unsaved_draft() {
+    let mut rig = Rig::sample();
+    rig.run("ui.ribbonMode", json!({"value":"outlook"}));
+    rig.run("view.week", json!({}));
+    let count = rig.app.session.mailbox.events.len();
+    let free_day = rig.day("allDay", rig.app.session.today().add_days(1)).unwrap();
+    rig.click(free_day.center(), 1);
+    assert_eq!(rig.app.windows.new_events(), 1);
+    assert_eq!(rig.app.session.mailbox.events.len(), count);
+}

@@ -6,7 +6,11 @@ use egui::{Align, Align2, Color32, Layout, Rect, RichText, Sense, Stroke, pos2};
 
 fn icon(ui: &mut Ui, name: &str, size: f32, ink: Color32) {
     let (r, _) = ui.allocate_exact_size(vec2(size, size), Sense::hover());
-    crate::icons::paint(ui.painter(), r, name, ink, ink);
+    if name == "quotes" {
+        ui.painter().text(r.center(), Align2::CENTER_CENTER, "”", crate::theme::regular(19.0), ink);
+    } else {
+        crate::icons::paint(ui.painter(), r, name, ink, ink);
+    }
 }
 
 pub(super) fn toolbar(
@@ -100,8 +104,19 @@ pub(super) fn toolbar(
     action
 }
 
+fn editor_tokens(ui: &Ui) -> Tokens {
+    let app = Tokens::get(ui.ctx());
+    if app.dark == ui.visuals().dark_mode {
+        app
+    } else if ui.visuals().dark_mode {
+        Tokens::dark()
+    } else {
+        Tokens::light()
+    }
+}
+
 fn form_row(ui: &mut Ui, symbol: &str, height: f32, mut content: impl FnMut(&mut Ui)) {
-    let t = Tokens::get(ui.ctx());
+    let t = editor_tokens(ui);
     ui.horizontal(|ui| {
         ui.set_min_height(height);
         icon(ui, symbol, 17.0, t.icon);
@@ -110,7 +125,7 @@ fn form_row(ui: &mut Ui, symbol: &str, height: f32, mut content: impl FnMut(&mut
     });
 }
 fn notes(ui: &mut Ui, app: &MailApp, description: &mut String, height: f32) {
-    let t = Tokens::get(ui.ctx());
+    let t = editor_tokens(ui);
     let id = kit::field_id("description");
     ui.horizontal_wrapped(|ui| {
         ui.set_min_height(39.0);
@@ -152,11 +167,12 @@ fn notes(ui: &mut Ui, app: &MailApp, description: &mut String, height: f32) {
     crate::text_menu::field(response);
 }
 fn text_line(ui: &mut Ui, pass: &mut Pass, key: &str, text: &mut String, hint: &str) {
-    let edit = ui.add(egui::TextEdit::singleline(text).id(kit::field_id(key)).desired_width(ui.available_width()).frame(egui::Frame::NONE).hint_text(hint));
+    let edit =
+        ui.add(egui::TextEdit::singleline(text).id(kit::field_id(key)).desired_width(ui.available_width()).frame(egui::Frame::NONE).hint_text(hint));
     let edit = crate::text_menu::field(edit);
     edit.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, hint));
     pass.field(&edit);
-    let t = Tokens::get(ui.ctx());
+    let t = editor_tokens(ui);
     ui.painter().hline(edit.rect.x_range(), edit.rect.bottom(), Stroke::new(1.0, if edit.has_focus() { t.accent } else { t.border }));
 }
 
@@ -183,6 +199,12 @@ impl EventForm {
                     .inner_margin(egui::Margin::symmetric(16, 12))
             };
             ui.allocate_ui_with_layout(vec2(left, height), Layout::top_down(Align::Min), |ui| {
+                let background_key = ui.scope_id().with("event_editor_dark_background");
+                let dark = ui.ctx().data(|d| d.get_temp::<bool>(background_key)).unwrap_or(t.dark);
+                if dark != t.dark {
+                    *ui.visuals_mut() = if dark { egui::Visuals::dark() } else { egui::Visuals::light() };
+                }
+                pass.t = editor_tokens(ui);
                 panel(ui).show(ui, |ui| {
                     ui.set_width((left - 32.0).max(100.0));
                     ui.set_height((height - 24.0).max(180.0));
@@ -214,6 +236,16 @@ impl EventForm {
                             } else {
                                 ui.label(name);
                             }
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                let label = if dark { tl!("View with a light background") } else { tl!("View with a dark background") };
+                                let (r, button) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::click());
+                                crate::icons::paint(ui.painter(), r.shrink(5.0), if dark { "sun" } else { "moon" }, pass.t.icon, pass.t.icon);
+                                button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+                                app.hit.add("eventEditorBackground", kit::window(), r);
+                                if button.on_hover_text(label).clicked() {
+                                    ui.ctx().data_mut(|d| d.insert_temp(background_key, !dark));
+                                }
+                            });
                         });
                         form_row(ui, "quotes", 41.0, |ui| text_line(ui, pass, "title", &mut self.title, tl!("New Event")));
                         let opt_key = ui.scope_id().with("optional-attendees");
@@ -312,6 +344,7 @@ impl EventForm {
                     });
                 });
             });
+            pass.t = t;
             if side > 0.0 {
                 ui.allocate_ui_with_layout(vec2(side, height), Layout::top_down(Align::Min), |ui| {
                     self.day_preview(ui, app, pass, side, height);

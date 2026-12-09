@@ -17,7 +17,11 @@ pub(super) fn show(app: &mut MailApp, response: &Response, item: &Item) -> bool 
         return false;
     }
     let t = Tokens::get(&response.ctx);
-    let frame = egui::Frame::NONE.fill(t.menu).stroke(Stroke::new(1.0, t.border_strong)).corner_radius(10).inner_margin(14);
+    let frame = egui::Frame::NONE
+        .fill(if t.dark { Color32::from_gray(30) } else { t.surface })
+        .stroke(Stroke::new(1.0, t.border_strong))
+        .corner_radius(18)
+        .inner_margin(15);
     egui::Popup::from_response(response)
         .id(key)
         .align(egui::RectAlign::RIGHT)
@@ -26,49 +30,82 @@ pub(super) fn show(app: &mut MailApp, response: &Response, item: &Item) -> bool 
         .frame(frame)
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .show(|ui| {
-            let width = (ui.ctx().content_rect().width() - 40.0).clamp(160.0, 300.0);
-            ui.set_width(width);
             let ev = &item.ev;
+            ui.set_width((ui.ctx().content_rect().width() - 42.0).clamp(140.0, 348.0));
+            ui.spacing_mut().item_spacing.y = 5.0;
             ui.horizontal(|ui| {
-                if let Some(calendar) = app.session.mailbox.calendar(ev.calendar) {
-                    ui.label(egui::RichText::new(calendar_label(&app.session, calendar)).font(regular(12.0)).color(t.text_dim));
-                }
+                let (dot, _) = ui.allocate_exact_size(vec2(29.0, 28.0), Sense::hover());
+                ui.painter().circle_filled(dot.left_center() + vec2(10.0, 0.0), 9.0, item.color);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let close = crate::widgets::icon_button(ui, "close", tl!("Close"), 16.0, true);
-                    if close.clicked() {
+                    let open = crate::widgets::icon_button(ui, "popOut", tl!("Open event"), 17.0, !item.free_busy);
+                    open.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, !item.free_busy, tl!("Open event")));
+                    if !item.free_busy && open.clicked() {
+                        open_event(app, item);
                         ui.close();
                     }
-                    if !item.free_busy {
-                        let edit = crate::widgets::icon_button(ui, "edit", tl!("Open"), 16.0, true);
-                        app.hit.add("eventDetailsOpen", ev.id, edit.rect);
-                        if edit.clicked() {
-                            open_event(app, item);
-                            ui.close();
-                        }
-                    }
+                    ui.vertical(|ui| {
+                        ui.set_width(ui.available_width());
+                        ui.label(egui::RichText::new(item.title()).font(semibold(16.0)).color(t.text));
+                    });
                 });
             });
-            ui.add_space(6.0);
-            ui.label(egui::RichText::new(item.title()).font(semibold(18.0)).color(t.text));
-            ui.add_space(5.0);
-            detail(ui, "calendar", &when_label(item, app.session.prefs.twelve_hour), &t);
+            let when = if ev.all_day && item.last_day() == item.occ.start.date {
+                format!("{} · {}", crate::dates::long(item.occ.start.date), tl!("All day event"))
+            } else {
+                when_label(item, app.session.prefs.twelve_hour)
+            };
+            detail(ui, "calendar", &when, &t);
             if !item.free_busy {
-                if !ev.location.trim().is_empty() {
-                    detail(ui, "location", clip_text(&ev.location, 200), &t);
-                }
-                if let Some(person) = &ev.organizer {
-                    detail(ui, "people", clip_text(person.display(), 200), &t);
-                }
-                if let Some(url) = ev.join_link().and_then(mailcraft_model::OnlineMeeting::clean_link) {
-                    if ui.button(tl!("Join meeting")).on_hover_text(url.as_str()).clicked() {
+                egui::ScrollArea::vertical().max_height((ui.ctx().content_rect().height() - 160.0).max(110.0)).show(ui, |ui| {
+                    if !ev.location.trim().is_empty() {
+                        detail(ui, "location", clip_text(&ev.location, 200), &t);
+                    }
+                    if let Some(person) = &ev.organizer {
+                        detail(ui, "people", clip_text(person.display(), 200), &t);
+                    }
+                    if let Some(url) = ev.join_link().and_then(mailcraft_model::OnlineMeeting::clean_link)
+                        && ui.button(tl!("Join meeting")).on_hover_text(url.as_str()).clicked()
+                    {
                         let _ = app.run("ui.joinMeeting", json!({"event": ev.id}));
                         ui.close();
                     }
-                }
-                let (invited, answer) = invitation(app, ev);
-                if invited {
-                    ui.menu_button(tl!("RSVP"), |ui| agenda::responses(app, ui, ev.id, answer));
-                }
+                    ui.separator();
+                    let (invited, answer) = invitation(app, ev);
+                    if invited {
+                        ui.horizontal(|ui| {
+                            ui.add_space(36.0);
+                            let answered = answer.filter(|reply| *reply != Reply::None);
+                            if let Some(reply) = answered {
+                                ui.label(tl!(reply.label()));
+                            }
+                            ui.menu_button(if answered.is_some() { tl!("Edit RSVP") } else { tl!("RSVP") }, |ui| {
+                                agenda::responses(app, ui, ev.id, answer)
+                            });
+                        });
+                    } else {
+                        ui.horizontal(|ui| {
+                            let writable = !read_only(app, ev.calendar);
+                            let edit = crate::widgets::icon_text_button(ui, "edit", tl!("Edit Event"), writable);
+                            app.hit.add("eventDetailsOpen", ev.id, edit.rect);
+                            if writable && edit.clicked() {
+                                open_event(app, item);
+                                ui.close();
+                            }
+                            let delete = crate::widgets::icon_text_button(ui, "delete", tl!("Delete Event"), writable);
+                            if writable && delete.clicked() {
+                                let _ = app.run("calendar.delete", json!({"id":ev.id}));
+                                ui.close();
+                            }
+                        });
+                    }
+                    if !ev.description.trim().is_empty() {
+                        ui.separator();
+                        detail(ui, "alignLeft", clip_text(ev.description.trim(), 400), &t);
+                    }
+                    if !ev.attendees.is_empty() {
+                        invitees(ui, ev);
+                    }
+                });
             }
             app.hit.add("eventDetails", ev.id, ui.min_rect());
         });
@@ -80,5 +117,38 @@ fn detail(ui: &mut Ui, icon: &str, label: &str, t: &Tokens) {
         let (r, _) = ui.allocate_exact_size(vec2(16.0, 22.0), Sense::hover());
         icons::paint(ui.painter(), Rect::from_center_size(r.center(), vec2(15.0, 15.0)), icon, t.icon, t.icon);
         ui.label(egui::RichText::new(label).font(regular(13.0)).color(t.text));
+    });
+}
+
+fn invitees(ui: &mut Ui, ev: &Event) {
+    ui.separator();
+    ui.indent(("event-attendance", ev.id), |ui| {
+        let expanded_id = ui.scope_id().with(("show-invitees", ev.id));
+        let expanded = ui.data(|data| data.get_temp::<bool>(expanded_id).unwrap_or(false));
+        for reply in [Reply::Accepted, Reply::Tentative, Reply::Declined, Reply::None] {
+            let people: Vec<_> = ev.attendees.iter().filter(|person| person.response == reply).collect();
+            if people.is_empty() {
+                continue;
+            }
+            ui.label(format!("{} · {}", people.len(), tl!(reply.label())));
+            if expanded {
+                for person in people.iter().take(100) {
+                    ui.label(clip_text(person.address.display(), 120));
+                }
+            } else {
+                ui.horizontal(|ui| {
+                    for person in people.iter().take(6) {
+                        let (rect, hover) = ui.allocate_exact_size(vec2(36.0, 38.0), Sense::hover());
+                        crate::widgets::avatar(ui, rect.center(), 17.0, &person.address);
+                        hover.on_hover_text(person.address.display());
+                    }
+                });
+            }
+        }
+        let count = ev.attendees.len();
+        let label = if expanded { tl!("Show less").to_owned() } else { tln!(count, "See {n} invitee", "See all {n} invitees") };
+        if ui.link(label).clicked() {
+            ui.data_mut(|data| data.insert_temp(expanded_id, !expanded));
+        }
     });
 }

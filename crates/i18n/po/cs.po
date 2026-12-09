@@ -1665,6 +1665,11 @@ msgid "All day"
 msgstr "Celý den"
 
 #. interface
+#: crates/ui-egui/src/calendar_view/event_details.rs
+msgid "All day event"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/view_source.rs
 #, fuzzy
 msgid "All header lines"
@@ -4246,7 +4251,7 @@ msgid "Clock"
 msgstr "Hodiny"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/calendar_view/event_details.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
 #, fuzzy
 msgid "Close"
 msgstr "Zavřít"
@@ -5394,6 +5399,11 @@ msgstr "Odstranit kontakt"
 msgid "Delete Conversation"
 msgstr "Odstranit konverzaci"
 
+#. interface
+#: crates/ui-egui/src/calendar_view/event_details.rs
+msgid "Delete Event"
+msgstr ""
+
 #. command label, interface
 #: crates/engine/src/cmd/folder.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/nav.rs
 #, fuzzy
@@ -6293,8 +6303,8 @@ msgstr ""
 msgid "Edit Contact"
 msgstr "Upravit kontakt"
 
-#. command label
-#: crates/engine/src/cmd/calendar.rs
+#. command label, interface
+#: crates/engine/src/cmd/calendar.rs crates/ui-egui/src/calendar_view/event_details.rs
 #, fuzzy
 msgid "Edit Event"
 msgstr "Upravit událost"
@@ -6310,6 +6320,11 @@ msgstr "Upravit zprávu"
 #, fuzzy
 msgid "Edit Original"
 msgstr "Upravit originál"
+
+#. interface
+#: crates/ui-egui/src/calendar_view/event_details.rs
+msgid "Edit RSVP"
+msgstr ""
 
 #. command label, interface
 #: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
@@ -13989,7 +14004,7 @@ msgid "Only you choose how this account signs, in the window"
 msgstr "Jak tento účet podepisuje, vybíráte jen vy, v okně"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/calendar_view/event_details.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/reading/encrypted.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/menubar/outlook.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/reading/encrypted.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Open"
 msgstr "Otevřít"
@@ -14118,8 +14133,8 @@ msgstr "Pod tímto účtem otevřít poštovní schránku vaší organizace, ke 
 msgid "Open a message you sent as a new one"
 msgstr "Otevřít odeslanou zprávu jako novou"
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TodayScreen.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TodayScreen.kt crates/ui-egui/src/calendar_view/event_details.rs
 #, fuzzy
 msgid "Open event"
 msgstr "Otevřít událost"
@@ -17255,6 +17270,14 @@ msgstr "Druhé časové pásmo"
 msgid "Security"
 msgstr "Zabezpečení"
 
+#. interface
+#: crates/ui-egui/src/calendar_view/event_details.rs
+msgid "See {n} invitee"
+msgid_plural "See all {n} invitees"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
 #. what a command says
 #: crates/engine/src/sync_driver/free_busy.rs
 #, fuzzy
@@ -18399,8 +18422,8 @@ msgstr "Zobrazit ve skupinách"
 msgid "Show in the time bar"
 msgstr "Zobrazit na časové liště"
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/ui-egui/src/calendar_view/event_details.rs
 #, fuzzy
 msgid "Show less"
 msgstr "Zobrazit méně"
@@ -24662,6 +24685,16 @@ msgstr "Zobrazit všechny návrhy…"
 #, fuzzy
 msgid "View Source"
 msgstr "Zobrazit zdroj"
+
+#. interface
+#: crates/ui-egui/src/forms/event/outlook.rs
+msgid "View with a dark background"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms/event/outlook.rs
+msgid "View with a light background"
+msgstr ""
 
 #. interface, name
 #: crates/ui-egui/src/backstage.rs crates/ui-egui/src/theme/accent.rs

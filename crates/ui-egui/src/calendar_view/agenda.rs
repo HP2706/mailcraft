@@ -15,8 +15,9 @@ pub(super) fn show(app: &mut MailApp, ui: &mut Ui, from: Date, items: &[Item]) {
         for item in items {
             let day = item.occ.start.date.max(from);
             if previous_day != Some(day) {
-                let (heading, _) = ui.allocate_exact_size(vec2(ui.available_width(), 31.0), Sense::hover());
+                let (heading, _) = ui.allocate_exact_size(vec2(ui.available_width(), 38.0), Sense::hover());
                 if ui.is_rect_visible(heading) {
+                    ui.painter().rect_filled(heading, 0.0, if t.dark && !t.high_contrast { Color32::from_gray(41) } else { t.group_header });
                     paint_clipped(
                         ui.painter(),
                         pos2(heading.left() + 16.0, heading.center().y),
@@ -35,7 +36,7 @@ pub(super) fn show(app: &mut MailApp, ui: &mut Ui, from: Date, items: &[Item]) {
 }
 
 fn row(app: &mut MailApp, ui: &mut Ui, item: &Item, items: &[Item], t: &Tokens) {
-    let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), 58.0), Sense::hover());
+    let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), 46.0), Sense::hover());
     let reveal = egui::Id::unique("agenda-reveal");
     if ui.ctx().data(|d| d.get_temp::<SelectedEvent>(reveal)) == Some(occurrence_item(item)) {
         ui.scroll_to_rect(row, None);
@@ -48,6 +49,7 @@ fn row(app: &mut MailApp, ui: &mut Ui, item: &Item, items: &[Item], t: &Tokens) 
     let rsvp_width = if invited && row.width() > 350.0 { 90.0 } else { 0.0 };
     let body = Rect::from_min_max(row.min, pos2(row.right() - rsvp_width, row.bottom()));
     let response = ui.interact(body, ui.scope_id().with(("agenda-event", item.ev.id, item.occ.day)), Sense::click());
+    ui.painter().rect_filled(row, 0.0, if t.dark && !t.high_contrast { Color32::from_gray(30) } else { t.surface });
     crate::widgets::bg(ui, row, &response, is_selected(app, item), t);
     let p = ui.painter();
     let tile = Rect::from_center_size(pos2(row.left() + 35.0, row.center().y), vec2(36.0, 38.0));
@@ -55,10 +57,10 @@ fn row(app: &mut MailApp, ui: &mut Ui, item: &Item, items: &[Item], t: &Tokens) 
     let day = item.occ.start.date;
     p.text(pos2(tile.center().x, tile.top() + 4.0), Align2::CENTER_TOP, crate::dates::month_short(day.month), medium(10.0), t.text_dim);
     p.text(pos2(tile.center().x, tile.bottom() - 3.0), Align2::CENTER_BOTTOM, day.day.to_string(), semibold(16.0), t.text);
-    let x = tile.right() + 14.0;
-    let details = body.right() - ((body.width() * 0.32).clamp(72.0, 264.0));
+    let x = tile.right() + 4.0;
+    let details = (row.left() + row.width() * 0.52).min(body.right() - 70.0);
     p.circle_filled(pos2(x, row.center().y), 3.0, item.edge);
-    paint_clipped(p, pos2(x + 10.0, row.center().y), (details - x - 18.0).max(0.0), item.title(), semibold(13.0), t.text);
+    paint_clipped(p, pos2(x + 6.0, row.center().y), (details - x - 14.0).max(0.0), item.title(), semibold(13.0), t.text);
     let time = if item.ev.all_day { tl!("All day").to_owned() } else { item.times(app.session.prefs.twelve_hour) };
     let label_width = (body.right() - details - 10.0).max(0.0);
     let has_location = !item.ev.location.is_empty() && !item.free_busy;

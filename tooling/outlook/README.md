@@ -18,6 +18,8 @@ bash tooling/outlook/review-build.sh target/outlook-web/current
 
 The launcher starts a private loopback server on an unused port, checks the served WASM digest, and starts a fresh reviewer for that candidate. It prints a private temporary directory containing the build manifest, paired images, and per-scene verdicts. The default review covers Mail, compose, People, Tasks, all six Calendar menu choices and the event editor. Append more scene IDs when a change affects another surface. The command exits unsuccessfully for missing evidence, a visual discrepancy, or an inaccessible reference. Reviewing the demo requires a safe reference mailbox and macOS window capture access. Keep evidence on the Mac. The hosted renderer workflows below exercise command and UI behavior separately.
 
+The [reviewer instructions](reviewer.md) cover desktop window capture, synthetic browser staging, scale calibration, and pointer-based event editing. If the launcher’s reviewer lacks the desktop tools, the hosting chat can assign the completed manifest to a fresh independent reviewer with those tools. Give that reviewer a live private server pinned to the same bundle. If the launcher has exited, restart a loopback server for the immutable bundle, verify its served WASM against the digest in the manifest, and update the manifest URL to that server before reviewing. Keep the two applications under one reviewer’s control during capture.
+
 ## Capture MailCraft
 
 Run these commands from the repository root on the build host. The renderer uses the same UI crate as the desktop executable. It excludes native window chrome, host integrations, external services and separate operating-system windows.

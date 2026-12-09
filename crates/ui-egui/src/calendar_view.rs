@@ -2939,8 +2939,14 @@ fn event_input(app: &mut MailApp, resp: Response, item: &Item, items: &[Item], t
 /// Clicks on empty calendar: one picks the slot out (and lets go of the event that was
 /// selected), two open a new appointment for it. `pick` is the slot under the pointer.
 fn empty_input(app: &mut MailApp, resp: &Response, slot: &mut Option<Slot>, pick: impl Fn() -> Slot) {
-    if opens(resp) {
-        let _ = app.run("ui.openWindow", aimed(app, pick().form()));
+    let create = app.ui.ribbon_mode == crate::ribbon::Mode::Outlook
+        && resp.clicked()
+        && resp.ctx.input(|input| input.modifiers.is_none())
+        && !egui::Popup::is_any_open(&resp.ctx);
+    if opens(resp) || create {
+        let picked = pick();
+        work_in(app, picked.calendar);
+        let _ = app.run("ui.openWindow", aimed(app, picked.form()));
         *slot = None;
     } else if resp.clicked() {
         let _ = app.run("calendar.select", json!({"id": null}));
